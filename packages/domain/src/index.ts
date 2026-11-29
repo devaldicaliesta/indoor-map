@@ -51,6 +51,7 @@ export * from './map-view';
 export * from './media';
 export * from './mfa';
 export * from './models3d';
+export * from './module-permissions';
 export * from './names';
 export * from './nav-graph';
 export * from './notifications';

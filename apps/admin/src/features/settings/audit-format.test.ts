@@ -28,6 +28,15 @@ describe('describeAuditDetails', () => {
     );
   });
 
+  it('perubahan hak akses memakai nama modul', () => {
+    expect(
+      describeAuditDetails(event('permissions_changed', { from: null, to: ['locations', 'map'] })),
+    ).toBe('Sesuai role → Lokasi, Peta');
+    expect(describeAuditDetails(event('permissions_changed', { from: ['routes'], to: [] }))).toBe(
+      'Rute → Hanya baca',
+    );
+  });
+
   it('peristiwa tentang pengguna lain menyebut pengguna itu', () => {
     const changed = { ...event('role_changed', { from: 'viewer', to: 'editor' }), target };
     expect(describeAuditDetails(changed)).toBe('Renée Ümmü (renee@contoh.id) · Viewer → Editor');

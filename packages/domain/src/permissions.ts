@@ -1,4 +1,5 @@
-import { APP_ROLES, type AppRole, type Profile } from './profile';
+import { hasModulePermission, type PermissionHolder } from './module-permissions';
+import { APP_ROLES, type AppRole, type PermissionModule, type Profile } from './profile';
 
 /**
  * Matriks akses per role (docs/spec/05-user-flow.md "Struktur menu Admin").
@@ -72,6 +73,7 @@ export function visibleModules(role: AppRole): { module: AdminModule; access: Mo
 export const ADMIN_ACTIONS = [
   'venue.edit',
   'map.edit',
+  'route.edit',
   'location.edit',
   'media.edit',
   'closure.manage',
@@ -92,6 +94,7 @@ export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 const ACTION_ROLES: Record<AdminAction, readonly AppRole[]> = {
   'venue.edit': ['super_admin', 'admin'],
   'map.edit': ['super_admin', 'admin', 'editor'],
+  'route.edit': ['super_admin', 'admin', 'editor'],
   'location.edit': ['super_admin', 'admin', 'editor'],
   'media.edit': ['super_admin', 'admin', 'editor'],
   'closure.manage': ['super_admin', 'admin', 'operator'],
@@ -112,6 +115,23 @@ export function can(role: AppRole, action: AdminAction): boolean {
   return ACTION_ROLES[action].includes(role);
 }
 
+const ACTION_MODULE: Partial<Record<AdminAction, PermissionModule>> = {
+  'map.edit': 'map',
+  'route.edit': 'routes',
+  'location.edit': 'locations',
+  'closure.manage': 'closures',
+  'publish.validate': 'publish',
+  'publish.publish': 'publish',
+  'publish.rollback': 'publish',
+  'publish.export': 'publish',
+  'user.manage': 'users',
+};
+
+export function canUser(user: PermissionHolder, action: AdminAction): boolean {
+  const module = ACTION_MODULE[action];
+  return can(user.role, action) && (module === undefined || hasModulePermission(user, module));
+}
+
 /**
  * Aksi yang mengubah konten venue. Server menolaknya selama lisensi tidak berlaku, termasuk
  * masa tenggang (`app.can_edit`, `can_manage`, `can_manage_closures` mensyaratkan
@@ -121,6 +141,7 @@ export function can(role: AppRole, action: AdminAction): boolean {
 const LICENSE_GATED_ACTIONS: ReadonlySet<AdminAction> = new Set<AdminAction>([
   'venue.edit',
   'map.edit',
+  'route.edit',
   'location.edit',
   'media.edit',
   'closure.manage',
@@ -138,7 +159,8 @@ export function licenseAllows(action: AdminAction, licenseActive: boolean): bool
 }
 
 /** Yang menentukan akses pengguna: role dan apakah ia menjangkau semua venue (T-611a). */
-export type AdminUser = Pick<Profile, 'role' | 'allVenues'>;
+export type AdminUser = Pick<Profile, 'role' | 'allVenues'> &
+  Partial<Pick<Profile, 'modulePermissions'>>;
 
 /** Admin venue = pengguna trial ter-hosting: role `admin`, hanya venue keanggotaannya. */
 function isVenueAdmin(user: AdminUser): boolean {
@@ -149,9 +171,20 @@ function isVenueAdmin(user: AdminUser): boolean {
  * Seperti `moduleAccess`, ditambah satu pengecualian: Admin venue melihat modul Pengguna dalam
  * mode baca (anggota venue-nya) untuk mengundang anggota. Server: `user_invite_check` (0046).
  */
+const MODULE_PERMISSIONS: Partial<Record<AdminModule, readonly PermissionModule[]>> = {
+  map_editor: ['map', 'routes'],
+  locations: ['locations'],
+  closures: ['closures'],
+  publish: ['publish'],
+  users: ['users'],
+};
+
 export function moduleAccessFor(user: AdminUser, module: AdminModule): ModuleAccess | null {
   if (module === 'users' && isVenueAdmin(user)) return 'read';
-  return moduleAccess(user.role, module);
+  const access = moduleAccess(user.role, module);
+  const required = MODULE_PERMISSIONS[module];
+  if (access !== 'edit' || !required) return access;
+  return required.some((m) => hasModulePermission(user, m)) ? 'edit' : 'read';
 }
 
 export function visibleModulesFor(
@@ -165,7 +198,7 @@ export function visibleModulesFor(
 
 /** Super Admin mengundang ke instalasi; Admin venue mengundang ke venue-nya (batas trial). */
 export function canInviteUsers(user: AdminUser): boolean {
-  return user.role === 'super_admin' || isVenueAdmin(user);
+  return user.role === 'super_admin' || (isVenueAdmin(user) && hasModulePermission(user, 'users'));
 }
 
 /** Role yang boleh diberikan saat mengundang: Admin venue tidak pernah membuat Super Admin. */

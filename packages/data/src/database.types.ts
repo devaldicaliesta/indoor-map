@@ -1746,6 +1746,7 @@ export type Database = {
           full_name: string;
           is_active: boolean;
           locked_until: string | null;
+          module_permissions: string[] | null;
           role: Database['public']['Enums']['app_role'];
           updated_at: string;
           user_id: string;
@@ -1759,6 +1760,7 @@ export type Database = {
           full_name: string;
           is_active?: boolean;
           locked_until?: string | null;
+          module_permissions?: string[] | null;
           role?: Database['public']['Enums']['app_role'];
           updated_at?: string;
           user_id: string;
@@ -1771,6 +1773,7 @@ export type Database = {
           full_name?: string;
           is_active?: boolean;
           locked_until?: string | null;
+          module_permissions?: string[] | null;
           role?: Database['public']['Enums']['app_role'];
           updated_at?: string;
           user_id?: string;

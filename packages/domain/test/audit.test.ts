@@ -7,6 +7,7 @@ describe('AUDIT_ACTIONS', () => {
       'login',
       'login_failed',
       'role_changed',
+      'permissions_changed',
       'user_deactivated',
       'publish',
       'rollback',

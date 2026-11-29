@@ -21,6 +21,7 @@ export function EditorSidebar({
   issues,
   session,
   canEdit,
+  canEditGraph,
 }: {
   venueId: VenueId;
   floorName: string;
@@ -28,6 +29,7 @@ export function EditorSidebar({
   issues: ReadonlyMap<string, ValidationIssue[]>;
   session: EditorSession;
   canEdit: boolean;
+  canEditGraph: boolean;
 }) {
   const unlinked = useUnlinked().length;
   const routeOpen = useTestRouteStore((s) => s.open);
@@ -63,7 +65,7 @@ export function EditorSidebar({
         />
       </TabsContent>
       <TabsContent value="entrances" className="min-h-0">
-        <EntrancesPanel session={session} canEdit={canEdit} />
+        <EntrancesPanel session={session} canEdit={canEditGraph} />
       </TabsContent>
       <TabsContent value={ROUTE_TAB} className="min-h-0">
         <TestRoutePanel venueId={venueId} facilityTypes={facilityTypes} />

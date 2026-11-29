@@ -1,10 +1,11 @@
-import type { AppRole, AuditAction, AuditEvent } from '@indoor/domain';
-import { ROLE_LABELS } from '../../app/navigation';
+import type { AppRole, AuditAction, AuditEvent, PermissionModule } from '@indoor/domain';
+import { PERMISSION_MODULE_LABELS, ROLE_LABELS } from '../../app/navigation';
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
   login: 'Masuk',
   login_failed: 'Gagal masuk',
   role_changed: 'Role diubah',
+  permissions_changed: 'Hak akses diubah',
   user_deactivated: 'Pengguna dinonaktifkan',
   publish: 'Publish',
   rollback: 'Rollback',
@@ -74,6 +75,18 @@ const BULK_KINDS: Record<string, string> = {
 const roleLabel = (role: unknown) =>
   typeof role === 'string' && role in ROLE_LABELS ? ROLE_LABELS[role as AppRole] : String(role);
 
+const modulesLabel = (modules: unknown) => {
+  if (!Array.isArray(modules)) return 'Sesuai role';
+  if (modules.length === 0) return 'Hanya baca';
+  return modules
+    .map((m) =>
+      typeof m === 'string' && m in PERMISSION_MODULE_LABELS
+        ? PERMISSION_MODULE_LABELS[m as PermissionModule]
+        : String(m),
+    )
+    .join(', ');
+};
+
 /** Keterangan singkat per peristiwa; tidak pernah berisi nilai rahasia. */
 export function describeAuditDetails(event: AuditEvent): string {
   const subject = event.target ? `${event.target.name} (${event.target.email})` : '';
@@ -90,6 +103,8 @@ function describeDetails(event: AuditEvent): string {
     }
     case 'role_changed':
       return `${roleLabel(details.from)} → ${roleLabel(details.to)}`;
+    case 'permissions_changed':
+      return `${modulesLabel(details.from)} → ${modulesLabel(details.to)}`;
     case 'user_data_exported':
       return event.target ? '' : 'Pengguna terhapus';
     case 'user_data_deleted':

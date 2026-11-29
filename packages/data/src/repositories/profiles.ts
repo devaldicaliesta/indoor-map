@@ -1,5 +1,6 @@
 import {
   AppRoleSchema,
+  PermissionModuleSchema,
   type Profile,
   type ProfilePatch,
   type UserId,
@@ -11,7 +12,7 @@ import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
 const COLUMNS =
-  'user_id, full_name, email, role, is_active, all_venues, locked_until, created_at, updated_at';
+  'user_id, full_name, email, role, is_active, all_venues, module_permissions, locked_until, created_at, updated_at';
 
 export type ProfileRow = Pick<
   Tables<'profiles'>,
@@ -21,6 +22,7 @@ export type ProfileRow = Pick<
   | 'role'
   | 'is_active'
   | 'all_venues'
+  | 'module_permissions'
   | 'locked_until'
   | 'created_at'
   | 'updated_at'
@@ -34,6 +36,9 @@ export function mapProfileRow(row: ProfileRow): Profile {
     role: AppRoleSchema.parse(row.role),
     isActive: row.is_active,
     allVenues: row.all_venues,
+    modulePermissions: row.module_permissions
+      ? row.module_permissions.map((module) => PermissionModuleSchema.parse(module))
+      : null,
     lockedUntil: row.locked_until,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -45,6 +50,7 @@ export function toProfileUpdate(patch: ProfilePatch): TablesUpdate<'profiles'> {
   if (patch.fullName !== undefined) update.full_name = patch.fullName;
   if (patch.role !== undefined) update.role = patch.role;
   if (patch.isActive !== undefined) update.is_active = patch.isActive;
+  if (patch.modulePermissions !== undefined) update.module_permissions = patch.modulePermissions;
   return update;
 }
 
