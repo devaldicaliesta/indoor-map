@@ -42,5 +42,10 @@ checks(ord, problem) as (
     format('cron.database_name harus %s (sekarang %s).', current_database(),
            coalesce(current_setting('cron.database_name', true), 'postgres')) end
   from preload p
+  union all
+  select 10, case when 'pg_cron' = any (p.libs)
+                   and coalesce(current_setting('cron.use_background_workers', true), 'off') <> 'on' then
+    'cron.use_background_workers harus on: jadwal berjalan tanpa login ke database (postgresql.conf, restart).' end
+  from preload p
 )
 select problem from checks where problem is not null order by ord;
