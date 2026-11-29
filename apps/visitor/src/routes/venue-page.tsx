@@ -24,6 +24,7 @@ import { useAnalytics } from '../features/analytics/use-analytics';
 import { closuresQuery, useLiveClosures } from '../features/closures/use-live-closures';
 import { useLiveEvents } from '../features/events/use-live-events';
 import { VenueMap } from '../features/map/venue-map';
+import { PrivateGate, privateReason } from '../features/private/private-access';
 import { ExploreProvider, useExploreStore } from '../features/search/explore-context';
 import { DetailBackBar, ExplorePanel } from '../features/search/explore-panel';
 import { VenueSearch } from '../features/search/venue-search';
@@ -115,6 +116,14 @@ function VenueView({ venueId }: { venueId: VenueId }) {
     }
     const marker = markerReason(snapshot.error);
     if (marker) return <Unavailable reason={marker} />;
+    const gate = privateReason(snapshot.error);
+    if (gate) {
+      return (
+        <VisitorShell>
+          <PrivateGate reason={gate} onChange={() => void queryClient.invalidateQueries()} />
+        </VisitorShell>
+      );
+    }
     return <LoadFailed onRetry={() => void snapshot.refetch()} />;
   }
 

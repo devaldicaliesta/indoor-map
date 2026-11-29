@@ -86,6 +86,8 @@ export type {
   PublishResult,
 } from './repositories/publications';
 export {
+  PRIVATE_NO_ACCESS,
+  PRIVATE_VENUE,
   SERVICE_INACTIVE,
   type SnapshotsRepository,
   TRIAL_ENDED,

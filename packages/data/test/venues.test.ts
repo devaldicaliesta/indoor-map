@@ -15,6 +15,7 @@ const row = {
   venue_type: 'custom' as const,
   default_building_id: null,
   slug: 'demo',
+  is_private: true,
   created_at: '2026-09-29T08:00:00+00:00',
   updated_at: '2026-09-29T08:00:00+00:00',
 };
@@ -27,6 +28,7 @@ describe('venue', () => {
       venueType: 'custom',
       defaultBuildingId: null,
       slug: 'demo',
+      isPrivate: true,
     });
   });
 

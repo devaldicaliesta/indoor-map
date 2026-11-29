@@ -12,6 +12,7 @@ import { DataError } from '../errors';
 import type { Db } from '../supabase';
 
 const SNAPSHOTS_BUCKET = 'snapshots';
+const PRIVATE_SNAPSHOTS_BUCKET = 'private-snapshots';
 const ASSETS_BUCKET = 'public-assets';
 
 /** Bacaan Visitor: snapshot published dan aset publik, tanpa login. */
@@ -45,13 +46,47 @@ export interface SnapshotsRepository {
 export const SERVICE_INACTIVE = 'service_inactive';
 /** Kode `DataError` saat masa trial ter-hosting venue berakhir (T-615). */
 export const TRIAL_ENDED = 'trial_ended';
+export const PRIVATE_VENUE = 'private_venue';
+export const PRIVATE_NO_ACCESS = 'private_no_access';
+
+const hasMarker = (body: unknown, key: string) =>
+  typeof body === 'object' && body !== null && key in body;
 
 export function createSnapshotsRepository(db: Db): SnapshotsRepository {
+  const privateVenues = new Set<VenueId>();
+
   const latestUrl = (venueId: VenueId) =>
     db.storage.from(SNAPSHOTS_BUCKET).getPublicUrl(`${venueId}/latest.json`).data.publicUrl;
 
   const slugPointerUrl = (slug: VenueSlug) =>
     db.storage.from(SNAPSHOTS_BUCKET).getPublicUrl(`slugs/${slug}.json`).data.publicUrl;
+
+  async function privateFile(path: string, failure: string): Promise<unknown> {
+    const { data, error } = await db.storage.from(PRIVATE_SNAPSHOTS_BUCKET).download(path);
+    if (error) throw new DataError('unknown', { message: failure, cause: error });
+    return JSON.parse(await data.text()) as unknown;
+  }
+
+  async function privateLatest(venueId: VenueId): Promise<unknown> {
+    const { data: session } = await db.auth.getSession();
+    if (!session.session) {
+      throw new DataError('forbidden', {
+        code: PRIVATE_VENUE,
+        message: 'Peta ini privat. Masuk untuk membukanya.',
+      });
+    }
+    const { data, error } = await db.storage
+      .from(PRIVATE_SNAPSHOTS_BUCKET)
+      .download(`${venueId}/latest.json`);
+    if (error) {
+      throw new DataError('forbidden', {
+        code: PRIVATE_NO_ACCESS,
+        message: 'Akun ini tidak punya akses ke peta ini.',
+        cause: error,
+      });
+    }
+    return JSON.parse(await data.text()) as unknown;
+  }
 
   return {
     latestUrl,
@@ -73,16 +108,22 @@ export function createSnapshotsRepository(db: Db): SnapshotsRepository {
       if (!response.ok) {
         throw new DataError('unknown', { message: `Peta tidak bisa dimuat (${response.status}).` });
       }
-      const body: unknown = await response.json().catch(() => null);
+      let body: unknown = await response.json().catch(() => null);
+      if (hasMarker(body, 'private')) {
+        body = await privateLatest(venueId);
+        privateVenues.add(venueId);
+      } else {
+        privateVenues.delete(venueId);
+      }
       // Lisensi kedaluwarsa atau dicabut: server mengganti latest.json dengan penanda ini (T-406).
-      if (typeof body === 'object' && body !== null && 'serviceInactive' in body) {
+      if (hasMarker(body, 'serviceInactive')) {
         throw new DataError('forbidden', {
           code: SERVICE_INACTIVE,
           message: 'Layanan peta tidak aktif.',
         });
       }
       // Trial ter-hosting berakhir (hari ke-17): siklus hidup menulis penanda ini (T-615).
-      if (typeof body === 'object' && body !== null && 'trialEnded' in body) {
+      if (hasMarker(body, 'trialEnded')) {
         throw new DataError('forbidden', {
           code: TRIAL_ENDED,
           message: 'Masa trial peta ini sudah berakhir.',
@@ -99,21 +140,27 @@ export function createSnapshotsRepository(db: Db): SnapshotsRepository {
     },
 
     async graph(venueId, graphPath) {
-      const graphUrl = db.storage.from(SNAPSHOTS_BUCKET).getPublicUrl(`${venueId}/${graphPath}`)
-        .data.publicUrl;
-      let response: Response;
-      try {
-        response = await fetch(graphUrl);
-      } catch (cause) {
-        throw new DataError('network', { cause });
+      let body: unknown;
+      if (privateVenues.has(venueId)) {
+        body = await privateFile(`${venueId}/${graphPath}`, 'Jalur rute tidak bisa dimuat.');
+      } else {
+        const graphUrl = db.storage.from(SNAPSHOTS_BUCKET).getPublicUrl(`${venueId}/${graphPath}`)
+          .data.publicUrl;
+        let response: Response;
+        try {
+          response = await fetch(graphUrl);
+        } catch (cause) {
+          throw new DataError('network', { cause });
+        }
+        if (!response.ok) {
+          throw new DataError('unknown', {
+            message: `Jalur rute tidak bisa dimuat (${response.status}).`,
+          });
+        }
+        body = await response.json().catch(() => null);
       }
-      if (!response.ok) {
-        throw new DataError('unknown', {
-          message: `Jalur rute tidak bisa dimuat (${response.status}).`,
-        });
-      }
       try {
-        return parsePublishedGraph(await response.json());
+        return parsePublishedGraph(body);
       } catch (cause) {
         throw new DataError('invalid', { message: 'Data jalur rute tidak bisa dibaca.', cause });
       }

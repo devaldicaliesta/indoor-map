@@ -50,11 +50,13 @@ test.describe('T-556 Embed dan minimap', () => {
       expect(minimapCode).toMatch(
         new RegExp(`src="${env.visitorUrl}/minimap/v/${venue.id}\\?loc=[0-9a-f-]{36}"`),
       );
-      await expect(
-        panel
-          .frameLocator('iframe[title="Pratinjau minimap Radiologi"]')
-          .getByTestId('minimap-map'),
-      ).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+      const preview = panel.locator('iframe[title="Pratinjau minimap Radiologi"]');
+      await preview.scrollIntoViewIfNeeded();
+      await expect(preview.contentFrame().getByTestId('minimap-map')).toHaveAttribute(
+        'data-ready',
+        'true',
+        { timeout: 30_000 },
+      );
       await panel.scrollIntoViewIfNeeded();
       await page.screenshot({ path: evidence('01-admin-bagikan-embed.png'), fullPage: true });
 

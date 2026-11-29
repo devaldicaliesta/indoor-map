@@ -15,14 +15,16 @@ import {
 } from '@indoor/domain';
 import type { Json, Tables } from '../database.types';
 import { DataError, toDataError } from '../errors';
+import { fromFunctionError } from '../functions';
 import { geometryToColumn, nullableGeometryFromColumn } from '../geometry';
 import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
 const COLUMNS =
-  'id, name, address, center, logo_path, timezone, venue_type, default_building_id, slug, created_at, updated_at';
+  'id, name, address, center, logo_path, timezone, venue_type, default_building_id, slug, is_private, created_at, updated_at';
 const ASSETS_BUCKET = 'public-assets';
 const SNAPSHOTS_BUCKET = 'snapshots';
+const PRIVATE_SNAPSHOTS_BUCKET = 'private-snapshots';
 const LOGO_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -50,6 +52,7 @@ export function mapVenueRow(row: VenueRow): Venue {
       ? BuildingIdSchema.parse(row.default_building_id)
       : null,
     slug: row.slug ? VenueSlugSchema.parse(row.slug) : null,
+    isPrivate: row.is_private,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -82,6 +85,7 @@ export interface VenuesRepository {
   /** Mengosongkan logo venue dan menghapus berkasnya. */
   removeLogo(id: VenueId): Promise<Venue>;
   logoUrl(path: string): string;
+  setPrivacy(id: VenueId, isPrivate: boolean): Promise<void>;
 }
 
 export function createVenuesRepository(db: Db): VenuesRepository {
@@ -99,6 +103,7 @@ export function createVenuesRepository(db: Db): VenuesRepository {
       [ASSETS_BUCKET, `categories/${id}`],
       // Snapshot publik venue yang dihapus tidak boleh tetap bisa dibuka Visitor.
       [SNAPSHOTS_BUCKET, id],
+      [PRIVATE_SNAPSHOTS_BUCKET, id],
     ];
     for (const [bucket, folder] of folders) {
       // Storage mendaftar paling banyak `limit` berkas per panggilan; berkas yang sudah
@@ -219,6 +224,13 @@ export function createVenuesRepository(db: Db): VenuesRepository {
 
     logoUrl(path) {
       return db.storage.from(ASSETS_BUCKET).getPublicUrl(path).data.publicUrl;
+    },
+
+    async setPrivacy(id, isPrivate) {
+      const { error } = await db.functions.invoke('publish', {
+        body: { venueId: id, mode: 'privacy', isPrivate },
+      });
+      if (error) throw await fromFunctionError(error);
     },
   };
 }

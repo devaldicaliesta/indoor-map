@@ -29,6 +29,7 @@ export interface Venue extends VenueSummary {
   defaultBuildingId: BuildingId | null;
   /** Alamat pendek Visitor `/v/<slug>` (T-613); diisi provisioning trial atau vendor. */
   slug: VenueSlug | null;
+  isPrivate: boolean;
   createdAt: string;
   updatedAt: string;
 }

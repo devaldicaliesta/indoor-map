@@ -158,10 +158,12 @@ export function EmbedPanel({
   venueId,
   venueName,
   visitorUrl,
+  isPrivate,
 }: {
   venueId: VenueId;
   venueName: string;
   visitorUrl: string | null;
+  isPrivate: boolean;
 }) {
   return (
     <section
@@ -171,6 +173,12 @@ export function EmbedPanel({
       <h2 id="embed-title" className="font-bold">
         Bagikan dan embed
       </h2>
+      {isPrivate ? (
+        <FormNotice tone="info">
+          Peta privat: tautan meminta pengunjung masuk lebih dulu. Embed di website lain dan minimap
+          tidak bisa menampilkan peta privat.
+        </FormNotice>
+      ) : null}
       {visitorUrl ? (
         <>
           <CopyField

@@ -11,7 +11,7 @@
 //   kapan pun ada slot: permintaan antre tertua dibuatkan ruang kerja
 //   12 bulan: isian form trial yang sudah selesai dilupakan (kebijakan privasi landing, T-616)
 import { CORS_HEADERS, callerHeaders, reply, serviceHeaders, url } from '../_shared/auth.ts';
-import { putSnapshotFile, REVALIDATE } from '../_shared/snapshot-files.ts';
+import { writeLatestMarker } from '../_shared/snapshot-files.ts';
 import { activate, adminUrl, getRequest, logError, rpc, send } from '../trial-verify/activate.ts';
 import { endedMail, reminderMail, vendorMail } from '../trial-verify/mails.ts';
 
@@ -105,7 +105,7 @@ Deno.serve(async (request) => {
   await attempt('penanda', async () => {
     const venues = await rpc<{ venue_id: string }[]>('hosting_lifecycle_locked_venues');
     for (const { venue_id } of venues) {
-      await putSnapshotFile(`${venue_id}/latest.json`, TRIAL_ENDED, REVALIDATE);
+      await writeLatestMarker(venue_id, TRIAL_ENDED);
     }
   });
 

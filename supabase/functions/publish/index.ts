@@ -14,7 +14,14 @@ import {
   venueToday,
 } from '../../../packages/domain/src/validation/publish.ts';
 import { CORS_HEADERS, fail, reply, serviceHeaders, url } from '../_shared/auth.ts';
-import { IMMUTABLE, putSnapshotFile, writeLatest } from '../_shared/snapshot-files.ts';
+import {
+  IMMUTABLE,
+  moveVenueSnapshots,
+  putSnapshotFile,
+  readVersionFile,
+  venueStorage,
+  writeLatest,
+} from '../_shared/snapshot-files.ts';
 import { type CallerRest, callerRest, PublishError } from './rest.ts';
 import { readFloorPlans, readSource } from './source.ts';
 
@@ -43,9 +50,10 @@ interface Reservation {
   published_at: string;
 }
 
-async function upload(path: string, body: string) {
+async function upload(venueId: string, path: string, body: string) {
   try {
-    await putSnapshotFile(path, body, IMMUTABLE);
+    const { bucket } = await venueStorage(venueId);
+    await putSnapshotFile(path, body, IMMUTABLE, bucket);
   } catch (error) {
     throw new PublishError(502, 'unknown', `Snapshot gagal disimpan: ${(error as Error).message}`);
   }
@@ -80,13 +88,11 @@ async function activeVersion(rest: CallerRest, venueId: string): Promise<number 
 
 /** Snapshot versi tertentu di bucket, dibaca dengan kunci layanan. */
 async function readSnapshot(venueId: string, version: number): Promise<Snapshot> {
-  const response = await fetch(`${url}/storage/v1/object/snapshots/${venueId}/v${version}.json`, {
-    headers: serviceHeaders,
-  });
-  if (!response.ok) {
+  try {
+    return await readVersionFile(venueId, version);
+  } catch {
     throw new PublishError(502, 'unknown', `Snapshot v${version} tidak bisa dibaca.`);
   }
-  return (await response.json()) as Snapshot;
 }
 
 async function activeSnapshot(rest: CallerRest, venueId: string): Promise<Snapshot | null> {
@@ -136,7 +142,7 @@ async function release(
   let body: string;
   try {
     body = await snapshotBody(version, publishedAt);
-    await upload(`${venueId}/v${version}.json`, body);
+    await upload(venueId, `${venueId}/v${version}.json`, body);
     await rest.rpc('publish_commit', { p_publication_id: id });
   } catch (error) {
     await rest.rpc('publish_abort', { p_publication_id: id }).catch(() => undefined);
@@ -153,6 +159,20 @@ async function release(
     );
   }
   return { version, publishedAt, sizeBytes: new TextEncoder().encode(body).length };
+}
+
+async function setPrivacy(rest: CallerRest, venueId: string, isPrivate: boolean) {
+  await rest.rpc<boolean>('set_venue_privacy', { p_venue_id: venueId, p_private: isPrivate });
+  try {
+    await moveVenueSnapshots(venueId, isPrivate);
+  } catch {
+    throw new PublishError(
+      502,
+      'unknown',
+      'Akses peta sudah diubah, tetapi berkas peta belum selesai dipindah. Simpan lagi pilihan ini.',
+    );
+  }
+  return { isPrivate };
 }
 
 /** Draft yang lolos validasi diterbitkan sebagai versi baru. */
@@ -183,6 +203,7 @@ Deno.serve(async (request) => {
     mode?: unknown;
     notes?: unknown;
     sourceVersion?: unknown;
+    isPrivate?: unknown;
   } | null;
   const venueId = typeof input?.venueId === 'string' ? input.venueId : '';
   if (!UUID.test(venueId)) return fail(400, 'invalid', 'Venue yang akan diterbitkan tidak valid.');
@@ -202,6 +223,12 @@ Deno.serve(async (request) => {
       return reply(200, { snapshot: snapshotOf({ ...source, version: (active ?? 0) + 1 }) });
     }
     if (input?.mode === 'diff') return reply(200, { changes: await changes(rest, venueId) });
+    if (input?.mode === 'privacy') {
+      if (typeof input.isPrivate !== 'boolean') {
+        return fail(400, 'invalid', 'Pilihan akses peta tidak valid.');
+      }
+      return reply(200, await setPrivacy(rest, venueId, input.isPrivate));
+    }
     const notes = typeof input?.notes === 'string' ? input.notes : null;
     if (input?.mode === 'rollback') {
       const source = input.sourceVersion;
