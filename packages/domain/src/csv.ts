@@ -59,3 +59,7 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
     /[",\n\r;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
   return `${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }
+
+export function neutralizeCsvFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
