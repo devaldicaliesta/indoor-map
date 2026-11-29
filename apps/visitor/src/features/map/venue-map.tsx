@@ -90,7 +90,10 @@ function floorSlabs(
   });
 }
 
-function floorCollection(snapshot: Snapshot, floorIds: readonly string[]): FloorFeatureCollection {
+export function floorCollection(
+  snapshot: Snapshot,
+  floorIds: readonly string[],
+): FloorFeatureCollection {
   const visible = new Set(floorIds);
   const paint = paintOf(snapshot);
   return {

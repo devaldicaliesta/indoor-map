@@ -191,6 +191,14 @@
     "copied": "Link copied",
     "manual": "Copy this link:"
   },
+  "minimap": {
+    "canvas": "Minimap of {{name}}",
+    "open": "Open map",
+    "openLocation": "Open {{name}} on the map",
+    "loading": "Loading map…",
+    "unavailable": "Map unavailable.",
+    "locationMissing": "Location not found on the map."
+  },
   "hours": {
     "openUntil": "Open · closes {{time}}",
     "open24": "Open 24 hours",

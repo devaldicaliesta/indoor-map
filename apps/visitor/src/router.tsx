@@ -1,4 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { MinimapPage } from './features/minimap/minimap-page';
 import { PreviewPage } from './preview/preview-page';
 import { HomePage } from './routes/home-page';
 import { InfoPointPage } from './routes/info-point-page';
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/v/:venue', element: <VenuePage /> },
+      { path: '/minimap/v/:venue', element: <MinimapPage /> },
       { path: '/ip/:code', element: <InfoPointPage /> },
       { path: '/preview', element: <PreviewPage /> },
       ...devRoutes,
