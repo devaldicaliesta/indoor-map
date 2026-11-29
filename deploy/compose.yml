@@ -16,6 +16,7 @@ services:
   db:
     logging: *logging
     image: supabase/postgres:17.12.0.000
+    profiles: ["bundled"]
     restart: unless-stopped
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "hba_file=/etc/indoor/pg_hba.conf"]
     environment:
@@ -38,13 +39,13 @@ services:
     image: supabase/gotrue:v2.198.0
     restart: unless-stopped
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
     environment:
       API_EXTERNAL_URL: https://${API_DOMAIN}
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
       GOTRUE_DB_DRIVER: postgres
-      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       GOTRUE_SITE_URL: https://${ADMIN_DOMAIN}
       GOTRUE_URI_ALLOW_LIST: https://${ADMIN_DOMAIN}/**
       GOTRUE_DISABLE_SIGNUP: "true"
@@ -78,6 +79,8 @@ services:
       # GoTrue hanya menerima hook http ke host lokal; alias jaringan di layanan functions.
       GOTRUE_HOOK_SEND_EMAIL_URI: http://host.docker.internal:9000/auth-email
       GOTRUE_HOOK_SEND_EMAIL_SECRETS: ${SEND_EMAIL_HOOK_SECRET}
+    volumes:
+      - ./certs:/certs:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9999/health"]
       interval: 5s
@@ -89,29 +92,31 @@ services:
     image: postgrest/postgrest:v16.5
     restart: unless-stopped
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
     environment:
-      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       PGRST_DB_SCHEMAS: public,graphql_public
       PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
       PGRST_DB_ANON_ROLE: anon
       PGRST_DB_MAX_ROWS: 1000
       PGRST_JWT_SECRET: ${JWT_SECRET}
       PGRST_DB_USE_LEGACY_GUCS: "false"
+    volumes:
+      - ./certs:/certs:ro
 
   storage:
     logging: *logging
     image: supabase/storage-api:v1.96.0
     restart: unless-stopped
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
       rest: { condition: service_started }
     environment:
       ANON_KEY: ${ANON_KEY}
       SERVICE_KEY: ${SERVICE_ROLE_KEY}
       POSTGREST_URL: http://rest:3000
       AUTH_JWT_SECRET: ${JWT_SECRET}
-      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       FILE_SIZE_LIMIT: 52428800
       STORAGE_BACKEND: file
       FILE_STORAGE_BACKEND_PATH: /var/lib/storage
@@ -121,6 +126,7 @@ services:
       ENABLE_IMAGE_TRANSFORMATION: "false"
     volumes:
       - storage-data:/var/lib/storage
+      - ./certs:/certs:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/status"]
       interval: 5s
@@ -135,13 +141,12 @@ services:
       default:
         aliases: [host.docker.internal]
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
     environment:
       JWT_SECRET: ${JWT_SECRET}
       SUPABASE_URL: http://web:8000
       SUPABASE_ANON_KEY: ${ANON_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
-      SUPABASE_DB_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
       SEND_EMAIL_HOOK_SECRET: ${SEND_EMAIL_HOOK_SECRET}
       LICENSE_VENDOR_URL: ${LICENSE_VENDOR_URL:-}
       APP_VERSION: ${APP_VERSION}
@@ -186,20 +191,25 @@ services:
     image: supabase/postgres:17.12.0.000
     profiles: ["tools"]
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
       auth: { condition: service_healthy }
       storage: { condition: service_healthy }
     entrypoint: ["bash", "/deploy/migrate.sh"]
     environment:
-      PGHOST: db
-      PGUSER: postgres
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: postgres
+      PGHOST: ${DB_HOST:-db}
+      PGPORT: ${DB_PORT:-5432}
+      PGUSER: ${DB_ADMIN_USER:-postgres}
+      PGPASSWORD: ${DB_ADMIN_PASSWORD:-${POSTGRES_PASSWORD}}
+      PGDATABASE: ${DB_NAME:-postgres}
+      PGSSLMODE: ${DB_SSLMODE:-disable}
+      PGSSLROOTCERT: ${DB_SSLROOTCERT:-}
       FUNCTIONS_URL: http://functions:9000
       ADMIN_URL: https://${ADMIN_DOMAIN}
     volumes:
       - ./migrate.sh:/deploy/migrate.sh:ro
       - ./migrations:/migrations:ro
+      - ./db:/deploy/db:ro
+      - ./certs:/certs:ro
 
 volumes:
   db-data:
