@@ -105,7 +105,7 @@ assemble_package() {
 
 package_images() {
   APP_VERSION=$version IMAGE_PREFIX=$prefix docker compose --project-directory "$pkg" -f "$pkg/compose.yml" \
-    --env-file /dev/null --profile tools config --images 2>/dev/null | sort -u
+    --env-file /dev/null --profile bundled --profile tools config --images 2>/dev/null | sort -u
 }
 
 # Lisensi pihak ketiga diambil dari image itu sendiri, sehingga sama persis dengan isinya.
