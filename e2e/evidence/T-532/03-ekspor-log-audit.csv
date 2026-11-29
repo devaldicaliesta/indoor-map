@@ -1,0 +1,17 @@
+﻿Waktu (UTC),Aksi,Modul,Pelaku,Email pelaku,Keterangan,Perubahan
+2026-11-29T08:15:43.632076+00:00,Data diubah,Pengguna,Super Admin Lokal,admin@local.test,"'=HYPERLINK(""http://contoh.test"",""klik"") (t532-editor-mx1ke3az@e2e.test) · Profil pengguna · =HYPERLINK(""http://contoh.test"",""klik"") · nama lengkap","nama lengkap: Pengguna Uji t532-editor → =HYPERLINK(""http://contoh.test"",""klik"")"
+2026-11-29T08:15:43.613471+00:00,Data ditambah,Lokasi,"'=HYPERLINK(""http://contoh.test"",""klik"")",t532-editor-mx1ke3az@e2e.test,"Kategori · =HYPERLINK(""http://contoh.test"",""klik"")","tipe lokasi: — → 9a0fe05e-8f74-45e2-9507-a9508dfbeb68
+nama: — → =HYPERLINK(""http://contoh.test"",""klik"")
+urutan: — → 1"
+2026-11-29T08:15:43.598377+00:00,Data ditambah,Lokasi,"'=HYPERLINK(""http://contoh.test"",""klik"")",t532-editor-mx1ke3az@e2e.test,Tipe lokasi · Tipe Audit mx1ke3jk,"nama: — → Tipe Audit mx1ke3jk
+urutan: — → 0
+venue_id: — → 245a87a1-9974-4d82-a6d9-7ae773c54b43"
+2026-11-29T08:15:43.584111+00:00,Data diubah,Peta,"'=HYPERLINK(""http://contoh.test"",""klik"")",t532-editor-mx1ke3az@e2e.test,Objek peta · AUD-mx1ke3jk-2 · kode unit,kode unit: AUD-mx1ke3jk-1 → AUD-mx1ke3jk-2
+2026-11-29T08:15:43.571302+00:00,Data ditambah,Peta,"'=HYPERLINK(""http://contoh.test"",""klik"")",t532-editor-mx1ke3az@e2e.test,Objek peta · AUD-mx1ke3jk-1,"luas (m²): — → 199.14
+lantai: — → ce15b67c-07ff-4eab-bfdb-b46ef2474223
+bentuk: — → (geometri Polygon)
+jenis: — → unit
+props: — → {}
+kode unit: — → AUD-mx1ke3jk-1
+venue_id: — → 245a87a1-9974-4d82-a6d9-7ae773c54b43"
+2026-11-29T08:15:43.541248+00:00,Masuk,Akun & keamanan,"'=HYPERLINK(""http://contoh.test"",""klik"")",t532-editor-mx1ke3az@e2e.test,"'=HYPERLINK(""http://contoh.test"",""klik"") (t532-editor-mx1ke3az@e2e.test)",

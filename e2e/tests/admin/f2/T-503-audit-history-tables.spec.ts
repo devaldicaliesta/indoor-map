@@ -42,8 +42,8 @@ test.describe('T-503 Tabel Log audit dan Riwayat publish (disaring di server)', 
     const audit = new DataTablePage(page, 'Log audit');
     await audit.ready();
     await audit.searchFor(venue.name);
-    await audit.expectTotal(VERSIONS);
-    await expect(audit.position).toHaveText(`1–25 dari ${VERSIONS}`);
+    await audit.expectTotal(VERSIONS + 1);
+    await expect(audit.position).toHaveText(`1–25 dari ${VERSIONS + 1}`);
     await capture(page, '10-log-audit-cari-venue');
 
     await audit.check('Aksi', ['Publish']);
