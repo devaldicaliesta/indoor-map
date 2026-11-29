@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Peristiwa penting yang wajib dicatat di `audit_events`. Audit log lengkap
- * (setiap perubahan data) menyusul di F2.
- */
 export const AUDIT_ACTIONS = [
   'login',
   'login_failed',
@@ -36,12 +32,41 @@ export const AUDIT_ACTIONS = [
   'webhook_updated',
   'webhook_deleted',
   'webhook_secret_rotated',
+  'data_created',
+  'data_updated',
+  'data_deleted',
 ] as const;
 export const AuditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditActionSchema>;
 
 /** Batas baris yang ditampilkan di tab Catatan. */
 export const AUDIT_LOG_LIMIT = 200;
+
+export const AUDIT_EXPORT_LIMIT = 10_000;
+
+export const AUDIT_MODULES = [
+  'venues',
+  'map',
+  'routes',
+  'locations',
+  'closures',
+  'events',
+  'origin_points',
+  'publish',
+  'users',
+  'settings',
+  'security',
+  'integrations',
+  'license',
+] as const;
+export const AuditModuleSchema = z.enum(AUDIT_MODULES);
+export type AuditModule = z.infer<typeof AuditModuleSchema>;
+
+export interface AuditChange {
+  field: string;
+  from: unknown;
+  to: unknown;
+}
 
 export interface AuditPerson {
   userId: string;
@@ -58,5 +83,32 @@ export interface AuditEvent {
   /** Pengguna yang dikenai peristiwa (role diubah, dinonaktifkan); `null` bila bukan tentang pengguna. */
   target: AuditPerson | null;
   entityId: string | null;
+  module: AuditModule | null;
   details: Record<string, unknown>;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export function isDataChange(event: Pick<AuditEvent, 'action'>): boolean {
+  return (
+    event.action === 'data_created' ||
+    event.action === 'data_updated' ||
+    event.action === 'data_deleted'
+  );
+}
+
+export function auditChanges(event: Pick<AuditEvent, 'action' | 'details'>): AuditChange[] {
+  if (!isDataChange(event) || !isRecord(event.details.changes)) return [];
+  return Object.entries(event.details.changes)
+    .filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1]))
+    .map(([field, change]) => ({ field, from: change.from ?? null, to: change.to ?? null }))
+    .sort((a, b) => a.field.localeCompare(b.field));
+}
+
+export function auditValueText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value ? 'ya' : 'tidak';
+  return JSON.stringify(value);
 }

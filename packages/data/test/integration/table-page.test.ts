@@ -152,8 +152,9 @@ describe.runIf(url && anonKey && serviceKey)('listPage tabel server (Log audit)'
 
   it('TC-TBL-08 kata kunci %, _, kutip, backslash, dan aksen diperlakukan sebagai teks', async () => {
     // Hanya baris uji ini yang diperiksa; peristiwa lain di database lokal bisa ikut cocok.
+    const week = filters({ from: '2026-10-01', to: '2026-10-07' });
     const search = async (q: string) =>
-      (await superAdmin.audit.listPage({ q, filters: filters(), page: 1, size: 100 })).rows
+      (await superAdmin.audit.listPage({ q, filters: week, page: 1, size: 100 })).rows
         .map((row) => String(row.details.venue))
         .filter((venue) => venue.startsWith(tag));
     expect(await search(`${tag} diskon 50%`)).toEqual([`${tag} Diskon 50% lantai 2`]);

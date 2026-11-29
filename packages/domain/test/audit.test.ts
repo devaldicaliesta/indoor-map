@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIT_ACTIONS, AuditActionSchema } from '../src';
+import {
+  AUDIT_ACTIONS,
+  AuditActionSchema,
+  type AuditEvent,
+  auditChanges,
+  auditValueText,
+  isDataChange,
+} from '../src';
 
 describe('AUDIT_ACTIONS', () => {
   it('berisi peristiwa wajib NFR-SEC-05, hak subjek data UU PDP, dan 2FA', () => {
@@ -35,10 +42,58 @@ describe('AUDIT_ACTIONS', () => {
       'webhook_updated',
       'webhook_deleted',
       'webhook_secret_rotated',
+      'data_created',
+      'data_updated',
+      'data_deleted',
     ]);
   });
 
   it('menolak aksi di luar daftar', () => {
     expect(AuditActionSchema.safeParse('feature_updated').success).toBe(false);
+  });
+});
+
+const event = (action: AuditEvent['action'], details: Record<string, unknown>) => ({
+  action,
+  details,
+});
+
+describe('auditChanges', () => {
+  it('mengurai nilai sebelum dan sesudah, terurut per kolom', () => {
+    expect(
+      auditChanges(
+        event('data_updated', {
+          table: 'locations',
+          changes: {
+            status: { from: 'active', to: 'inactive_temporary' },
+            description: { from: null, to: 'Dekat pintu' },
+          },
+        }),
+      ),
+    ).toEqual([
+      { field: 'description', from: null, to: 'Dekat pintu' },
+      { field: 'status', from: 'active', to: 'inactive_temporary' },
+    ]);
+  });
+
+  it('kosong untuk peristiwa bukan perubahan data atau rincian rusak', () => {
+    expect(auditChanges(event('login', { changes: { a: { from: 1, to: 2 } } }))).toEqual([]);
+    expect(auditChanges(event('data_created', { changes: 'x' }))).toEqual([]);
+    expect(auditChanges(event('data_deleted', { changes: { a: 5 } }))).toEqual([]);
+  });
+
+  it('mengenali aksi perubahan data', () => {
+    expect(isDataChange({ action: 'data_deleted' })).toBe(true);
+    expect(isDataChange({ action: 'publish' })).toBe(false);
+  });
+});
+
+describe('auditValueText', () => {
+  it('menampilkan nilai apa adanya, kosong untuk null', () => {
+    expect(auditValueText(null)).toBe('');
+    expect(auditValueText('Lobi')).toBe('Lobi');
+    expect(auditValueText(true)).toBe('ya');
+    expect(auditValueText(12.5)).toBe('12.5');
+    expect(auditValueText(['a', 'b'])).toBe('["a","b"]');
   });
 });

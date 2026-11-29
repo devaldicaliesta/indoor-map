@@ -244,7 +244,9 @@ export type Database = {
           entity: string | null;
           entity_id: string | null;
           id: number;
+          module: string | null;
           occurred_at: string;
+          search_text: string | null;
           user_id: string | null;
         };
         ComputedFields: never;
@@ -254,7 +256,9 @@ export type Database = {
           entity?: string | null;
           entity_id?: string | null;
           id?: never;
+          module?: string | null;
           occurred_at?: string;
+          search_text?: never;
           user_id?: string | null;
         };
         Update: {
@@ -263,7 +267,9 @@ export type Database = {
           entity?: string | null;
           entity_id?: string | null;
           id?: never;
+          module?: string | null;
           occurred_at?: string;
+          search_text?: never;
           user_id?: string | null;
         };
         Relationships: [];
@@ -2476,6 +2482,7 @@ export type Database = {
         Args: {
           p_actions?: string[];
           p_from?: string;
+          p_modules?: string[];
           p_query?: string;
           p_time_zone?: string;
           p_to?: string;
@@ -2487,7 +2494,9 @@ export type Database = {
           entity: string | null;
           entity_id: string | null;
           id: number;
+          module: string | null;
           occurred_at: string;
+          search_text: string | null;
           user_id: string | null;
         }[];
         SetofOptions: {

@@ -1,8 +1,11 @@
 import {
+  AUDIT_EXPORT_LIMIT,
   AUDIT_LOG_LIMIT,
   type AuditAction,
   AuditActionSchema,
   type AuditEvent,
+  type AuditModule,
+  AuditModuleSchema,
 } from '@indoor/domain';
 import type { Json, Tables } from '../database.types';
 import { toDataError } from '../errors';
@@ -12,7 +15,8 @@ import type { Db } from '../supabase';
 type AuditRow = Pick<
   Tables<'audit_events'>,
   'id' | 'occurred_at' | 'action' | 'user_id' | 'entity' | 'entity_id' | 'details'
->;
+> &
+  Partial<Pick<Tables<'audit_events'>, 'module'>>;
 type ActorRow = Pick<Tables<'profiles'>, 'user_id' | 'full_name' | 'email'>;
 
 function asRecord(value: Json): Record<string, unknown> {
@@ -41,6 +45,7 @@ export function mapAuditRows(rows: AuditRow[], actors: ActorRow[]): AuditEvent[]
         actor: actor ? toPerson(actor) : null,
         target: target ? toPerson(target) : null,
         entityId: row.entity_id,
+        module: AuditModuleSchema.safeParse(row.module).data ?? null,
         details: asRecord(row.details),
       },
     ];
@@ -50,6 +55,7 @@ export function mapAuditRows(rows: AuditRow[], actors: ActorRow[]): AuditEvent[]
 /** Filter tabel Log audit; tanggal kalender (YYYY-MM-DD) di zona waktu tampilan. */
 export interface AuditFilters {
   actions: readonly AuditAction[];
+  modules?: readonly AuditModule[];
   userId: string | null;
   from: string | null;
   to: string | null;
@@ -65,9 +71,23 @@ export interface AuditRepository {
    * mendapat halaman kosong dengan total 0 (RLS), bukan jumlah yang sebenarnya.
    */
   listPage(query: PageQuery<AuditFilters>): Promise<Page<AuditEvent>>;
+  listForExport(query: { q: string; filters: AuditFilters }): Promise<Page<AuditEvent>>;
 }
 
-const AUDIT_COLUMNS = 'id, occurred_at, action, user_id, entity, entity_id, details';
+const AUDIT_COLUMNS = 'id, occurred_at, action, user_id, entity, entity_id, module, details';
+const EXPORT_BATCH = 1000;
+
+function searchArgs(q: string, filters: AuditFilters) {
+  return {
+    p_query: q,
+    ...(filters.actions.length ? { p_actions: [...filters.actions] } : {}),
+    ...(filters.modules?.length ? { p_modules: [...filters.modules] } : {}),
+    ...(filters.userId ? { p_user_id: filters.userId } : {}),
+    ...(filters.from ? { p_from: filters.from } : {}),
+    ...(filters.to ? { p_to: filters.to } : {}),
+    p_time_zone: filters.timeZone,
+  };
+}
 
 export function createAuditRepository(db: Db): AuditRepository {
   /** Pelaku dan pengguna sasaran (entity `user`) untuk baris-baris itu. */
@@ -100,15 +120,33 @@ export function createAuditRepository(db: Db): AuditRepository {
       return withPeople(rows);
     },
 
+    async listForExport({ q, filters }) {
+      const args = searchArgs(q, filters);
+      const rows: AuditRow[] = [];
+      let total = 0;
+      while (rows.length < AUDIT_EXPORT_LIMIT) {
+        const from = rows.length;
+        const to = Math.min(from + EXPORT_BATCH, AUDIT_EXPORT_LIMIT) - 1;
+        const {
+          data: batch,
+          error,
+          count,
+        } = await db
+          .rpc('search_audit_events', args, from === 0 ? { count: 'exact' } : {})
+          .select(AUDIT_COLUMNS)
+          .order('occurred_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to);
+        if (error) throw toDataError(error);
+        if (from === 0) total = count ?? 0;
+        rows.push(...batch);
+        if (batch.length < to - from + 1) break;
+      }
+      return { rows: await withPeople(rows), total };
+    },
+
     listPage({ q, filters, page, size }) {
-      const args = {
-        p_query: q,
-        ...(filters.actions.length ? { p_actions: [...filters.actions] } : {}),
-        ...(filters.userId ? { p_user_id: filters.userId } : {}),
-        ...(filters.from ? { p_from: filters.from } : {}),
-        ...(filters.to ? { p_to: filters.to } : {}),
-        p_time_zone: filters.timeZone,
-      };
+      const args = searchArgs(q, filters);
       return listPage(
         (from, to) =>
           db
