@@ -2024,6 +2024,7 @@ export type Database = {
           created_at: string;
           default_building_id: string | null;
           id: string;
+          is_private: boolean;
           logo_path: string | null;
           name: string;
           slug: string | null;
@@ -2038,6 +2039,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          is_private?: boolean;
           logo_path?: string | null;
           name: string;
           slug?: string | null;
@@ -2051,6 +2053,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          is_private?: boolean;
           logo_path?: string | null;
           name?: string;
           slug?: string | null;
@@ -2606,6 +2609,7 @@ export type Database = {
         Returns: undefined;
       };
       set_smtp_password: { Args: { p_password: string }; Returns: undefined };
+      set_venue_privacy: { Args: { p_private: boolean; p_venue_id: string }; Returns: boolean };
       smtp_password_for_sending: { Args: Record<PropertyKey, never>; Returns: string };
       smtp_password_is_set: { Args: Record<PropertyKey, never>; Returns: boolean };
       system_health: { Args: Record<PropertyKey, never>; Returns: Json };

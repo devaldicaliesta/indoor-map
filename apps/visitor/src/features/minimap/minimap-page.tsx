@@ -33,6 +33,7 @@ import { categoryIconSpecs, facilityIconSpecs } from '../map/facility-icons';
 import { LABEL_FONT } from '../map/label-font';
 import { useMapAvailable } from '../map/map-support';
 import { floorCollection } from '../map/venue-map';
+import { privateReason } from '../private/private-access';
 
 const PADDING_PX = 40;
 const MAX_ZOOM = 19;
@@ -184,7 +185,13 @@ function MinimapVenue({ venueId, locationId }: { venueId: VenueId; locationId: L
   const { t } = useTranslation();
   const snapshot = useSnapshot(venueId);
   if (snapshot.isPending) return <MinimapMessage text={t('minimap.loading')} />;
-  if (snapshot.error) return <MinimapMessage text={t('minimap.unavailable')} />;
+  if (snapshot.error) {
+    return (
+      <MinimapMessage
+        text={privateReason(snapshot.error) ? t('private.minimap') : t('minimap.unavailable')}
+      />
+    );
+  }
   return <MinimapContent snapshot={snapshot.data} locationId={locationId} />;
 }
 

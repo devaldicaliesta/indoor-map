@@ -8,12 +8,14 @@ import {
   VenueIdSchema,
 } from '@indoor/domain';
 import { Skeleton } from '@indoor/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import { PanelMessage } from '../app/panel-message';
 import { VisitorShell } from '../app/visitor-shell';
 import { useSnapshot } from '../data/loadSnapshot';
+import { PrivateGate, privateReason } from '../features/private/private-access';
 import { showLanguage } from '../i18n';
 import { InfoPointModeContext } from '../infopoint/info-point-mode';
 import { OfflineBadge } from '../infopoint/offline-badge';
@@ -92,6 +94,7 @@ export function InfoPointPage() {
 function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) {
   const { t } = useTranslation();
   const snapshot = useSnapshot(venueId);
+  const queryClient = useQueryClient();
   const view = useMemo(
     () => (snapshot.data ? infoPointSnapshot(snapshot.data, code) : null),
     [snapshot.data, code],
@@ -148,6 +151,14 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
   }
   const marker = markerReason(snapshot.error);
   if (marker) return <MarkerMessage reason={marker} />;
+  const gate = privateReason(snapshot.error);
+  if (gate) {
+    return (
+      <VisitorShell>
+        <PrivateGate reason={gate} onChange={() => void queryClient.invalidateQueries()} />
+      </VisitorShell>
+    );
+  }
   if (!view || !link) {
     return (
       <Message

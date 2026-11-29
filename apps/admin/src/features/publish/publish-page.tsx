@@ -13,6 +13,7 @@ import { ChangeSummary } from './change-summary';
 import { EmbedPanel } from './embed-panel';
 import { ExportButton } from './export-dialog';
 import { Preview } from './preview';
+import { PrivacyPanel } from './privacy-panel';
 import {
   useActivePublication,
   useDraftChanges,
@@ -130,11 +131,17 @@ function VenuePublish({ venueId }: { venueId: VenueId }) {
         </div>
       </Can>
       <ActiveVersion venueId={venueId} />
+      {venue.data ? (
+        <Can action="venue.edit">
+          <PrivacyPanel key={String(venue.data.isPrivate)} venue={venue.data} />
+        </Can>
+      ) : null}
       {active.data && venue.data && !visitorUrl.isPending ? (
         <EmbedPanel
           venueId={venueId}
           venueName={venue.data.name}
           visitorUrl={visitorUrl.data ?? null}
+          isPrivate={venue.data.isPrivate}
         />
       ) : null}
       <VersionHistory venueId={venueId} timezone={venue.data?.timezone ?? 'Asia/Jakarta'} />

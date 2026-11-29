@@ -193,9 +193,11 @@ export function createPublicationsRepository(db: Db): PublicationsRepository {
     async activeSnapshot(venueId) {
       const active = await this.active(venueId);
       if (!active) return null;
-      const { data, error } = await db.storage
-        .from('snapshots')
-        .download(`${venueId}/v${active.version}.json`);
+      const path = `${venueId}/v${active.version}.json`;
+      const published = await db.storage.from('snapshots').download(path);
+      const { data, error } = published.error
+        ? await db.storage.from('private-snapshots').download(path)
+        : published;
       if (error) throw toDataError(error);
       try {
         return parsePublishedSnapshot(JSON.parse(await data.text()));
