@@ -1,6 +1,6 @@
 import type { AuditEvent } from '@indoor/domain';
 import { describe, expect, it } from 'vitest';
-import { describeAuditDetails } from './audit-format';
+import { describeAuditChange, describeAuditDetails } from './audit-format';
 
 const event = (action: AuditEvent['action'], details: Record<string, unknown>): AuditEvent => ({
   id: 1,
@@ -9,6 +9,7 @@ const event = (action: AuditEvent['action'], details: Record<string, unknown>): 
   actor: null,
   target: null,
   entityId: null,
+  module: null,
   details,
 });
 
@@ -97,5 +98,35 @@ describe('describeAuditDetails', () => {
     expect(
       describeAuditDetails(event('settings_changed', { fields: ['smtp_host', 'smtp_password'] })),
     ).toBe('host SMTP, password SMTP');
+  });
+
+  it('perubahan data menyebut tabel, nama data, dan kolom yang berubah', () => {
+    const changes = {
+      name: { from: 'Lobi', to: 'Lobi Utama' },
+      status: { from: 'active', to: 'inactive_temporary' },
+    };
+    expect(
+      describeAuditDetails(
+        event('data_updated', { table: 'locations', label: 'Lobi Utama', changes }),
+      ),
+    ).toBe('Lokasi · Lobi Utama · nama, status');
+    expect(
+      describeAuditDetails(event('data_created', { table: 'features', label: 'U-1', changes })),
+    ).toBe('Objek peta · U-1');
+    expect(describeAuditDetails(event('data_deleted', { table: 'tabel_baru', changes }))).toBe(
+      'tabel_baru',
+    );
+  });
+});
+
+describe('describeAuditChange', () => {
+  it('nilai sebelum dan sesudah, kosong ditulis tanda pisah', () => {
+    expect(describeAuditChange({ field: 'name', from: 'Lobi', to: 'Lobi Utama' })).toBe(
+      'nama: Lobi → Lobi Utama',
+    );
+    expect(describeAuditChange({ field: 'kolom_x', from: null, to: 3 })).toBe('kolom_x: — → 3');
+    expect(describeAuditChange({ field: 'is_accessible', from: true, to: false })).toBe(
+      'aksesibel: ya → tidak',
+    );
   });
 });

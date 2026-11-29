@@ -1,4 +1,12 @@
-import type { AppRole, AuditAction, AuditEvent, PermissionModule } from '@indoor/domain';
+import {
+  type AppRole,
+  type AuditAction,
+  type AuditEvent,
+  type AuditModule,
+  auditChanges,
+  auditValueText,
+  type PermissionModule,
+} from '@indoor/domain';
 import { PERMISSION_MODULE_LABELS, ROLE_LABELS } from '../../app/navigation';
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
@@ -33,7 +41,102 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   webhook_updated: 'Webhook diubah',
   webhook_deleted: 'Webhook dihapus',
   webhook_secret_rotated: 'Rahasia webhook diganti',
+  data_created: 'Data ditambah',
+  data_updated: 'Data diubah',
+  data_deleted: 'Data dihapus',
 };
+
+export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
+  venues: 'Venue',
+  map: 'Peta',
+  routes: 'Rute',
+  locations: 'Lokasi',
+  closures: 'Penutupan',
+  events: 'Event & Promo',
+  origin_points: 'Titik Asal',
+  publish: 'Publish',
+  users: 'Pengguna',
+  settings: 'Pengaturan',
+  security: 'Akun & keamanan',
+  integrations: 'Integrasi',
+  license: 'Lisensi',
+};
+
+export const AUDIT_TABLE_LABELS: Record<string, string> = {
+  venues: 'Venue',
+  buildings: 'Gedung',
+  floors: 'Lantai',
+  floor_plans: 'Denah',
+  features: 'Objek peta',
+  info_points: 'Info Point',
+  nav_nodes: 'Simpul jalur',
+  nav_edges: 'Ruas jalur',
+  connectors: 'Konektor',
+  connector_stops: 'Lantai konektor',
+  locations: 'Lokasi',
+  location_units: 'Unit lokasi',
+  location_categories: 'Kategori lokasi',
+  opening_hours: 'Jam operasional',
+  search_aliases: 'Kata kunci pencarian',
+  location_types: 'Tipe lokasi',
+  field_definitions: 'Field kustom',
+  categories: 'Kategori',
+  closures: 'Penutupan',
+  events: 'Event & Promo',
+  event_locations: 'Lokasi event',
+  origin_points: 'Titik Asal',
+  profiles: 'Profil pengguna',
+  venue_members: 'Akses venue',
+  display_settings: 'Tampilan',
+  facility_types: 'Jenis fasilitas',
+  instruction_templates: 'Template instruksi',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'nama',
+  code: 'kode',
+  unit_code: 'kode unit',
+  description: 'deskripsi',
+  description_en: 'deskripsi (EN)',
+  status: 'status',
+  kind: 'jenis',
+  geom: 'bentuk',
+  center: 'titik tengah',
+  footprint: 'tapak',
+  color: 'warna',
+  icon: 'ikon',
+  height_m: 'tinggi (m)',
+  area_m2: 'luas (m²)',
+  level: 'level',
+  sort_order: 'urutan',
+  reason: 'alasan',
+  starts_at: 'mulai',
+  ends_at: 'selesai',
+  full_name: 'nama lengkap',
+  email: 'email',
+  is_accessible: 'aksesibel',
+  is_closed: 'tutup',
+  opens_at: 'buka',
+  closes_at: 'tutup pukul',
+  weekday: 'hari',
+  special_date: 'tanggal khusus',
+  keyword: 'kata kunci',
+  location_type_id: 'tipe lokasi',
+  category_id: 'kategori',
+  feature_id: 'objek peta',
+  floor_id: 'lantai',
+  custom_fields: 'field kustom',
+  opening_date: 'tanggal buka',
+  title_id: 'judul',
+  title_en: 'judul (EN)',
+  timezone: 'zona waktu',
+  address: 'alamat',
+};
+
+export const auditFieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
+
+export const auditTableLabel = (table: unknown) =>
+  typeof table === 'string' ? (AUDIT_TABLE_LABELS[table] ?? table) : 'Data';
 
 const FAILURE_REASONS: Record<string, string> = {
   invalid_password: 'password salah',
@@ -170,6 +273,22 @@ function describeDetails(event: AuditEvent): string {
     case 'api_closure_created':
     case 'api_closure_ended':
       return [details.api_key, details.reason].filter(Boolean).join(' · ');
+    case 'data_created':
+    case 'data_updated':
+    case 'data_deleted': {
+      const changes = auditChanges(event);
+      const fields =
+        event.action === 'data_updated'
+          ? changes.map((c) => auditFieldLabel(c.field)).join(', ')
+          : '';
+      return [
+        auditTableLabel(details.table),
+        typeof details.label === 'string' ? details.label : '',
+        fields,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
     case 'settings_changed':
       return Array.isArray(details.fields)
         ? details.fields.map((f) => SETTING_FIELDS[String(f)] ?? String(f)).join(', ')
@@ -177,4 +296,10 @@ function describeDetails(event: AuditEvent): string {
     default:
       return '';
   }
+}
+
+export function describeAuditChange(change: { field: string; from: unknown; to: unknown }): string {
+  const from = auditValueText(change.from) || '—';
+  const to = auditValueText(change.to) || '—';
+  return `${auditFieldLabel(change.field)}: ${from} → ${to}`;
 }
