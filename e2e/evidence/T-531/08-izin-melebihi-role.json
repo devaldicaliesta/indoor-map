@@ -1,0 +1,12 @@
+{
+  "Super Admin memberi Viewer izin Publish": {
+    "kind": "conflict",
+    "code": "IM422",
+    "message": "Role ini tidak bisa diberi izin modul: Publish."
+  },
+  "Admin mengubah izin pengguna lain": {
+    "kind": "forbidden",
+    "code": null,
+    "message": "Anda tidak memiliki izin untuk tindakan ini."
+  }
+}
