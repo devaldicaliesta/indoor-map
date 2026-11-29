@@ -191,6 +191,14 @@
     "copied": "Tautan disalin",
     "manual": "Salin tautan ini:"
   },
+  "minimap": {
+    "canvas": "Peta mini {{name}}",
+    "open": "Buka peta",
+    "openLocation": "Buka {{name}} di peta",
+    "loading": "Memuat peta…",
+    "unavailable": "Peta tidak tersedia.",
+    "locationMissing": "Lokasi tidak ditemukan di peta."
+  },
   "hours": {
     "openUntil": "Buka · tutup {{time}}",
     "open24": "Buka 24 jam",

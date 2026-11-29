@@ -10,6 +10,7 @@ import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { useSelectedVenue } from '../../app/venue-store';
 import { usePublicVisitorUrl } from '../origin-points/queries';
 import { ChangeSummary } from './change-summary';
+import { EmbedPanel } from './embed-panel';
 import { ExportButton } from './export-dialog';
 import { Preview } from './preview';
 import {
@@ -120,6 +121,7 @@ function VenuePublish({ venueId }: { venueId: VenueId }) {
   const preview = useDraftPreview(venueId);
   const visitorUrl = usePublicVisitorUrl();
   const venue = useQuery({ queryKey: ['venue', venueId], queryFn: () => data.venues.get(venueId) });
+  const active = useActivePublication(venueId);
   return (
     <div className="grid gap-6">
       <Can action="publish.publish">
@@ -128,6 +130,13 @@ function VenuePublish({ venueId }: { venueId: VenueId }) {
         </div>
       </Can>
       <ActiveVersion venueId={venueId} />
+      {active.data && venue.data && !visitorUrl.isPending ? (
+        <EmbedPanel
+          venueId={venueId}
+          venueName={venue.data.name}
+          visitorUrl={visitorUrl.data ?? null}
+        />
+      ) : null}
       <VersionHistory venueId={venueId} timezone={venue.data?.timezone ?? 'Asia/Jakarta'} />
       <Can action="publish.validate">
         <ChangeSummary
