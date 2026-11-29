@@ -150,6 +150,7 @@ describe('licenseAllows (masa tenggang: Admin hanya-baca)', () => {
     expect(locked).toEqual([
       'venue.edit',
       'map.edit',
+      'route.edit',
       'location.edit',
       'media.edit',
       'closure.manage',
