@@ -31,6 +31,7 @@ vendor uji** dari `license-cli keygen` di luar repo. Dua container di satu jarin
 | [ins04-rollback.log](ins04-rollback.log) | Penanda setelah upgrade gagal; upgrade ke 2.0.3 rekaan lalu `rollback.sh` di terminal (`KEMBALI`): pengingat DBA, Storage dipulihkan, image 2.0.1 berjalan; penanda utuh | TC-INS-04 |
 | [04](04-admin-setelah-rollback.png) | Admin setelah upgrade, upgrade gagal, dan rollback: venue penanda masih ada | TC-INS-04 |
 | [05](05-kesehatan-sistem.png) | Kesehatan sistem di mode database eksternal: layanan tanpa `db`, versi 2.0.1-t522, riwayat backup Storage berhasil | TC-INS-04 |
+| [regresi-mode-bawaan.log](regresi-mode-bawaan.log) | Mode bawaan tidak berubah: instalasi baru dengan container `db` (77 migrasi); `backup.sh` dengan `pg_basebackup`, `restore.sh`, `upgrade.sh` ke 2.0.1; klien lama dengan rilis `develop` sebelum T-522 (`compose.yml` tanpa profil) di-upgrade ke 2.0.0-t522 lalu backup dan `rollback.sh` kembali ke rilis lama: `db` tetap berjalan di setiap langkah | TC-HRD-01, TC-HRD-03 |
 
 Data penanda diperiksa di setiap tahap: venue "RS Penanda T-522", lisensi "RS Uji T-522", satu
 Super Admin, berkas Storage `public-assets/uji/penanda-t522.png` (sha256 `65395e71ca211e11…`), dan
