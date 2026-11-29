@@ -14,11 +14,26 @@ RELEASE_FILES=(compose.yml lib.sh install.sh upgrade.sh rollback.sh backup.sh re
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31mGAGAL:\033[0m %s\n' "$*" >&2; exit 1; }
 
-dc() { docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yml" --env-file "$ENV_FILE" "$@"; }
+is_external_db() { [ "${DATABASE_MODE:-bundled}" = external ]; }
+
+dc() {
+  local profiles=()
+  is_external_db || profiles=(--profile bundled)
+  docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yml" --env-file "$ENV_FILE" \
+    "${profiles[@]}" "$@"
+}
+
+admin_psql() { dc --progress quiet --profile tools run --rm --no-deps -T --entrypoint psql migrate -v ON_ERROR_STOP=1 -X "$@"; }
 
 # psql sebagai superuser di kontainer db: agen kesehatan dan backup menulis lewat fungsi `app.*`
 # (migrasi 0061) tanpa kunci API. Skrip SQL dibaca dari stdin agar variabel `-v` bisa dipakai.
-db_psql() { dc exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -X -q "$@"; }
+db_psql() {
+  if is_external_db; then
+    admin_psql -q "$@"
+  else
+    dc exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -X -q "$@"
+  fi
+}
 
 # Hasil backup untuk Kesehatan sistem; gagal mencatat (mis. database mati) tidak menghentikan skrip.
 record_backup() {
@@ -80,7 +95,8 @@ fetch_images() {
     docker load -q -i "$dir/images.tar" >/dev/null
   else
     say "Mengunduh image dari registry"
-    docker compose --project-directory "$dir" -f "$dir/compose.yml" --env-file "$ENV_FILE" pull -q
+    docker compose --project-directory "$dir" -f "$dir/compose.yml" --env-file "$ENV_FILE" \
+      --profile bundled --profile tools pull -q
   fi
 }
 
@@ -90,7 +106,7 @@ images_present() {
   while read -r image; do
     docker image inspect "$image" >/dev/null 2>&1 || missing+=("$image")
   done < <(docker compose --project-directory "$dir" -f "$dir/compose.yml" --env-file "$ENV_FILE" \
-    --profile tools config --images)
+    --profile bundled --profile tools config --images)
   [ ${#missing[@]} -eq 0 ] || { printf 'Image belum ada: %s\n' "${missing[*]}" >&2; return 1; }
 }
 
@@ -112,7 +128,30 @@ install_release_files() {
 
 migration_count() { find "$DEPLOY_DIR/migrations" -maxdepth 1 -name '*.sql' | wc -l; }
 
-psql_db() { dc exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -X -At "$@"; }
+psql_db() {
+  if is_external_db; then
+    admin_psql -At "$@"
+  else
+    dc exec -T db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -X -At "$@"
+  fi
+}
+
+check_external_db() {
+  say "Memeriksa database $DB_HOST:$DB_PORT/$DB_NAME"
+  local problems
+  problems=$(admin_psql -At -f /deploy/db/external-check.sql 2>&1) ||
+    die "Tidak bisa terhubung ke database $DB_HOST:$DB_PORT/$DB_NAME sebagai $DB_ADMIN_USER:
+$problems
+Periksa DB_* di $ENV_FILE, pg_hba.conf, dan firewall server database."
+  [ -z "$problems" ] || die "Database $DB_HOST:$DB_PORT/$DB_NAME belum siap:
+$(printf '%s\n' "$problems" | sed 's/^/  - /')
+Lihat daftar periksa DBA di README.md (Database PostgreSQL milik klien), lalu jalankan ulang."
+}
+
+bootstrap_external_db() {
+  say "Menyiapkan peran dan skema di database eksternal"
+  admin_psql -q -v service_password="$POSTGRES_PASSWORD" -f /deploy/db/external-bootstrap.sql >/dev/null
+}
 
 # Semua layanan menjawab lewat gateway internal dan semua migrasi rilis ini sudah diterapkan.
 health_check() {
