@@ -231,9 +231,12 @@ Selesaikan sebelum `install.sh` dijalankan:
   Ganti `10.0.0.20` dengan IP server aplikasi. Peran `anon`, `authenticated`, dan
   `service_role` tidak login sendiri.
 - [ ] Firewall membuka port PostgreSQL dari server aplikasi saja.
-- [ ] **SSL**: `require` mengenkripsi koneksi; `verify-full` juga memeriksa sertifikat server,
-  dengan CA server database disalin ke `/opt/panduarah/certs/db-ca.crt` sebelum instalasi dan
-  host sama dengan nama di sertifikat. `disable` hanya untuk jaringan yang terisolasi.
+- [ ] **SSL**: `require` mengenkripsi koneksi tanpa memeriksa sertifikat. `verify-ca` juga
+  memeriksa bahwa sertifikat server ditandatangani CA DBA, dan `verify-full` memeriksa pula nama
+  host. Keduanya butuh CA server database di `/opt/panduarah/certs/db-ca.crt` sebelum instalasi.
+  `verify-full` hanya dengan nama host (DNS) yang tercantum di sertifikat, bukan alamat IP:
+  layanan Storage tidak bisa mencocokkan IP dengan sertifikat. Untuk host berupa IP, pakai
+  `verify-ca`. `disable` hanya untuk jaringan yang terisolasi.
 - [ ] `max_connections` menyisakan ±40 koneksi untuk layanan PanduArah.
 - [ ] Backup database dijadwalkan DBA (`pg_dump`, `pg_basebackup`, atau snapshot), karena
   `backup.sh` tidak membackup database eksternal.

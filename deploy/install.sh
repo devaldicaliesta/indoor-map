@@ -60,7 +60,7 @@ external_db_env() {
   ask DB_NAME "Nama database (sudah dibuat DBA, masih kosong)" panduarah
   ask DB_ADMIN_USER "Akun instalasi (superuser, dari DBA)"
   ask_secret DB_ADMIN_PASSWORD "Sandi akun instalasi"
-  ask DB_SSLMODE "SSL: require / verify-full (CA di certs/db-ca.crt) / disable" require
+  ask DB_SSLMODE "SSL: require / verify-ca / verify-full (CA di certs/db-ca.crt) / disable" require
   [[ $DB_HOST =~ ^[A-Za-z0-9._:-]+$ ]] || die "Host PostgreSQL '$DB_HOST' tidak sah."
   [[ $DB_PORT =~ ^[0-9]{1,5}$ ]] || die "Port PostgreSQL '$DB_PORT' tidak sah."
   [[ $DB_NAME =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || die "Nama database '$DB_NAME' tidak sah (huruf, angka, _)."
@@ -75,6 +75,9 @@ external_db_env() {
       DB_SSLROOTCERT=/certs/db-ca.crt ;;
     *) die "SSL harus disable, require, verify-ca, atau verify-full." ;;
   esac
+  if [ "$DB_SSLMODE" = verify-full ] && [[ $DB_HOST =~ ^[0-9.]+$|: ]]; then
+    die "SSL verify-full butuh nama host (DNS) yang tercantum di sertifikat, bukan IP $DB_HOST. Pakai nama host, atau verify-ca."
+  fi
   local param=''
   [ -z "$DB_SSLROOTCERT" ] || param="'&sslrootcert=$DB_SSLROOTCERT'"
   printf '%s\n' "DATABASE_MODE=external" "DB_HOST=$DB_HOST" "DB_PORT=$DB_PORT" "DB_NAME=$DB_NAME" \
