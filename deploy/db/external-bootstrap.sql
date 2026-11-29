@@ -130,3 +130,28 @@ revoke execute on function vault.create_secret(text, text, text, uuid) from publ
 revoke execute on function vault.update_secret(uuid, text, text, text, uuid) from public;
 
 select format('alter database %I set search_path = "$user", public, extensions', current_database()) \gexec
+
+create or replace function extensions.pgrst_ddl_watch() returns event_trigger
+language plpgsql
+as $$
+begin
+  if exists (select from pg_event_trigger_ddl_commands() c where c.schema_name is distinct from 'pg_temp') then
+    notify pgrst, 'reload schema';
+  end if;
+end
+$$;
+
+create or replace function extensions.pgrst_drop_watch() returns event_trigger
+language plpgsql
+as $$
+begin
+  if exists (select from pg_event_trigger_dropped_objects() o where not o.is_temporary) then
+    notify pgrst, 'reload schema';
+  end if;
+end
+$$;
+
+drop event trigger if exists pgrst_ddl_watch;
+create event trigger pgrst_ddl_watch on ddl_command_end execute function extensions.pgrst_ddl_watch();
+drop event trigger if exists pgrst_drop_watch;
+create event trigger pgrst_drop_watch on sql_drop execute function extensions.pgrst_drop_watch();

@@ -23,7 +23,7 @@ dc() {
     "${profiles[@]}" "$@"
 }
 
-admin_psql() { dc --profile tools run --rm --no-deps -T --entrypoint psql migrate -v ON_ERROR_STOP=1 -X "$@"; }
+admin_psql() { dc --progress quiet --profile tools run --rm --no-deps -T --entrypoint psql migrate -v ON_ERROR_STOP=1 -X "$@"; }
 
 # psql sebagai superuser di kontainer db: agen kesehatan dan backup menulis lewat fungsi `app.*`
 # (migrasi 0061) tanpa kunci API. Skrip SQL dibaca dari stdin agar variabel `-v` bisa dipakai.
