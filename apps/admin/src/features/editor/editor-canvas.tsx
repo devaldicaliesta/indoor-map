@@ -32,6 +32,7 @@ import { useFeature } from '../license/queries';
 import { closureTargetAt, interceptCanvasClick } from './canvas-clicks';
 import { useConnectorDialog } from './connectors/connector-dialog-store';
 import { useConnectors } from './connectors/queries';
+import { toolAllowed } from './editor-access';
 import { EntranceLayer } from './graph/entrance-layer';
 import { GraphLayer } from './graph/graph-layer';
 import { GraphLegend } from './graph/graph-legend';
@@ -75,6 +76,7 @@ export function EditorCanvas({
   venueId,
   session,
   canEdit,
+  canEditGraph,
   plan,
   center,
   referenceFloorId,
@@ -91,6 +93,7 @@ export function EditorCanvas({
   /** Tinggi dan warna venue agar pratinjau 3D sesuai pengaturan. */
   display: MapDisplay;
   canEdit: boolean;
+  canEditGraph: boolean;
   /** Klik kanan elemen membuka "Tutup sementara" (Admin dan Operator). */
   canManageClosures: boolean;
   plan: PlanBackground | null;
@@ -284,8 +287,10 @@ export function EditorCanvas({
   }, [map, viewMode]);
 
   useEffect(() => {
-    editor.current?.setTool(canEdit ? tool : 'select');
-  }, [map, tool, canEdit]);
+    editor.current?.setTool(
+      toolAllowed(tool, { map: canEdit, routes: canEditGraph }) ? tool : 'select',
+    );
+  }, [map, tool, canEdit, canEditGraph]);
 
   useEffect(() => {
     if (!map) return;
@@ -311,7 +316,7 @@ export function EditorCanvas({
       />
       <ReferenceLayer map={map} floorId={referenceFloorId} />
       {floorId ? <ScanPreviewLayer map={map} floorId={floorId} /> : null}
-      <GraphLayer map={map} session={session} canEdit={canEdit} status={graphStatus} />
+      <GraphLayer map={map} session={session} canEdit={canEditGraph} status={graphStatus} />
       <EntranceLayer map={map} />
       <RouteLayer map={map} />
       <ValidationOverlay map={map} featureIds={issueFeatureIds} />

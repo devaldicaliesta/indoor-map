@@ -1,4 +1,4 @@
-import { type AdminAction, type AppRole, can, licenseAllows } from '@indoor/domain';
+import { type AdminAction, type AppRole, canUser, licenseAllows } from '@indoor/domain';
 import type { ReactNode } from 'react';
 import { useLicenseStatus } from '../../features/license/queries';
 import { useCurrentProfile } from './current-profile';
@@ -20,9 +20,10 @@ export function useLicenseReadOnly(): boolean {
 
 /** Role boleh melakukan aksi ini dan lisensi tidak menguncinya. */
 export function useCan(action: AdminAction): boolean {
-  const role = useRole();
+  const profile = useCurrentProfile().data;
   const readOnly = useLicenseReadOnly();
-  return role !== null && can(role, action) && licenseAllows(action, !readOnly);
+  if (!profile) return false;
+  return canUser(profile, action) && licenseAllows(action, !readOnly);
 }
 
 /**
@@ -38,9 +39,9 @@ export function Can({
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  const role = useRole();
+  const profile = useCurrentProfile().data;
   const readOnly = useLicenseReadOnly();
-  if (!role || !can(role, action)) return <>{fallback}</>;
+  if (!profile || !canUser(profile, action)) return <>{fallback}</>;
   if (licenseAllows(action, !readOnly)) return <>{children}</>;
   return (
     <fieldset disabled className="contents" title={GRACE_READ_ONLY_HINT} data-license-locked="">

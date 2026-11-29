@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useScanStore } from '../floor-plans/scan/scan-store';
+import { canEditAny, type EditorAccess, toolAllowed } from './editor-access';
 import { useEditorStore } from './store/editor-store';
 import type { EditorSession } from './use-editor-session';
 import { TOOL_SHORTCUTS, UNDO_SHORTCUT } from './use-editor-shortcuts';
@@ -89,7 +90,13 @@ function HistoryButton({
   );
 }
 
-export function EditorToolbar({ canEdit, session }: { canEdit: boolean; session: EditorSession }) {
+export function EditorToolbar({
+  access,
+  session,
+}: {
+  access: EditorAccess;
+  session: EditorSession;
+}) {
   const canUndo = useEditorStore((s) => s.history.past.length > 0);
   const canRedo = useEditorStore((s) => s.history.future.length > 0);
   const tool = useEditorStore((s) => s.tool);
@@ -111,7 +118,7 @@ export function EditorToolbar({ canEdit, session }: { canEdit: boolean; session:
               aria-label={label}
               aria-keyshortcuts={TOOL_SHORTCUTS[value]}
               aria-pressed={tool === value}
-              disabled={!canEdit && value !== 'select'}
+              disabled={!toolAllowed(value, access)}
               onClick={() => setTool(value)}
               className={cn(
                 buttonClass,
@@ -130,7 +137,7 @@ export function EditorToolbar({ canEdit, session }: { canEdit: boolean; session:
           </TooltipContent>
         </Tooltip>
       ))}
-      {canEdit ? (
+      {canEditAny(access) ? (
         <>
           <hr className="my-1 border-line" />
           <HistoryButton
@@ -149,6 +156,10 @@ export function EditorToolbar({ canEdit, session }: { canEdit: boolean; session:
           >
             <Redo2Icon />
           </HistoryButton>
+        </>
+      ) : null}
+      {access.map ? (
+        <>
           <hr className="my-1 border-line" />
           <Tooltip>
             <TooltipTrigger asChild>

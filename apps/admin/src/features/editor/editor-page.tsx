@@ -23,6 +23,7 @@ import { useDisplaySettings } from '../settings/display/queries';
 import { useBuildings, useOutdoorLayer } from '../venues/buildings/queries';
 import { useFloors } from '../venues/floors/queries';
 import { ConnectorDialog } from './connectors/connector-dialog';
+import type { EditorAccess } from './editor-access';
 import { EditorCanvas, type PlanBackground } from './editor-canvas';
 import { EditorSidebar } from './editor-sidebar';
 import { EditorToolbar } from './editor-toolbar';
@@ -127,6 +128,7 @@ function useActivePlan(floorId: FloorId | null): PlanBackground | null {
 function Editor({
   venueId,
   canEditMap,
+  canEditRoutes,
   canManageClosures,
   canTakeOverLock,
   userId,
@@ -134,6 +136,7 @@ function Editor({
   venueId: VenueId;
   /** Role boleh menyunting peta; menyunting lantai juga butuh kunci lantai itu. */
   canEditMap: boolean;
+  canEditRoutes: boolean;
   canManageClosures: boolean;
   canTakeOverLock: boolean;
   userId: string | null;
@@ -142,10 +145,16 @@ function Editor({
   useStepFloor(selection);
   useFeatureParam();
   const { floor, building } = selection;
-  const lock = useEditLock(floor?.id ?? null, userId, canEditMap);
-  const canEdit = canEditMap && lock.state.status === 'mine';
+  const lock = useEditLock(floor?.id ?? null, userId, canEditMap || canEditRoutes);
+  const holdsLock = lock.state.status === 'mine';
+  const canEdit = canEditMap && holdsLock;
+  const canEditGraph = canEditRoutes && holdsLock;
+  const access = useMemo<EditorAccess>(
+    () => ({ map: canEdit, routes: canEditGraph }),
+    [canEdit, canEditGraph],
+  );
   const session = useEditorSession(venueId, floor, building);
-  useEditorShortcuts(session, canEdit);
+  useEditorShortcuts(session, access);
   const plan = useActivePlan(floor?.id ?? null);
   const validation = useFloorValidation(floor?.isOutdoor ? null : (building?.footprint ?? null));
   const displaySettings = useDisplaySettings(venueId).data;
@@ -210,7 +219,7 @@ function Editor({
       </div>
       <div className="grid min-h-0 grid-cols-[3rem_15rem_1fr_18rem]">
         <aside className="border-line border-r">
-          <EditorToolbar canEdit={canEdit} session={session} />
+          <EditorToolbar access={access} session={session} />
         </aside>
         <aside className="min-h-0 overflow-hidden border-line border-r">
           <EditorSidebar
@@ -220,6 +229,7 @@ function Editor({
             issues={validation.byFeature}
             session={session}
             canEdit={canEdit}
+            canEditGraph={canEditGraph}
           />
         </aside>
         <div className="relative min-h-0">
@@ -232,6 +242,7 @@ function Editor({
               venueId={venueId}
               session={session}
               canEdit={canEdit}
+              canEditGraph={canEditGraph}
               plan={plan}
               center={center}
               referenceFloorId={referenceFloorId}
@@ -251,13 +262,14 @@ function Editor({
           <PropertiesPanel
             session={session}
             canEdit={canEdit}
+            canEditGraph={canEditGraph}
             issues={validation.byFeature}
             display={display}
           />
         </aside>
       </div>
-      <StatusBar cursor={cursor} canEdit={canEdit} />
-      {canEdit ? <ConnectorDialog venueId={venueId} floor={floor} /> : null}
+      <StatusBar cursor={cursor} canEdit={canEdit || canEditGraph} />
+      {canEditGraph ? <ConnectorDialog venueId={venueId} floor={floor} /> : null}
       {canManageClosures ? <ClosureDialog venueId={venueId} /> : null}
     </div>
   );
@@ -266,6 +278,7 @@ function Editor({
 export function EditorPage() {
   const { venue } = useSelectedVenue();
   const canEditMap = useCan('map.edit');
+  const canEditRoutes = useCan('route.edit');
   const canManageClosures = useCan('closure.manage');
   const canTakeOverLock = useCan('user.manage');
   const profile = useCurrentProfile().data;
@@ -277,6 +290,7 @@ export function EditorPage() {
             key={venue.id}
             venueId={venue.id}
             canEditMap={canEditMap}
+            canEditRoutes={canEditRoutes}
             canManageClosures={canManageClosures}
             canTakeOverLock={canTakeOverLock}
             userId={profile?.userId ?? null}

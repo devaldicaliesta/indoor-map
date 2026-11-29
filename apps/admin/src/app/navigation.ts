@@ -1,4 +1,4 @@
-import type { AdminModule, AppRole, PaidFeature } from '@indoor/domain';
+import type { AdminModule, AppRole, PaidFeature, PermissionModule } from '@indoor/domain';
 import {
   ActivityIcon,
   BarChart3Icon,
@@ -48,6 +48,15 @@ export const MODULE_NAV: Record<AdminModule, ModuleNav> = {
   integrations: { path: '/integrations', label: 'Integrasi', icon: PlugIcon },
   license: { path: '/license', label: 'Lisensi', icon: ShieldCheckIcon },
   system_health: { path: '/system-health', label: 'Kesehatan sistem', icon: ActivityIcon },
+};
+
+export const PERMISSION_MODULE_LABELS: Record<PermissionModule, string> = {
+  locations: 'Lokasi',
+  map: 'Peta',
+  routes: 'Rute',
+  closures: 'Penutupan',
+  publish: 'Publish',
+  users: 'Pengguna',
 };
 
 export const ROLE_LABELS: Record<AppRole, string> = {
