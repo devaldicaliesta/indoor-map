@@ -1,6 +1,6 @@
-import { categoryName } from '@indoor/domain';
+import { categoryName, safetyGroups } from '@indoor/domain';
 import { cn } from '@indoor/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EntityIcon } from '../../components/entity-icon';
 import { useEventListings } from '../events/use-live-events';
@@ -45,7 +45,12 @@ const isList = (current: ExploreList | null, kind: ExploreList['kind'], id?: str
  */
 export function ExploreChips({ scroll = false }: { scroll?: boolean }) {
   const { t, i18n } = useTranslation();
-  const { chips } = useExplore();
+  const { chips, snapshot, index } = useExplore();
+  // Ikon jenis keselamatan pertama mewakili lapisannya; tanpa fasilitas keselamatan chip tidak ada.
+  const safetyIcon = useMemo(() => {
+    const first = safetyGroups(snapshot, index)[0];
+    return first ? first.type.icon : undefined;
+  }, [snapshot, index]);
   const list = useExploreStore((s) => s.list);
   const toggleList = useExploreStore((s) => s.toggleList);
   const events = useEventListings();
@@ -61,6 +66,17 @@ export function ExploreChips({ scroll = false }: { scroll?: boolean }) {
             : 'flex-wrap',
         )}
       >
+        {safetyIcon !== undefined ? (
+          <li className="shrink-0">
+            <Chip
+              active={isList(list, 'safety')}
+              onClick={() => toggleList({ kind: 'safety' })}
+              icon={<EntityIcon icon={safetyIcon} safety className="size-6" />}
+            >
+              {t('safety.chip')}
+            </Chip>
+          </li>
+        ) : null}
         {events.length ? (
           <li className="shrink-0">
             <Chip

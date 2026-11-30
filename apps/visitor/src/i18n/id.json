@@ -295,5 +295,12 @@
     "accept": "Oke",
     "decline": "Tolak",
     "toggle": "Kirim statistik pemakaian anonim"
+  },
+  "safety": {
+    "chip": "Keselamatan",
+    "title": "Keselamatan",
+    "nearestExit": "Rute ke pintu keluar terdekat",
+    "nearestExitMissing": "Tidak ada rute ke pintu keluar darurat dari titik asal Anda. Ikuti rambu evakuasi atau petugas.",
+    "noExit": "Pintu keluar darurat belum ditandai di peta. Ikuti rambu evakuasi atau petugas."
   }
 }

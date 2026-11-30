@@ -295,5 +295,12 @@
     "accept": "OK",
     "decline": "Decline",
     "toggle": "Send anonymous usage statistics"
+  },
+  "safety": {
+    "chip": "Safety",
+    "title": "Safety",
+    "nearestExit": "Route to the nearest exit",
+    "nearestExitMissing": "No route to an emergency exit from your starting point. Follow the evacuation signs or staff.",
+    "noExit": "Emergency exits are not marked on this map. Follow the evacuation signs or staff."
   }
 }

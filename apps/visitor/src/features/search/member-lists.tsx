@@ -85,8 +85,12 @@ export function FacilityTypeList({ id }: { id: string }) {
   const { snapshot, index } = useExplore();
   const openDetail = useExploreStore((s) => s.openDetail);
   const requestNearest = useExploreStore((s) => s.requestNearest);
-  const missing = useExploreStore((s) => s.nearestMissing === id);
-  const pending = useExploreStore((s) => s.nearestType === id);
+  const missing = useExploreStore(
+    (s) => s.nearestMissing?.kind === 'facility_type' && s.nearestMissing.id === id,
+  );
+  const pending = useExploreStore(
+    (s) => s.nearestFor?.kind === 'facility_type' && s.nearestFor.id === id,
+  );
   const type = index.facilityTypes.get(id);
   if (!type) return null;
   const members = facilityMembers(snapshot, index, id, i18n.resolvedLanguage);
@@ -103,7 +107,7 @@ export function FacilityTypeList({ id }: { id: string }) {
             variant="secondary"
             className="justify-self-start"
             disabled={pending}
-            onClick={() => requestNearest(id)}
+            onClick={() => requestNearest({ kind: 'facility_type', id })}
           >
             <NavigationIcon aria-hidden="true" strokeWidth={1.75} />
             {t('explore.nearest', { name: type.name })}
