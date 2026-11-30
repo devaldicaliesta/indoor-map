@@ -4,13 +4,13 @@ import { HATCH_PIXEL_RATIO, type PixelImage } from './graph-hatch';
 
 export const ARROW_IMAGE_ID = 'nav-graph-one-way-arrow';
 /** Lebar mata panah dalam px layar. */
-export const ARROW_SIZE = 14;
+export const ARROW_SIZE = 18;
 
 /** Tinta editor (#111418) dan tepi putih agar terbaca di atas denah gelap maupun terang. */
 const INK = [0x11, 0x14, 0x18] as const;
 const WHITE = [0xff, 0xff, 0xff] as const;
 
-/** Jarak bertanda titik ke garis a→b; negatif di sisi dalam segitiga searah jarum jam. */
+/** Jarak bertanda titik ke garis a→b; positif di sisi dalam segitiga searah jarum jam. */
 function side(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const length = Math.hypot(bx - ax, by - ay);
   return ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / length;

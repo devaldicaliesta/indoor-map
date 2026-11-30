@@ -68,9 +68,9 @@ function HoursInputs({
 
   return (
     <div className="grid gap-1 pl-6">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
         {(['open', 'close'] as const).map((key) => (
-          <div key={key} className="grid gap-1 text-sm">
+          <div key={key} className="contents text-sm">
             <label htmlFor={`${id}-${key}`} className="text-ink-muted">
               {key === 'open' ? 'Buka' : 'Tutup'}
             </label>
