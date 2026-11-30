@@ -196,4 +196,8 @@ describe('alasan uji rute gagal', () => {
       'Tujuan tidak ditemukan',
     );
   });
+
+  it('jalur di luar jam buka tidak dilaporkan sebagai jaringan terputus', () => {
+    expect(failureText(failed('outside_hours', null), context).title).toBe('Rute di luar jam buka');
+  });
 });

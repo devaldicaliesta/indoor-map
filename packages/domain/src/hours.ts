@@ -44,6 +44,20 @@ function localParts(instant: Date, timezone: string) {
   };
 }
 
+/** Menit sejak tengah malam pada jam dinding `timezone` (0–1439). */
+export function localMinuteOfDay(instant: Date, timezone: string): number {
+  return localParts(instant, timezone).minute;
+}
+
+/** Jam `HH:MM` 24 jam. */
+export function isTimeOfDay(text: string): boolean {
+  return TIME.test(text);
+}
+
+export function minuteOfTime(time: string): number {
+  return minutes(time);
+}
+
 /** Tanggal kalender + `days` (tanpa zona waktu: aritmetika tanggal saja). */
 function shiftDate(date: string, days: number): { date: string; weekday: number } {
   const d = new Date(`${date}T00:00:00Z`);

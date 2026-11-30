@@ -64,23 +64,25 @@ export function snapToEdge(
   return best;
 }
 
-/** `null` bila ujung tidak bisa dipakai (node tidak ada, lantai tanpa jalur yang boleh dilewati). */
+/**
+ * `null` bila ujung tidak bisa dipakai (node tidak ada, lantai tanpa jalur yang boleh dilewati).
+ * Titik bebas di edge satu arah hanya keluar ke ujung `to` (asal) atau dicapai dari ujung `from`
+ * (tujuan).
+ */
 export function resolveEnd(
   graph: RouteGraph,
   point: RoutePoint,
   allowEdge: (edge: number) => boolean,
+  role: 'start' | 'end',
 ): ResolvedEnd | null {
   if (point.kind === 'point') {
     const snap = snapToEdge(graph, point.lng, point.lat, point.floorId, allowEdge);
     if (!snap) return null;
     const cost = graph.edgeCost[snap.edge] ?? 0;
-    return {
-      snap,
-      entries: [
-        { node: graph.edgeFrom[snap.edge] ?? 0, cost: snap.offsetM + snap.t * cost },
-        { node: graph.edgeTo[snap.edge] ?? 0, cost: snap.offsetM + (1 - snap.t) * cost },
-      ],
-    };
+    const toFrom = { node: graph.edgeFrom[snap.edge] ?? 0, cost: snap.offsetM + snap.t * cost };
+    const toTo = { node: graph.edgeTo[snap.edge] ?? 0, cost: snap.offsetM + (1 - snap.t) * cost };
+    if (!graph.edgeOneWay[snap.edge]) return { snap, entries: [toFrom, toTo] };
+    return { snap, entries: [role === 'start' ? toTo : toFrom] };
   }
   const ids = point.kind === 'node' ? [point.nodeId] : point.nodeIds;
   const entries = ids.flatMap((id) => {
@@ -96,6 +98,7 @@ export function resolveEnd(
  */
 export function directCost(graph: RouteGraph, from: ResolvedEnd, to: ResolvedEnd): number | null {
   if (!from.snap || !to.snap || from.snap.edge !== to.snap.edge) return null;
+  if (graph.edgeOneWay[from.snap.edge] && from.snap.t > to.snap.t) return null;
   const along = Math.abs(from.snap.t - to.snap.t) * (graph.edgeCost[from.snap.edge] ?? 0);
   return from.snap.offsetM + along + to.snap.offsetM;
 }

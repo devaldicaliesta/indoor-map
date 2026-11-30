@@ -47,12 +47,14 @@ export interface ExploreData {
     accessible: boolean,
     closures: readonly RouteClosure[],
     stops?: readonly ExploreTarget[],
+    hoursAt?: number | null,
   ): RoutePlan | null;
   nearest(
     origin: RoutePlace,
     candidates: readonly ExploreTarget[],
     accessible: boolean,
     closures: readonly RouteClosure[],
+    hoursAt?: number | null,
   ): ExploreTarget | null | undefined;
 }
 
@@ -61,24 +63,32 @@ const NO_STOPS: readonly ExploreTarget[] = [];
 function routeCache(snapshot: Snapshot | null): Pick<ExploreData, 'route' | 'nearest'> {
   let graph: RouteGraph | null = null;
   let last: { key: unknown[]; plan: RoutePlan } | null = null;
+  // Jam buka edge dinilai pada jam dinding venue, bukan zona perangkat pengunjung.
+  const openAt = (hoursAt: number | null | undefined) =>
+    snapshot && hoursAt != null ? { at: hoursAt, timeZone: snapshot.venue.timezone } : undefined;
   return {
-    route: (origin, destination, accessible, closures, stops = NO_STOPS) => {
+    route: (origin, destination, accessible, closures, stops = NO_STOPS, hoursAt = null) => {
       if (!snapshot) return null;
-      const key = [origin, destination, accessible, closures, stops];
+      const key = [origin, destination, accessible, closures, stops, hoursAt];
       if (last && key.every((part, i) => part === last?.key[i])) return last.plan;
       graph ??= buildRouteGraph(snapshot);
       const plan = visitorRoute(graph, snapshot, origin, destination, {
         accessible,
         closures,
         stops,
+        openAt: openAt(hoursAt),
       });
       last = { key, plan };
       return plan;
     },
-    nearest: (origin, candidates, accessible, closures) => {
+    nearest: (origin, candidates, accessible, closures, hoursAt = null) => {
       if (!snapshot) return undefined;
       graph ??= buildRouteGraph(snapshot);
-      return nearestTarget(graph, snapshot, origin, candidates, { accessible, closures });
+      return nearestTarget(graph, snapshot, origin, candidates, {
+        accessible,
+        closures,
+        openAt: openAt(hoursAt),
+      });
     },
   };
 }

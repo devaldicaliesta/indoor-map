@@ -33,10 +33,10 @@ export function stepFocus(
 
 /**
  * Rute uji dari draft, dihitung ulang setiap asal, tujuan, mode, draft, atau penutupan yang
- * berlaku berubah. Rencananya diteruskan ke store untuk lapisan peta; rencana pertama setelah
+ * berlaku berubah. Jam buka edge dinilai pada jam dinding venue saat ini, sama dengan Visitor. Rencananya diteruskan ke store untuk lapisan peta; rencana pertama setelah
  * asal/tujuan/mode berubah membuka langkah pertama (peta pindah ke lantai asal).
  */
-export function useTestRoutePlan(sources: RouteSources | null): RoutePlan | null {
+export function useTestRoutePlan(sources: RouteSources | null, timezone: string): RoutePlan | null {
   const from = useTestRouteStore((s) => s.from);
   const to = useTestRouteStore((s) => s.to);
   const accessible = useTestRouteStore((s) => s.accessible);
@@ -47,9 +47,14 @@ export function useTestRoutePlan(sources: RouteSources | null): RoutePlan | null
   const plan = useMemo(
     () =>
       data && graph && sources && from && to
-        ? planRoute(graph, data, from, to, { accessible, closures: sources.closures, now })
+        ? planRoute(graph, data, from, to, {
+            accessible,
+            closures: sources.closures,
+            now,
+            openAt: { at: now, timeZone: timezone },
+          })
         : null,
-    [data, graph, sources, from, to, accessible, now],
+    [data, graph, sources, from, to, accessible, now, timezone],
   );
 
   useEffect(() => useTestRouteStore.getState().setPlan(plan), [plan]);

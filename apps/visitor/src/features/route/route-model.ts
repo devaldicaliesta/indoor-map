@@ -6,6 +6,7 @@ import {
   planTrip,
   type RouteClosure,
   type RouteGraph,
+  type RouteOptions,
   type RoutePlace,
   type RoutePlan,
   type RouteStep,
@@ -26,9 +27,14 @@ export function visitorRoute(
     accessible: boolean;
     closures?: readonly RouteClosure[];
     stops?: readonly ExploreTarget[];
+    openAt?: RouteOptions['openAt'] | undefined;
   },
 ): RoutePlan {
-  const routeOptions = { accessible: options.accessible, closures: options.closures ?? [] };
+  const routeOptions: RouteOptions = {
+    accessible: options.accessible,
+    closures: options.closures ?? [],
+    ...(options.openAt ? { openAt: options.openAt } : {}),
+  };
   const stops = options.stops ?? [];
   if (stops.length) {
     return planTrip(
@@ -47,14 +53,22 @@ export function nearestTarget(
   snapshot: Snapshot,
   origin: RoutePlace,
   candidates: readonly ExploreTarget[],
-  options: { accessible: boolean; closures?: readonly RouteClosure[] },
+  options: {
+    accessible: boolean;
+    closures?: readonly RouteClosure[];
+    openAt?: RouteOptions['openAt'] | undefined;
+  },
 ): ExploreTarget | null {
   const found = nearestPlace(
     graph,
     snapshot,
     origin,
     candidates.map((target) => ({ target, ...placeOfTarget(target) })),
-    { accessible: options.accessible, closures: options.closures ?? [] },
+    {
+      accessible: options.accessible,
+      closures: options.closures ?? [],
+      ...(options.openAt ? { openAt: options.openAt } : {}),
+    },
   );
   return found?.place.target ?? null;
 }
@@ -80,12 +94,14 @@ export function stepTexts(
   return steps.map((step) => instructionText(step, context));
 }
 
-export type RouteFailure = 'closed' | 'accessible' | 'origin' | 'destination' | 'no_path';
+export type RouteFailure = 'closed' | 'hours' | 'accessible' | 'origin' | 'destination' | 'no_path';
 
 /** Jenis pesan gagal; penutupan disebut terpisah karena sifatnya sementara. */
 export function routeFailure(plan: Extract<RoutePlan, { ok: false }>): RouteFailure {
   if (plan.reason === 'closed' || plan.blockingClosureIds.length > 0) return 'closed';
   switch (plan.reason) {
+    case 'outside_hours':
+      return 'hours';
     case 'accessible_blocked':
       return 'accessible';
     case 'origin_invalid':

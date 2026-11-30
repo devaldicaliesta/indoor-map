@@ -27,6 +27,7 @@ const HoursSchema = z.object({
 
 const id = z.string().min(1);
 const text = z.string();
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const nullableText = z.string().nullable();
 const hexColor = z.string().regex(/^#[0-9a-f]{6}$/);
 const byKind = <T extends z.ZodType>(value: T) =>
@@ -146,6 +147,12 @@ const GraphSchema = z.object({
       to: id,
       lengthM: z.number().min(0),
       accessible: z.boolean(),
+      oneWay: z.exactOptional(z.boolean()),
+      hours: z.exactOptional(
+        z
+          .object({ open: z.string().regex(TIME_OF_DAY), close: z.string().regex(TIME_OF_DAY) })
+          .nullable(),
+      ),
     }),
   ),
   connectors: z.array(

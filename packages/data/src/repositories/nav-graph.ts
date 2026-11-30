@@ -16,8 +16,19 @@ import type { Db } from '../supabase';
 type NodeRow = Pick<Tables<'nav_nodes'>, 'id' | 'floor_id' | 'geom' | 'role' | 'feature_id'>;
 type EdgeRow = Pick<
   Tables<'nav_edges'>,
-  'id' | 'floor_id' | 'from_node_id' | 'to_node_id' | 'length_m' | 'is_accessible'
+  | 'id'
+  | 'floor_id'
+  | 'from_node_id'
+  | 'to_node_id'
+  | 'length_m'
+  | 'is_accessible'
+  | 'one_way'
+  | 'open_time'
+  | 'close_time'
 >;
+
+const EDGE_COLUMNS =
+  'id, floor_id, from_node_id, to_node_id, length_m, is_accessible, one_way, open_time, close_time';
 
 /** Perubahan graf yang belum tersimpan, sudah digabung per id (yang terakhir menang). */
 export interface NavGraphChanges {
@@ -73,6 +84,12 @@ export function mapEdgeRow(row: EdgeRow): NavEdge {
     to: row.to_node_id,
     lengthM: Number(row.length_m),
     accessible: row.is_accessible,
+    // Hanya bila berlaku, sama dengan snapshot: edge biasa tetap berbentuk seperti sebelum T-551a.
+    ...(row.one_way ? { oneWay: true } : {}),
+    // Kolom `time` dibaca `HH:MM:SS`; domain memakai `HH:MM`.
+    ...(row.open_time && row.close_time
+      ? { hours: { open: row.open_time.slice(0, 5), close: row.close_time.slice(0, 5) } }
+      : {}),
   };
 }
 
@@ -95,12 +112,7 @@ export function createNavGraphRepository(db: Db): NavGraphRepository {
           .range(from, to),
       ),
       fetchAllPages((from, to) =>
-        db
-          .from('nav_edges')
-          .select('id, floor_id, from_node_id, to_node_id, length_m, is_accessible')
-          .eq(column, value)
-          .order('id')
-          .range(from, to),
+        db.from('nav_edges').select(EDGE_COLUMNS).eq(column, value).order('id').range(from, to),
       ),
     ]);
     return {
@@ -139,6 +151,9 @@ export function createNavGraphRepository(db: Db): NavGraphRepository {
             to_node_id: edge.to,
             length_m: edge.lengthM,
             is_accessible: edge.accessible,
+            one_way: edge.oneWay ?? false,
+            open_time: edge.hours?.open ?? null,
+            close_time: edge.hours?.close ?? null,
           })),
           { onConflict: 'id' },
         );

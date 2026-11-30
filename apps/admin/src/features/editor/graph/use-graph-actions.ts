@@ -1,6 +1,7 @@
 import {
   addPath,
   applyEntrances,
+  type EdgeHours,
   type EntranceSuggestion,
   type FloorId,
   type GraphPatch,
@@ -9,7 +10,10 @@ import {
   type Position,
   removeEdge as removeGraphEdge,
   removeNode as removeGraphNode,
+  reverseEdge as reverseGraphEdge,
   setEdgeAccessible as setGraphEdgeAccessible,
+  setEdgeHours as setGraphEdgeHours,
+  setEdgeOneWay as setGraphEdgeOneWay,
   splitEdge as splitGraphEdge,
 } from '@indoor/domain';
 import { useMemo } from 'react';
@@ -51,6 +55,15 @@ export function useGraphActions(floorId: FloorId | null, commit: (patch: GraphPa
       },
       setEdgeAccessible(id: string, accessible: boolean) {
         apply(setGraphEdgeAccessible(currentGraph(), id, accessible));
+      },
+      setEdgeOneWay(id: string, oneWay: boolean) {
+        apply(setGraphEdgeOneWay(currentGraph(), id, oneWay));
+      },
+      reverseEdge(id: string) {
+        apply(reverseGraphEdge(currentGraph(), id));
+      },
+      setEdgeHours(id: string, hours: EdgeHours | null) {
+        apply(setGraphEdgeHours(currentGraph(), id, hours));
       },
       /** Menyetujui saran titik masuk (satu atau sekaligus) sebagai satu langkah undo. */
       approveEntrances(suggestions: readonly EntranceSuggestion[]) {

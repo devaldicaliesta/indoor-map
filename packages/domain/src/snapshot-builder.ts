@@ -263,6 +263,9 @@ export function snapshotGraph(graph: SnapshotSource['graph']): SnapshotGraph {
       to: e.to,
       lengthM: e.lengthM,
       accessible: e.accessible,
+      // Hanya ditulis bila berlaku, agar snapshot venue tanpa aturan jalur tidak membesar.
+      ...(e.oneWay ? { oneWay: true } : {}),
+      ...(e.hours ? { hours: { open: e.hours.open, close: e.hours.close } } : {}),
     })),
     connectors: [...graph.connectors].sort(byId).map((c) => ({
       id: c.id,

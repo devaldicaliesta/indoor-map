@@ -1492,35 +1492,44 @@ export type Database = {
       };
       nav_edges: {
         Row: {
+          close_time: string | null;
           created_at: string;
           floor_id: string;
           from_node_id: string;
           id: string;
           is_accessible: boolean;
           length_m: number;
+          one_way: boolean;
+          open_time: string | null;
           to_node_id: string;
           updated_at: string;
           venue_id: string;
         };
         ComputedFields: never;
         Insert: {
+          close_time?: string | null;
           created_at?: string;
           floor_id: string;
           from_node_id: string;
           id?: string;
           is_accessible?: boolean;
           length_m: number;
+          one_way?: boolean;
+          open_time?: string | null;
           to_node_id: string;
           updated_at?: string;
           venue_id: string;
         };
         Update: {
+          close_time?: string | null;
           created_at?: string;
           floor_id?: string;
           from_node_id?: string;
           id?: string;
           is_accessible?: boolean;
           length_m?: number;
+          one_way?: boolean;
+          open_time?: string | null;
           to_node_id?: string;
           updated_at?: string;
           venue_id?: string;

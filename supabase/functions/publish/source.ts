@@ -204,7 +204,7 @@ export async function readSource(
     rest.select<Row>('nav_nodes', `select=id,floor_id,geom,role,feature_id&${byVenue}&order=id`),
     rest.select<Row>(
       'nav_edges',
-      `select=id,floor_id,from_node_id,to_node_id,length_m,is_accessible&${byVenue}&order=id`,
+      `select=id,floor_id,from_node_id,to_node_id,length_m,is_accessible,one_way,open_time,close_time&${byVenue}&order=id`,
     ),
     rest.select<Row>(
       'connectors',
@@ -309,6 +309,12 @@ export async function readSource(
         to: str(e.to_node_id),
         lengthM: num(e.length_m),
         accessible: e.is_accessible === true,
+        oneWay: e.one_way === true,
+        // Kolom `time` dibaca `HH:MM:SS`; snapshot memakai `HH:MM`.
+        hours:
+          typeof e.open_time === 'string' && typeof e.close_time === 'string'
+            ? { open: e.open_time.slice(0, 5), close: e.close_time.slice(0, 5) }
+            : null,
       })),
       connectors: connectors.map((c) => ({
         id: str(c.id),

@@ -1,3 +1,4 @@
+import { joinEdges, mergeParallelEdges } from './edge-rules';
 import type { Position } from './geometry';
 import {
   along,
@@ -46,7 +47,7 @@ function mergeInto(draft: Draft, targetId: string, sourceId: string): boolean {
     draft.dropEdge(edge.id);
     if (from === to) continue;
     if (existing) {
-      draft.putEdge({ ...existing, accessible: existing.accessible || edge.accessible });
+      draft.putEdge(mergeParallelEdges(existing, { ...edge, from, to }));
       continue;
     }
     draft.putEdge({ ...edge, from, to });
@@ -80,8 +81,8 @@ export function moveNode(graph: NavGraph, nodeId: string, to: Position): GraphPa
 
 /**
  * Hapus node. Node dengan tepat dua edge dilepas dari jalurnya: kedua tetangganya disambung
- * langsung (memakai id edge pertama), seperti menghapus titik belok garis. Node lain dihapus
- * bersama edge-nya. `null` untuk node yang dirujuk konektor, titik asal, atau Info Point.
+ * langsung (memakai id edge pertama), seperti menghapus titik belok garis, kecuali arah satu arah
+ * atau jam bukanya bertentangan (`joinEdges`). Node lain dihapus bersama edge-nya. `null` untuk node yang dirujuk konektor, titik asal, atau Info Point.
  */
 export function removeNode(graph: NavGraph, nodeId: string): GraphPatch | null {
   const draft = new Draft(graph);
@@ -91,7 +92,7 @@ export function removeNode(graph: NavGraph, nodeId: string): GraphPatch | null {
   const neighbours = edges.map((e) => (e.from === nodeId ? e.to : e.from));
   const [first, second] = edges;
   const [left, right] = neighbours;
-  if (
+  const joined =
     edges.length === 2 &&
     first &&
     second &&
@@ -99,15 +100,12 @@ export function removeNode(graph: NavGraph, nodeId: string): GraphPatch | null {
     right &&
     left !== right &&
     !draft.edgeBetween(left, right)
-  ) {
+      ? joinEdges(first, second, left, right)
+      : null;
+  if (joined && second) {
     draft.dropEdge(second.id);
     draft.dropNode(nodeId);
-    draft.putEdge({
-      ...first,
-      from: left,
-      to: right,
-      accessible: first.accessible && second.accessible,
-    });
+    draft.putEdge(joined);
     return draft.patch();
   }
   for (const edge of edges) draft.dropEdge(edge.id);

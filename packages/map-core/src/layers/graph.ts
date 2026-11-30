@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection } from 'geojson';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { LngLat } from '../georef';
+import { ensureArrowImage, midpointBearing } from './graph-arrow';
 import { ensureHatchImages } from './graph-hatch';
 import {
   GRAPH_LAYER_IDS,
@@ -31,6 +32,8 @@ export interface GraphEdgeView {
   to: LngLat;
   accessible: boolean;
   closed?: boolean;
+  /** Hanya dari `from` ke `to`; digambar dengan mata panah di tengah ruas. */
+  oneWay?: boolean;
 }
 
 export type GraphElement = { kind: 'node' | 'edge'; id: string };
@@ -62,6 +65,17 @@ export function graphCollection(
         },
       }),
     ),
+    ...edges.flatMap((edge): Feature[] => {
+      if (!edge.oneWay) return [];
+      const { at, bearing } = midpointBearing(edge.from, edge.to);
+      return [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: at },
+          properties: { id: edge.id, element: 'arrow', bearing },
+        },
+      ];
+    }),
     ...nodes.map(
       (node): Feature => ({
         type: 'Feature',
@@ -86,6 +100,7 @@ export function graphCollection(
 function ensureGraphLayers(map: MapLibreMap): void {
   if (map.getSource(GRAPH_SOURCE_ID)) return;
   ensureHatchImages(map);
+  ensureArrowImage(map);
   map.addSource(GRAPH_SOURCE_ID, { type: 'geojson', data: EMPTY });
   map.addSource(PREVIEW_SOURCE_ID, { type: 'geojson', data: EMPTY });
   map.addSource(SUGGESTION_SOURCE_ID, { type: 'geojson', data: EMPTY });

@@ -352,6 +352,9 @@ create table public.nav_edges (
   to_node_id uuid not null references public.nav_nodes (id) on delete cascade,
   length_m numeric(10, 2) not null check (length_m >= 0),
   is_accessible boolean not null default true,
+  one_way boolean not null default false,   -- hanya from → to (migrasi 0079)
+  open_time time(0),                        -- jam buka harian, zona venue; bersama close_time
+  close_time time(0),                       -- lebih awal dari open_time = melewati tengah malam
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint nav_edges_not_loop check (from_node_id <> to_node_id)
