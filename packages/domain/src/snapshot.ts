@@ -282,6 +282,10 @@ export interface SnapshotNavEdge {
   to: string;
   lengthM: number;
   accessible: boolean;
+  /** Hanya dari `from` ke `to`; tidak ada di edge dua arah dan snapshot lama. */
+  oneWay?: boolean;
+  /** Jam buka harian `HH:MM` di zona waktu venue; tidak ada = selalu terbuka. */
+  hours?: { open: string; close: string } | null;
 }
 
 export interface SnapshotConnectorStop {

@@ -62,6 +62,11 @@ export interface ExploreState {
   routeSeq: number;
   /** Penutupan yang sedang berlaku dan sasarannya ada di snapshot; dibaca ulang tiap menit. */
   closures: readonly Closure[];
+  /**
+   * Saat penilaian jam buka edge terakhir yang mengubah himpunan edge yang tutup; `null` = jam
+   * buka belum dinilai (graf belum termuat atau venue tanpa edge berjam).
+   */
+  hoursAt: number | null;
   events: readonly VenueEvent[];
   eventId: string | null;
   mapReady: boolean;
@@ -93,6 +98,7 @@ export interface ExploreState {
   swap(origin: RoutePlace, destination: ExploreTarget): void;
   showStep(step: number | null): void;
   setClosures(closures: readonly Closure[]): void;
+  setHoursAt(at: number): void;
   setEvents(events: readonly VenueEvent[]): void;
   openEvent(id: string): void;
   closeEvent(): void;
@@ -116,6 +122,7 @@ const INITIAL = {
   activeStep: null,
   routeSeq: 0,
   closures: [] as readonly Closure[],
+  hoursAt: null as number | null,
   events: [] as readonly VenueEvent[],
   eventId: null as string | null,
   mapReady: false,
@@ -368,6 +375,8 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
       // Rute bisa memutar dengan jumlah langkah lain; mode langkah kembali ke daftar.
       set({ closures, activeStep: null });
     },
+    // Rute bisa berubah karena jalur buka/tutup; mode langkah kembali ke daftar.
+    setHoursAt: (hoursAt) => set({ hoursAt, activeStep: null }),
     setEvents: (events) => {
       if (sameEvents(get().events, events)) return;
       set({ events });

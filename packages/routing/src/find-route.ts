@@ -5,6 +5,7 @@ import { directRoute, routeFromSearch } from './legs';
 import {
   activeClosures,
   closuresOnRoute,
+  edgesClosedByHours,
   type Restrictions,
   type RouteClosure,
   type RouteOptions,
@@ -40,9 +41,9 @@ function attempt(
 ): Attempt {
   const none = { arcs: [], nodes: [] };
   const allowEdge = (edge: number) => !restrictions?.edges[edge];
-  const start = usable(resolveEnd(graph, from, allowEdge), restrictions);
+  const start = usable(resolveEnd(graph, from, allowEdge, 'start'), restrictions);
   if (!start) return { result: failed('origin_invalid'), ...none };
-  const end = usable(resolveEnd(graph, to, allowEdge), restrictions);
+  const end = usable(resolveEnd(graph, to, allowEdge, 'end'), restrictions);
   if (!end) return { result: failed('destination_invalid'), ...none };
 
   const search = aStar(graph, start.entries, end.entries, {
@@ -65,7 +66,8 @@ function attempt(
  * Rute terpendek dari `from` ke `to`. Tujuan berupa beberapa node (titik masuk sebuah lokasi)
  * otomatis diarahkan ke yang terdekat. Bila gagal, alasannya dibuat spesifik:
  * `accessible_blocked` bila rute ada tanpa mode aksesibel, `closed` bila rute ada tanpa
- * penutupan, beserta penutupan yang menghalangi.
+ * penutupan (beserta penutupan yang menghalangi), `outside_hours` bila rute ada di luar jam
+ * buka edge.
  */
 export function findRoute(
   graph: RouteGraph,
@@ -75,8 +77,12 @@ export function findRoute(
 ): RouteResult {
   const accessible = options.accessible ?? false;
   const closures = activeClosures(options.closures ?? [], options.now);
-  const run = (onlyAccessible: boolean, active: readonly RouteClosure[]) =>
-    attempt(graph, from, to, restrictionsFor(graph, onlyAccessible, active));
+  const hours = edgesClosedByHours(graph, options.openAt);
+  const run = (
+    onlyAccessible: boolean,
+    active: readonly RouteClosure[],
+    closedByHours: ReadonlySet<string> = hours,
+  ) => attempt(graph, from, to, restrictionsFor(graph, onlyAccessible, active, closedByHours));
   const blocking = (free: Attempt) =>
     free.result.ok ? closuresOnRoute(graph, free.arcs, free.nodes, closures) : [];
 
@@ -93,6 +99,9 @@ export function findRoute(
   if (closures.length > 0) {
     const free = run(accessible, []);
     if (free.result.ok) return failed('closed', blocking(free));
+  }
+  if (hours.size > 0 && run(accessible, closures, new Set()).result.ok) {
+    return failed('outside_hours');
   }
   return main.result;
 }

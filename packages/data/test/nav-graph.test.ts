@@ -25,16 +25,31 @@ describe('baris graf', () => {
       role: 'entrance',
       featureId: nodeRow.feature_id,
     });
+    const edgeRow = {
+      id: 'e1',
+      floor_id: 'f1',
+      from_node_id: 'a',
+      to_node_id: 'b',
+      length_m: 12.5,
+      is_accessible: false,
+      one_way: false,
+      open_time: null,
+      close_time: null,
+    };
+    expect(mapEdgeRow(edgeRow)).toEqual({
+      id: 'e1',
+      floorId: 'f1',
+      from: 'a',
+      to: 'b',
+      lengthM: 12.5,
+      accessible: false,
+      oneWay: false,
+      hours: null,
+    });
+    // Kolom `time` dibaca `HH:MM:SS`; domain memakai `HH:MM`.
     expect(
-      mapEdgeRow({
-        id: 'e1',
-        floor_id: 'f1',
-        from_node_id: 'a',
-        to_node_id: 'b',
-        length_m: 12.5,
-        is_accessible: false,
-      }),
-    ).toEqual({ id: 'e1', floorId: 'f1', from: 'a', to: 'b', lengthM: 12.5, accessible: false });
+      mapEdgeRow({ ...edgeRow, one_way: true, open_time: '22:00:00', close_time: '06:00:00' }),
+    ).toMatchObject({ oneWay: true, hours: { open: '22:00', close: '06:00' } });
   });
 
   it('node yang bukan titik ditolak', () => {

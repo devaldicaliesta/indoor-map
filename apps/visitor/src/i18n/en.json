@@ -184,7 +184,8 @@
     "detour": "The route takes a detour because of a temporary closure:",
     "closedBecause": "Temporary closure:",
     "preparing": "Preparing route…",
-    "graphFailed": "Route paths could not be loaded. Check your connection and try again."
+    "graphFailed": "Route paths could not be loaded. Check your connection and try again.",
+    "failHours": "The way to this destination is outside its opening hours right now. Try again during opening hours."
   },
   "share": {
     "button": "Share",

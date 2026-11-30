@@ -54,7 +54,9 @@ export function planRoute(
     return { ok: true, route: result, steps: routeSteps(result, data.floors), origin, destination };
   }
   const { reason, blockingClosureIds } = result;
-  const structural = reason !== 'closed' && blockingClosureIds.length === 0;
+  // Penutupan dan jam buka bersifat sementara: jaringan jalurnya utuh, tidak ada celah untuk dicari.
+  const structural =
+    reason !== 'closed' && reason !== 'outside_hours' && blockingClosureIds.length === 0;
   return {
     ok: false,
     reason,

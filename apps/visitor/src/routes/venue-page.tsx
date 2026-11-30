@@ -25,6 +25,7 @@ import { closuresQuery, useLiveClosures } from '../features/closures/use-live-cl
 import { useLiveEvents } from '../features/events/use-live-events';
 import { VenueMap } from '../features/map/venue-map';
 import { PrivateGate, privateReason } from '../features/private/private-access';
+import { useEdgeHours } from '../features/route/use-edge-hours';
 import { ExploreProvider, useExplore, useExploreStore } from '../features/search/explore-context';
 import { DetailBackBar, ExplorePanel } from '../features/search/explore-panel';
 import { VenueSearch } from '../features/search/venue-search';
@@ -176,6 +177,7 @@ function VenueExplorer({
   const brand = useVenueBranding(snapshot);
   const tour = useExplorerTour(brand.name, autoTour);
   useLiveClosures(snapshot);
+  useEdgeHours();
   useLiveEvents(snapshot);
   useAnalytics(analytics);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);

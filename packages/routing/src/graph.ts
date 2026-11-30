@@ -1,4 +1,5 @@
 import type {
+  EdgeHours,
   SnapshotConnectorKind,
   SnapshotFeature,
   SnapshotFloor,
@@ -11,7 +12,7 @@ import { connectorArcs } from './connectors';
 /**
  * Graf rute dalam array bertipe. Adjacency berbentuk CSR: arc keluar node `i` ada di indeks
  * `offsets[i]` … `offsets[i + 1] - 1`. Setiap edge jalur menjadi dua arc (dua arah); konektor
- * menjadi arc antar-pemberhentian.
+ * menjadi arc antar-pemberhentian. Edge satu arah hanya menjadi arc `from → to`.
  */
 export interface RouteGraph {
   readonly nodeIds: readonly string[];
@@ -43,6 +44,10 @@ export interface RouteGraph {
   readonly edgeTo: Int32Array;
   readonly edgeCost: Float64Array;
   readonly edgeAccessible: Uint8Array;
+  /** 1 = hanya dari `edgeFrom` ke `edgeTo`. */
+  readonly edgeOneWay: Uint8Array;
+  /** Jam buka harian edge (jam dinding venue); `null` = selalu terbuka. */
+  readonly edgeHours: readonly (EdgeHours | null)[];
 
   readonly connectorIds: readonly string[];
   readonly connectorKinds: readonly SnapshotConnectorKind[];
@@ -103,6 +108,8 @@ export function buildGraph(source: SnapshotGraph, options: BuildGraphOptions): R
   const edgeTo: number[] = [];
   const edgeCost: number[] = [];
   const edgeAccessible: number[] = [];
+  const edgeOneWay: number[] = [];
+  const edgeHours: (EdgeHours | null)[] = [];
   const arcs: ArcDraft[] = [];
   for (const edge of source.edges) {
     const u = nodeIndex.get(edge.from);
@@ -116,8 +123,10 @@ export function buildGraph(source: SnapshotGraph, options: BuildGraphOptions): R
     edgeTo.push(v);
     edgeCost.push(cost);
     edgeAccessible.push(edge.accessible ? 1 : 0);
+    edgeOneWay.push(edge.oneWay ? 1 : 0);
+    edgeHours.push(edge.hours ?? null);
     arcs.push({ from: u, to: v, cost, length: cost, flags, source: k });
-    arcs.push({ from: v, to: u, cost, length: cost, flags, source: k });
+    if (!edge.oneWay) arcs.push({ from: v, to: u, cost, length: cost, flags, source: k });
   }
   const connectors = connectorArcs(source, nodes);
   const areas = new Map<string, RouteArea>();
@@ -176,6 +185,8 @@ export function buildGraph(source: SnapshotGraph, options: BuildGraphOptions): R
     edgeTo: Int32Array.from(edgeTo),
     edgeCost: Float64Array.from(edgeCost),
     edgeAccessible: Uint8Array.from(edgeAccessible),
+    edgeOneWay: Uint8Array.from(edgeOneWay),
+    edgeHours,
     connectorIds: source.connectors.map((c) => c.id),
     connectorKinds: source.connectors.map((c) => c.kind),
     areas,

@@ -17,6 +17,7 @@ export * from './diff';
 export * from './directory';
 export * from './display-settings';
 export * from './distance';
+export * from './edge-rules';
 export * from './edit-lock';
 export * from './embed';
 export * from './entitlements';

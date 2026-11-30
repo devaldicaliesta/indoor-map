@@ -19,12 +19,24 @@ export function useNearestRequest() {
   const choosing = useExploreStore((s) => s.originMode !== 'off');
   const accessible = useExploreStore((s) => s.accessible);
   const closures = useExploreStore((s) => s.closures);
+  const hoursAt = useExploreStore((s) => s.hoursAt);
 
   useEffect(() => {
     if (!nearestFor || !origin || choosing) return;
     const candidates = candidatesFor(snapshot, index, nearestFor);
-    const found = nearest(origin, candidates, accessible, closures);
+    const found = nearest(origin, candidates, accessible, closures, hoursAt);
     if (found === undefined) return;
     store.getState().resolveNearest(found);
-  }, [nearestFor, origin, choosing, accessible, closures, snapshot, index, store, nearest]);
+  }, [
+    nearestFor,
+    origin,
+    choosing,
+    accessible,
+    closures,
+    hoursAt,
+    snapshot,
+    index,
+    store,
+    nearest,
+  ]);
 }

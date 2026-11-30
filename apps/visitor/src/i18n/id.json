@@ -184,7 +184,8 @@
     "detour": "Rute memutar karena ada penutupan sementara:",
     "closedBecause": "Penutupan sementara:",
     "preparing": "Menyiapkan rute…",
-    "graphFailed": "Jalur rute tidak bisa dimuat. Periksa koneksi, lalu coba lagi."
+    "graphFailed": "Jalur rute tidak bisa dimuat. Periksa koneksi, lalu coba lagi.",
+    "failHours": "Jalur ke tujuan ini sedang di luar jam bukanya. Coba lagi pada jam buka."
   },
   "share": {
     "button": "Bagikan",

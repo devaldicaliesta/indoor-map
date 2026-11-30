@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useEditorStore } from '../store/editor-store';
 import type { GraphStatus } from './graph-status';
 
-type LegendStyle = 'path' | 'inaccessible' | 'closed' | 'isolated';
+type LegendStyle = 'path' | 'inaccessible' | 'one_way' | 'closed' | 'isolated';
 
 const count = new Intl.NumberFormat('id-ID');
 
@@ -45,6 +45,9 @@ function Swatch({ style }: { style: LegendStyle }) {
           strokeDasharray={style === 'inaccessible' ? '6 4' : undefined}
         />
       )}
+      {style === 'one_way' ? (
+        <path d="M10 2 L19 7 L10 12 Z" className="fill-ink stroke-surface" strokeWidth="1" />
+      ) : null}
     </svg>
   );
 }
@@ -52,6 +55,7 @@ function Swatch({ style }: { style: LegendStyle }) {
 const ITEMS: { style: LegendStyle; label: string; hint: string }[] = [
   { style: 'path', label: 'Jalur', hint: 'Edge yang bisa dilalui kursi roda' },
   { style: 'inaccessible', label: 'Tidak aksesibel', hint: 'Tidak dipakai rute kursi roda' },
+  { style: 'one_way', label: 'Satu arah', hint: 'Rute hanya lewat searah panah' },
   { style: 'closed', label: 'Tertutup', hint: 'Penutupan sementara yang sedang berlaku' },
   { style: 'isolated', label: 'Terisolasi', hint: 'Tidak terhubung ke jaringan jalur utama venue' },
 ];

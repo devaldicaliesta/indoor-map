@@ -177,10 +177,10 @@ export function TestRoutePanel({
   // Fungsi aksi store tidak pernah berganti; objek state-nya berganti, jadi bukan dependensi efek.
   const actions = useTestRouteStore.getState();
   const sources = useRouteSources(venueId);
-  const plan = useTestRoutePlan(sources);
   const timezone =
     useQuery({ queryKey: ['venue', venueId], queryFn: () => data.venues.get(venueId) }).data
       ?.timezone ?? 'Asia/Jakarta';
+  const plan = useTestRoutePlan(sources, timezone);
 
   useEffect(() => useTestRouteStore.getState().selectVenue(venueId), [venueId]);
   useEffect(() => () => useTestRouteStore.getState().stopPicking(), []);

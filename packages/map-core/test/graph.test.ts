@@ -2,6 +2,7 @@ import type { FeatureCollection } from 'geojson';
 import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { graphCollection, graphElementAt, setGraphVisibility } from '../src/layers/graph';
+import { ARROW_IMAGE_ID, arrowHead, midpointBearing } from '../src/layers/graph-arrow';
 import {
   HATCH_IMAGE_IDS,
   HATCH_PIXEL_RATIO,
@@ -102,6 +103,42 @@ describe('graphCollection', () => {
       { id: 'n', element: 'node', role: 'path', closed: false, isolated: true },
     ]);
   });
+
+  it('edge satu arah mendapat mata panah di tengah, menghadap arah `from → to`', () => {
+    const collection = graphCollection(
+      [],
+      [
+        { id: 'east', from: [106.8, -6.2], to: [106.81, -6.2], accessible: true, oneWay: true },
+        { id: 'south', from: [106.8, -6.2], to: [106.8, -6.21], accessible: true, oneWay: true },
+        { id: 'both', from: [106.8, -6.2], to: [106.8, -6.19], accessible: true },
+      ],
+    );
+    const arrows = collection.features.filter((f) => f.properties?.element === 'arrow');
+    expect(arrows.map((f) => f.properties?.id)).toEqual(['east', 'south']);
+    expect(arrows[0]?.geometry).toEqual({ type: 'Point', coordinates: [106.805, -6.2] });
+    expect(arrows[0]?.properties?.bearing).toBeCloseTo(90, 6);
+    expect(arrows[1]?.properties?.bearing).toBeCloseTo(180, 6);
+    expect(midpointBearing([106.8, -6.2], [106.79, -6.2]).bearing).toBeCloseTo(270, 6);
+  });
+});
+
+describe('mata panah edge satu arah', () => {
+  it('segitiga tinta bertepi putih menghadap ke atas, sudut gambar transparan', () => {
+    const image = arrowHead(14);
+    const n = image.width;
+    expect(n).toBe(14 * HATCH_PIXEL_RATIO);
+    // Bagian dalam dekat dasar: tinta; tepi bawah: putih; pojok kiri atas: kosong.
+    expect(pixel(image, n / 2, Math.round(n * 0.7))).toEqual([0x11, 0x14, 0x18, 255]);
+    expect(pixel(image, n / 2, n - 2).slice(0, 3)).toEqual([255, 255, 255]);
+    expect(pixel(image, 1, 1)[3]).toBe(0);
+  });
+
+  it('layer panah ikut sakelar edge dan memakai gambar panah', () => {
+    const arrow = layer(GRAPH_LAYER_IDS.edgesOneWay);
+    expect(prop(arrow, 'layout')['icon-image']).toBe(ARROW_IMAGE_ID);
+    expect(prop(arrow, 'layout')['icon-rotate']).toEqual(['get', 'bearing']);
+    expect(GRAPH_VISIBILITY_GROUPS.edges).toContain(GRAPH_LAYER_IDS.edgesOneWay);
+  });
 });
 
 describe('gambar arsir', () => {
@@ -144,7 +181,7 @@ describe('setGraphVisibility', () => {
     } as unknown as MapLibreMap;
 
     setGraphVisibility(fake, { nodes: false, edges: true });
-    expect(images).toEqual(new Set(Object.values(HATCH_IMAGE_IDS)));
+    expect(images).toEqual(new Set([...Object.values(HATCH_IMAGE_IDS), ARROW_IMAGE_ID]));
     for (const id of GRAPH_VISIBILITY_GROUPS.nodes) expect(visibility.get(id)).toBe('none');
     for (const id of GRAPH_VISIBILITY_GROUPS.edges) expect(visibility.get(id)).toBe('visible');
   });
