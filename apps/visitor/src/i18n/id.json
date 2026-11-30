@@ -184,7 +184,8 @@
     "detour": "Rute memutar karena ada penutupan sementara:",
     "closedBecause": "Penutupan sementara:",
     "preparing": "Menyiapkan rute…",
-    "graphFailed": "Jalur rute tidak bisa dimuat. Periksa koneksi, lalu coba lagi."
+    "graphFailed": "Jalur rute tidak bisa dimuat. Periksa koneksi, lalu coba lagi.",
+    "failHours": "Jalur ke tujuan ini sedang di luar jam bukanya. Coba lagi pada jam buka."
   },
   "share": {
     "button": "Bagikan",
@@ -295,5 +296,17 @@
     "accept": "Oke",
     "decline": "Tolak",
     "toggle": "Kirim statistik pemakaian anonim"
+  },
+  "safety": {
+    "chip": "Keselamatan",
+    "title": "Keselamatan",
+    "nearestExit": "Rute ke pintu keluar terdekat",
+    "nearestExitMissing": "Tidak ada rute ke pintu keluar darurat dari titik asal Anda. Ikuti rambu evakuasi atau petugas.",
+    "noExit": "Pintu keluar darurat belum ditandai di peta. Ikuti rambu evakuasi atau petugas."
+  },
+  "textMode": {
+    "skip": "Buka mode teks: cari dan rute tanpa peta",
+    "showMap": "Tampilkan peta",
+    "toggle": "Mode teks: cari dan rute tanpa peta"
   }
 }

@@ -1,3 +1,4 @@
+import { edgesClosedAt } from '@indoor/domain';
 import { ARC_ACCESSIBLE, ARC_CONNECTOR } from './arcs';
 import type { RouteGraph } from './graph';
 
@@ -23,6 +24,21 @@ export interface RouteOptions {
    * Tanpa `now`, semua penutupan yang diberikan dianggap berlaku.
    */
   now?: Date | number;
+  /**
+   * Saat dan zona waktu venue untuk edge berjam buka: edge di luar jamnya tidak dilewati. Terpisah
+   * dari `now` karena pemanggil bisa menyaring penutupan sendiri. Tanpa ini jam buka diabaikan.
+   */
+  openAt?: { at: Date | number; timeZone: string };
+}
+
+/** Id edge berjam yang tutup pada `openAt`; kosong tanpa `openAt`. */
+export function edgesClosedByHours(
+  graph: RouteGraph,
+  openAt: RouteOptions['openAt'],
+): ReadonlySet<string> {
+  if (!openAt) return new Set();
+  const edges = graph.edgeIds.map((id, i) => ({ id, hours: graph.edgeHours[i] ?? null }));
+  return new Set(edgesClosedAt(edges, new Date(openAt.at), openAt.timeZone));
 }
 
 /** Penutupan yang berlaku pada `now`. */
@@ -88,15 +104,19 @@ export interface Restrictions {
   nodes: Uint8Array;
 }
 
-/** Arc dan node terlarang untuk mode aksesibel dan penutupan yang berlaku; `null` bila tidak ada. */
+/**
+ * Arc dan node terlarang untuk mode aksesibel, penutupan yang berlaku, dan edge di luar jam
+ * bukanya; `null` bila tidak ada.
+ */
 export function restrictionsFor(
   graph: RouteGraph,
   accessible: boolean,
   closures: readonly RouteClosure[],
+  closedByHours: ReadonlySet<string> = new Set(),
 ): Restrictions | null {
-  if (!accessible && closures.length === 0) return null;
+  if (!accessible && closures.length === 0 && closedByHours.size === 0) return null;
   const nodes = new Uint8Array(graph.nodeIds.length);
-  const edges = new Set<string>();
+  const edges = new Set<string>(closedByHours);
   const connectors = new Set<string>();
   for (const closure of closures) {
     if (closure.edgeId) edges.add(closure.edgeId);

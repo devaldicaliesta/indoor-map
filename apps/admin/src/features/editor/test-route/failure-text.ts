@@ -156,6 +156,13 @@ export function failureText(plan: FailedPlan, context: FailureContext): FailureT
         title: 'Rute tertutup sementara',
         details: plan.blockingClosureIds.map((id) => closureText(id, context)),
       };
+    case 'outside_hours':
+      return {
+        title: 'Rute di luar jam buka',
+        details: [
+          'Jalur menuju tujuan ini hanya dibuka pada jam tertentu dan sekarang sedang tutup. Periksa jam buka edge di Editor Peta.',
+        ],
+      };
     case 'accessible_blocked':
       if (plan.blockingClosureIds.length) {
         return {

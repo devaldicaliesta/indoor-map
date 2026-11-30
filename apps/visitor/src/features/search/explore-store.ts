@@ -13,8 +13,12 @@ import type { SheetSnap } from '../../components/sheet-snap';
 export type ExploreList =
   | { kind: 'category'; id: string }
   | { kind: 'facility_type'; id: string }
+  | { kind: 'safety' }
   | { kind: 'directory' }
   | { kind: 'events' };
+
+/** Daftar yang punya tombol rute terdekat: satu jenis fasilitas, atau pintu keluar (keselamatan). */
+export type NearestList = Extract<ExploreList, { kind: 'facility_type' | 'safety' }>;
 
 /**
  * `fit`: kamera membingkai pilihan (dipilih dari daftar); `pan`: hanya digeser agar tidak
@@ -46,8 +50,10 @@ export interface ExploreState {
   /** Tujuan "Rute ke sini"; panel rute tampil bila titik asal sudah ada. */
   destination: ExploreTarget | null;
   stops: readonly ExploreTarget[];
-  nearestType: string | null;
-  nearestMissing: string | null;
+  /** Rute terdekat yang menunggu dihitung (menunggu titik asal bila belum ada). */
+  nearestFor: NearestList | null;
+  /** Rute terdekat tidak ditemukan; pesannya tampil di daftar yang memintanya. */
+  nearestMissing: NearestList | null;
   /** Rute kursi roda: hanya jalur dan konektor yang aksesibel. */
   accessible: boolean;
   /** Langkah yang sedang dilihat di mode langkah; `null` = daftar langkah. */
@@ -56,6 +62,11 @@ export interface ExploreState {
   routeSeq: number;
   /** Penutupan yang sedang berlaku dan sasarannya ada di snapshot; dibaca ulang tiap menit. */
   closures: readonly Closure[];
+  /**
+   * Saat penilaian jam buka edge terakhir yang mengubah himpunan edge yang tutup; `null` = jam
+   * buka belum dinilai (graf belum termuat atau venue tanpa edge berjam).
+   */
+  hoursAt: number | null;
   events: readonly VenueEvent[];
   eventId: string | null;
   mapReady: boolean;
@@ -72,7 +83,7 @@ export interface ExploreState {
   setSheetSnap(snap: SheetSnap): void;
   /** "Rute ke sini": tanpa titik asal, pengunjung diminta menentukannya lebih dulu. */
   requestRoute(target: ExploreTarget): void;
-  requestNearest(facilityTypeId: string): void;
+  requestNearest(list: NearestList): void;
   resolveNearest(target: ExploreTarget | null): void;
   addStop(target: ExploreTarget): void;
   removeDestination(index: number): void;
@@ -87,6 +98,7 @@ export interface ExploreState {
   swap(origin: RoutePlace, destination: ExploreTarget): void;
   showStep(step: number | null): void;
   setClosures(closures: readonly Closure[]): void;
+  setHoursAt(at: number): void;
   setEvents(events: readonly VenueEvent[]): void;
   openEvent(id: string): void;
   closeEvent(): void;
@@ -104,12 +116,13 @@ const INITIAL = {
   originMode: 'off' as OriginMode,
   destination: null,
   stops: [] as readonly ExploreTarget[],
-  nearestType: null as string | null,
-  nearestMissing: null as string | null,
+  nearestFor: null as NearestList | null,
+  nearestMissing: null as NearestList | null,
   accessible: false,
   activeStep: null,
   routeSeq: 0,
   closures: [] as readonly Closure[],
+  hoursAt: null as number | null,
   events: [] as readonly VenueEvent[],
   eventId: null as string | null,
   mapReady: false,
@@ -117,7 +130,8 @@ const INITIAL = {
 
 export const MAX_ROUTE_STOPS = 4;
 
-const listKey = (list: ExploreList) => ('id' in list ? `${list.kind}:${list.id}` : list.kind);
+export const listKey = (list: ExploreList) =>
+  'id' in list ? `${list.kind}:${list.id}` : list.kind;
 const sameList = (a: ExploreList | null, b: ExploreList) => a !== null && listKey(a) === listKey(b);
 
 /** Satu store per venue yang dibuka (dibuat ExploreProvider), jadi pilihan tidak terbawa ke venue lain. */
@@ -231,7 +245,7 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
           ? {
               destination,
               stops: [],
-              nearestType: null,
+              nearestFor: null,
               nearestMissing: null,
               originMode: 'off',
               detail: null,
@@ -246,7 +260,7 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
           : {
               destination,
               stops: [],
-              nearestType: null,
+              nearestFor: null,
               nearestMissing: null,
               originMode: 'choose',
               detail: null,
@@ -257,12 +271,12 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
             },
       ),
 
-    requestNearest: (nearestType) =>
+    requestNearest: (nearestFor) =>
       set((s) =>
         s.origin
-          ? { nearestType, nearestMissing: null }
+          ? { nearestFor, nearestMissing: null }
           : {
-              nearestType,
+              nearestFor,
               nearestMissing: null,
               destination: null,
               stops: [],
@@ -276,15 +290,10 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
       ),
 
     resolveNearest: (target) => {
-      const { nearestType, requestRoute } = get();
-      if (!nearestType) return;
+      const { nearestFor, requestRoute } = get();
+      if (!nearestFor) return;
       if (target) requestRoute(target);
-      else
-        set({
-          nearestType: null,
-          nearestMissing: nearestType,
-          list: { kind: 'facility_type', id: nearestType },
-        });
+      else set({ nearestFor: null, nearestMissing: nearestFor, list: nearestFor });
     },
 
     addStop: (target) =>
@@ -341,7 +350,7 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
         originMode: 'off',
         // Tanpa titik asal, permintaan rute yang menunggunya ikut batal.
         destination: s.origin ? s.destination : null,
-        nearestType: null,
+        nearestFor: null,
         sheetSnap: s.origin && s.destination ? 'half' : 'peek',
       })),
 
@@ -366,6 +375,8 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
       // Rute bisa memutar dengan jumlah langkah lain; mode langkah kembali ke daftar.
       set({ closures, activeStep: null });
     },
+    // Rute bisa berubah karena jalur buka/tutup; mode langkah kembali ke daftar.
+    setHoursAt: (hoursAt) => set({ hoursAt, activeStep: null }),
     setEvents: (events) => {
       if (sameEvents(get().events, events)) return;
       set({ events });

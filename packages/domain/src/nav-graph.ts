@@ -15,7 +15,16 @@ export interface NavNode {
   featureId: string | null;
 }
 
-/** Edge jalur dua arah antar-node di lantai yang sama (tabel `nav_edges`). */
+/**
+ * Jam buka harian edge, jam dinding venue `HH:MM`. `close` lebih awal dari `open` berarti melewati
+ * tengah malam (misalnya 22:00–06:00).
+ */
+export interface EdgeHours {
+  open: string;
+  close: string;
+}
+
+/** Edge jalur antar-node di lantai yang sama (tabel `nav_edges`), dua arah kecuali `oneWay`. */
 export interface NavEdge {
   id: string;
   floorId: string;
@@ -23,6 +32,10 @@ export interface NavEdge {
   to: string;
   lengthM: number;
   accessible: boolean;
+  /** Hanya boleh dilalui dari `from` ke `to`. Tidak ada = dua arah. */
+  oneWay?: boolean;
+  /** Hanya bisa dilalui di dalam jam ini. Tidak ada = selalu terbuka. */
+  hours?: EdgeHours | null;
 }
 
 /** Graf satu lantai, berkunci id. */

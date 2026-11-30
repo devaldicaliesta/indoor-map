@@ -218,6 +218,9 @@ export function venueRows(source: SnapshotSource, venueId: string): VenueRows {
       to_node_id: e.to,
       length_m: e.lengthM,
       is_accessible: e.accessible,
+      one_way: e.oneWay ?? false,
+      open_time: e.hours?.open ?? null,
+      close_time: e.hours?.close ?? null,
     })),
     connectors: source.graph.connectors.map((c) => ({
       id: c.id,

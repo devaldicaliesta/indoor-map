@@ -38,9 +38,12 @@ describe('rute Visitor', () => {
   });
 
   it('pesan gagal per alasan; penutupan didahulukan', () => {
-    const failed = (reason: 'no_path' | 'accessible_blocked' | 'origin_unknown', closures = []) =>
-      ({ ok: false, reason, blockingClosureIds: closures, gap: null }) as const;
+    const failed = (
+      reason: 'no_path' | 'accessible_blocked' | 'origin_unknown' | 'outside_hours',
+      closures = [],
+    ) => ({ ok: false, reason, blockingClosureIds: closures, gap: null }) as const;
     expect(routeFailure(failed('no_path'))).toBe('no_path');
+    expect(routeFailure(failed('outside_hours'))).toBe('hours');
     expect(routeFailure(failed('accessible_blocked'))).toBe('accessible');
     expect(routeFailure(failed('origin_unknown'))).toBe('origin');
     expect(

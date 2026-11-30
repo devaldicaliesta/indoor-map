@@ -184,7 +184,8 @@
     "detour": "The route takes a detour because of a temporary closure:",
     "closedBecause": "Temporary closure:",
     "preparing": "Preparing route…",
-    "graphFailed": "Route paths could not be loaded. Check your connection and try again."
+    "graphFailed": "Route paths could not be loaded. Check your connection and try again.",
+    "failHours": "The way to this destination is outside its opening hours right now. Try again during opening hours."
   },
   "share": {
     "button": "Share",
@@ -295,5 +296,17 @@
     "accept": "OK",
     "decline": "Decline",
     "toggle": "Send anonymous usage statistics"
+  },
+  "safety": {
+    "chip": "Safety",
+    "title": "Safety",
+    "nearestExit": "Route to the nearest exit",
+    "nearestExitMissing": "No route to an emergency exit from your starting point. Follow the evacuation signs or staff.",
+    "noExit": "Emergency exits are not marked on this map. Follow the evacuation signs or staff."
+  },
+  "textMode": {
+    "skip": "Open text mode: search and directions without the map",
+    "showMap": "Show map",
+    "toggle": "Text mode: search and directions without the map"
   }
 }

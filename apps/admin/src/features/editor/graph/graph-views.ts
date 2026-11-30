@@ -31,6 +31,7 @@ export function graphViews(
             to: to.coordinates as LngLat,
             accessible: edge.accessible,
             closed: status.closedEdges.has(edge.id),
+            oneWay: edge.oneWay ?? false,
           },
         ]
       : [];

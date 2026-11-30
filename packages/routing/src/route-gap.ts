@@ -110,9 +110,9 @@ export function routeGap(
 ): RouteGap | null {
   const restrictions = restrictionsFor(graph, accessible, []);
   const allowEdge = (edge: number) => !restrictions?.edges[edge];
-  const start = resolveEnd(graph, from, allowEdge);
+  const start = resolveEnd(graph, from, allowEdge, 'start');
   if (!start) return { kind: 'origin', floorId: from.kind === 'point' ? from.floorId : null };
-  const end = resolveEnd(graph, to, allowEdge);
+  const end = resolveEnd(graph, to, allowEdge, 'end');
   if (!end) return { kind: 'destination', floorId: to.kind === 'point' ? to.floorId : null };
 
   const blocked = restrictions?.arcs ?? null;

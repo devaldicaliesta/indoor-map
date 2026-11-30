@@ -224,25 +224,43 @@ describe('fasilitas terdekat dan beberapa tujuan', () => {
   const origin = { kind: 'origin_point', code: 'LOBI' } as const;
   const unit = (id: string) => ({ kind: 'unit', id }) as const;
 
+  const toilet = { kind: 'facility_type', id: 'toilet' } as const;
+
   it('tanpa titik asal, "terdekat" meminta titik asal lebih dulu; batal ikut menghapusnya', () => {
     const store = createExploreStore();
-    store.getState().requestNearest('toilet');
-    expect(store.getState()).toMatchObject({ nearestType: 'toilet', originMode: 'choose' });
+    store.getState().requestNearest(toilet);
+    expect(store.getState()).toMatchObject({ nearestFor: toilet, originMode: 'choose' });
     store.getState().cancelOrigin();
-    expect(store.getState().nearestType).toBeNull();
+    expect(store.getState().nearestFor).toBeNull();
   });
 
   it('hasil terdekat membuka rute; tanpa hasil daftar jenis fasilitas tetap terbuka dengan pesan', () => {
     const store = createExploreStore({ origin });
-    store.getState().requestNearest('toilet');
+    store.getState().requestNearest(toilet);
     store.getState().resolveNearest(unit('t1'));
-    expect(store.getState()).toMatchObject({ destination: unit('t1'), nearestType: null });
-    store.getState().requestNearest('toilet');
+    expect(store.getState()).toMatchObject({ destination: unit('t1'), nearestFor: null });
+    store.getState().requestNearest(toilet);
     store.getState().resolveNearest(null);
     expect(store.getState()).toMatchObject({
-      nearestType: null,
-      nearestMissing: 'toilet',
-      list: { kind: 'facility_type', id: 'toilet' },
+      nearestFor: null,
+      nearestMissing: toilet,
+      list: toilet,
+    });
+  });
+
+  it('pintu keluar terdekat tanpa hasil kembali ke lapisan keselamatan dengan pesan', () => {
+    const store = createExploreStore({ origin });
+    const safety = { kind: 'safety' } as const;
+    store.getState().openList(safety);
+    expect(selectionOf(store.getState())).toEqual(safety);
+    store.getState().requestNearest(safety);
+    store.getState().resolveNearest(null);
+    expect(store.getState()).toMatchObject({ nearestMissing: safety, list: safety });
+    store.getState().requestNearest(safety);
+    store.getState().resolveNearest({ kind: 'facility', id: 'exit-1' });
+    expect(store.getState()).toMatchObject({
+      destination: { kind: 'facility', id: 'exit-1' },
+      list: null,
     });
   });
 

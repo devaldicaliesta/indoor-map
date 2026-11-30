@@ -611,6 +611,17 @@ Gerbang setiap rilis (rincian di `22-F2-verifikasi-e2e.md` §7):
 - **Verifikasi:** TC-NVX-01 s.d. 03; bukti `e2e/evidence/T-551/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:** rute menghindari edge yang tutup pada jamnya dan tidak melawan arah satu arah.
 
+Dipecah (2026-11-30) karena menyentuh skema, snapshot, routing, Editor, dan Visitor:
+
+- **T-551a · Aturan jalur (FR-NAV-13):** edge satu arah dan jam buka harian. Migrasi kolom
+  `nav_edges`, snapshot, routing (`openAt`, alasan `outside_hours`), Editor (satu arah, balik arah,
+  jam), Visitor dan uji rute Admin memakai jam dinding venue. Verifikasi TC-NVX-01, 02; bukti
+  `e2e/evidence/T-551a/`. Selesai jika: rute menghindari edge yang tutup pada jamnya dan tidak
+  melawan arah satu arah.
+- **T-551b · Bobot preferensi konektor (FR-NAV-14):** penalti per jenis konektor (utamakan
+  eskalator, hindari tangga) di `packages/routing` dan tempat pengaturannya. Verifikasi TC-NVX-03;
+  bukti `e2e/evidence/T-551b/`. Selesai jika: rute berubah sesuai preferensi.
+
 ### T-552 · Estimasi waktu tempuh
 
 - **Untuk:** FR-NAV-15, FR-VST-17

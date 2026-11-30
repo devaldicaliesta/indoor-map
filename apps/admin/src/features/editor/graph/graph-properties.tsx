@@ -3,6 +3,7 @@ import { Button } from '@indoor/ui';
 import { ConnectorPanel } from '../connectors/connector-panel';
 import { useEditorStore } from '../store/editor-store';
 import type { EditorSession } from '../use-editor-session';
+import { EdgeRulesFields } from './edge-rules-fields';
 import { NODE_ROLE_LABELS } from './graph-views';
 
 /** Pemilik node berjangkar, untuk menjelaskan mengapa node itu tidak dihapus dari sini. */
@@ -63,6 +64,7 @@ export function GraphProperties({
             </span>
           </span>
         </label>
+        <EdgeRulesFields edge={edge} canEdit={canEdit} session={session} />
         {canEdit ? (
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => session.graph.splitEdge(edge.id)}>Pisah di tengah</Button>

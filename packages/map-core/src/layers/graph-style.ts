@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 import { EDIT_COLORS } from '../defaults';
+import { ARROW_IMAGE_ID } from './graph-arrow';
 import { CLOSED_NODE_DIAMETER, HATCH_IMAGE_IDS } from './graph-hatch';
 
 export const GRAPH_SOURCE_ID = 'nav-graph';
@@ -11,6 +12,7 @@ export const GRAPH_LAYER_IDS = {
   edgesSelected: 'nav-graph-edges-selected',
   edges: 'nav-graph-edges',
   edgesInaccessible: 'nav-graph-edges-inaccessible',
+  edgesOneWay: 'nav-graph-edges-one-way',
   nodesIsolated: 'nav-graph-nodes-isolated',
   nodesClosed: 'nav-graph-nodes-closed',
   nodes: 'nav-graph-nodes',
@@ -41,6 +43,7 @@ export const GRAPH_VISIBILITY_GROUPS = {
     GRAPH_LAYER_IDS.edgesSelected,
     GRAPH_LAYER_IDS.edges,
     GRAPH_LAYER_IDS.edgesInaccessible,
+    GRAPH_LAYER_IDS.edgesOneWay,
   ],
 } as const;
 
@@ -92,6 +95,20 @@ export function graphLayers(): LayerSpecification[] {
       source: GRAPH_SOURCE_ID,
       filter: ['all', isEdge, ['!', isAccessible]],
       paint: { 'line-color': edgeColor, 'line-width': 2, 'line-dasharray': [3, 2] },
+    },
+    {
+      // Mata panah di tengah edge satu arah, diputar searah `from → to` dan ikut putaran peta.
+      id: GRAPH_LAYER_IDS.edgesOneWay,
+      type: 'symbol',
+      source: GRAPH_SOURCE_ID,
+      filter: ['==', ['get', 'element'], 'arrow'],
+      layout: {
+        'icon-image': ARROW_IMAGE_ID,
+        'icon-rotate': ['get', 'bearing'],
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
     },
     {
       id: GRAPH_LAYER_IDS.nodesIsolated,

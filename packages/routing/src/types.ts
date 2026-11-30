@@ -19,7 +19,9 @@ export type RouteFailureReason =
   | 'origin_invalid'
   | 'destination_invalid'
   | 'accessible_blocked'
-  | 'closed';
+  | 'closed'
+  /** Rute ada, tetapi melewati edge yang sedang di luar jam bukanya. */
+  | 'outside_hours';
 
 /** Bagian rute di satu lantai. */
 export interface WalkLeg {

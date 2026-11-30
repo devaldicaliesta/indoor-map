@@ -20,7 +20,8 @@ export function LanguagePicker({ className }: { className?: string }) {
             type="button"
             lang={code}
             aria-pressed={active}
-            aria-label={t(`language.${code}`)}
+            // Nama aksesibel memuat teks yang terlihat (WCAG 2.5.3) agar perintah suara "ID" kena.
+            aria-label={`${code.toUpperCase()} ${t(`language.${code}`)}`}
             onClick={() => setLanguage(code)}
             className={cn(
               'h-(--control-height) min-w-(--control-height) cursor-pointer px-3 font-bold uppercase',

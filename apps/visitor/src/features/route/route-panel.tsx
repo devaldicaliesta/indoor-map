@@ -114,6 +114,7 @@ function FailureMessage({ failure }: { failure: RouteFailure }) {
   const { t } = useTranslation();
   const text = {
     closed: t('route.failClosed'),
+    hours: t('route.failHours'),
     accessible: t('route.failAccessible'),
     origin: t('route.failOrigin'),
     destination: t('route.failDestination'),
