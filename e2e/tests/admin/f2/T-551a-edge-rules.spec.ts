@@ -79,7 +79,8 @@ test.describe('T-551a Aturan jalur di Editor', () => {
     await expect
       .poll(async () => {
         const e = await edge();
-        return [e.oneWay, e.hours];
+        // Edge biasa dibaca tanpa `oneWay`/`hours`, sama seperti sebelum aturan jalur.
+        return [e.oneWay ?? false, e.hours ?? null];
       })
       .toEqual([false, null]);
     await expect(panel.getByRole('button', { name: 'Balik arah' })).toHaveCount(0);

@@ -84,12 +84,12 @@ export function mapEdgeRow(row: EdgeRow): NavEdge {
     to: row.to_node_id,
     lengthM: Number(row.length_m),
     accessible: row.is_accessible,
-    oneWay: row.one_way,
+    // Hanya bila berlaku, sama dengan snapshot: edge biasa tetap berbentuk seperti sebelum T-551a.
+    ...(row.one_way ? { oneWay: true } : {}),
     // Kolom `time` dibaca `HH:MM:SS`; domain memakai `HH:MM`.
-    hours:
-      row.open_time && row.close_time
-        ? { open: row.open_time.slice(0, 5), close: row.close_time.slice(0, 5) }
-        : null,
+    ...(row.open_time && row.close_time
+      ? { hours: { open: row.open_time.slice(0, 5), close: row.close_time.slice(0, 5) } }
+      : {}),
   };
 }
 

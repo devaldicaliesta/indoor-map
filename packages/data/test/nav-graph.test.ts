@@ -43,8 +43,6 @@ describe('baris graf', () => {
       to: 'b',
       lengthM: 12.5,
       accessible: false,
-      oneWay: false,
-      hours: null,
     });
     // Kolom `time` dibaca `HH:MM:SS`; domain memakai `HH:MM`.
     expect(
