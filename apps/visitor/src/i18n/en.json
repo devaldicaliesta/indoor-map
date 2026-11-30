@@ -302,5 +302,10 @@
     "nearestExit": "Route to the nearest exit",
     "nearestExitMissing": "No route to an emergency exit from your starting point. Follow the evacuation signs or staff.",
     "noExit": "Emergency exits are not marked on this map. Follow the evacuation signs or staff."
+  },
+  "textMode": {
+    "skip": "Open text mode: search and directions without the map",
+    "showMap": "Show map",
+    "toggle": "Text mode: search and directions without the map"
   }
 }

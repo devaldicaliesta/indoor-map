@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../../i18n';
 import { PrivacyToggle } from '../analytics/privacy-notice';
 import { SignedInAccount } from '../private/private-access';
+import { TextModeToggle } from '../text-mode/text-mode-controls';
 
 /** Versi peta yang sedang dibuka, waktu terbitnya dalam zona waktu venue, dan tombol tur. */
 export function VenueInfo({
@@ -79,6 +80,7 @@ export function VenueInfo({
             }}
           />
         ) : null}
+        <TextModeToggle />
         <PrivacyToggle />
         <SignedInAccount />
         {/* Logo venue tetap yang utama; PanduArah hanya disebut kecil di sini. */}

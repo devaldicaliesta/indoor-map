@@ -590,6 +590,9 @@ importers:
 
   e2e:
     devDependencies:
+      '@axe-core/playwright':
+        specifier: 'catalog:'
+        version: 4.14.0(playwright-core@1.65.1)
       '@biomejs/biome':
         specifier: 'catalog:'
         version: 2.6.8
@@ -599,6 +602,9 @@ importers:
       '@indoor/domain':
         specifier: workspace:*
         version: link:../packages/domain
+      '@indoor/routing':
+        specifier: workspace:*
+        version: link:../packages/routing
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.1

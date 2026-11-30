@@ -30,14 +30,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery } from '../../app/use-media-query';
 import { DESKTOP_QUERY, MOBILE_HEADER_PX } from '../../app/visitor-shell';
-import { PEEK_HEIGHT_PX } from '../../components/sheet-snap';
+import { PEEK_HEIGHT_PX, snapHeight } from '../../components/sheet-snap';
 import { data } from '../../data/client';
 import { useInfoPointMode } from '../../infopoint/info-point-mode';
 import { useClosureMap } from '../closures/use-closure-map';
 import { useEventMap } from '../events/use-event-map';
 import { useOriginMap } from '../origin/use-origin-map';
 import { useRouteMap } from '../route/use-route-map';
-import { useExplore } from '../search/explore-context';
+import { useExplore, useExploreStore } from '../search/explore-context';
 import { BuildingPicker } from './building-picker';
 import {
   type CameraPadding,
@@ -148,6 +148,14 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   };
   const paddingRef = useRef(padding);
   paddingRef.current = padding;
+  // Sheet setengah di HP menutup separuh bawah peta: kolom kontrol naik di atasnya agar tombol
+  // 2D/3D dan zoom tidak tertutup (WCAG 2.4.11, 2.5.8). Info Point tidak memakai sheet.
+  const halfSheet = useExploreStore((s) => s.sheetSnap === 'half');
+  const infoPoint = useInfoPointMode();
+  const controlsBottom =
+    halfSheet && !isDesktop && infoPoint === null
+      ? snapHeight('half', window.innerHeight) + MAP_GAP_PX
+      : inset.bottom;
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MapInstance | null>(null);
   const { link, routeSnapshot, store } = useExplore();
@@ -159,7 +167,6 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   const [mode, setMode] = useState<SnapshotDisplayMode>(() => initialViewMode(snapshot));
   const [bearing, setBearing] = useState(0);
   // Orang mini tampil di Visitor biasa; Info Point menyala seharian sehingga tidak dianimasikan.
-  const infoPoint = useInfoPointMode();
   const [people, setPeople] = useState(() => infoPoint === null);
   // Mode yang sudah diterapkan ke peta; perubahan dari tombol 2D/3D saja yang memiringkan kamera.
   const appliedMode = useRef<SnapshotDisplayMode>(initialViewMode(snapshot));
@@ -312,7 +319,7 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <div
         className="pointer-events-none absolute right-3 flex flex-col items-end justify-between gap-3"
-        style={{ top: inset.top, bottom: inset.bottom }}
+        style={{ top: inset.top, bottom: controlsBottom }}
       >
         <div
           className="pointer-events-auto min-h-0 overflow-y-auto rounded-sm"

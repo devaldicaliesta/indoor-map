@@ -302,5 +302,10 @@
     "nearestExit": "Rute ke pintu keluar terdekat",
     "nearestExitMissing": "Tidak ada rute ke pintu keluar darurat dari titik asal Anda. Ikuti rambu evakuasi atau petugas.",
     "noExit": "Pintu keluar darurat belum ditandai di peta. Ikuti rambu evakuasi atau petugas."
+  },
+  "textMode": {
+    "skip": "Buka mode teks: cari dan rute tanpa peta",
+    "showMap": "Tampilkan peta",
+    "toggle": "Mode teks: cari dan rute tanpa peta"
   }
 }

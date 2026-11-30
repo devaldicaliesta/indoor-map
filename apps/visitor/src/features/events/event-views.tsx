@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { PanelMessage } from '../../app/panel-message';
 import { data } from '../../data/client';
 import { RouteAction } from '../location/route-action';
+import { useMapShown } from '../map/map-support';
 import { useExplore, useExploreStore } from '../search/explore-context';
 import { ShareButton } from '../share/share-button';
 import { occurrenceText, useEventListings } from './use-live-events';
@@ -115,6 +116,9 @@ function ShowOnMap({ event }: { event: VenueEvent }) {
   const { t } = useTranslation();
   const openEvent = useExploreStore((s) => s.openEvent);
   const setSheetSnap = useExploreStore((s) => s.setSheetSnap);
+  // Mode teks: lokasi event sudah tertulis di detailnya; tidak ada peta untuk ditunjuk.
+  const mapShown = useMapShown();
+  if (!mapShown) return null;
   return (
     <Button
       variant="primary"
