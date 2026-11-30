@@ -29,6 +29,62 @@ ask() {
   printf -v "$var" '%s' "$value"
 }
 
+ask_secret() {
+  local var=$1 prompt=$2 value=${!1:-}
+  if [ -z "$value" ] && [ -t 0 ]; then
+    read -r -s -p "$prompt: " value
+    echo >&2
+  fi
+  [ -n "$value" ] || die "$var wajib diisi."
+  printf -v "$var" '%s' "$value"
+}
+
+parse_args() {
+  REQUESTED_MODE=${DATABASE_MODE:-}
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --database) REQUESTED_MODE=${2:-}; shift; shift || true ;;
+      --database=*) REQUESTED_MODE=${1#*=}; shift ;;
+      *) die "Pemakaian: install.sh [--database bundled|external]" ;;
+    esac
+  done
+  case ${REQUESTED_MODE:-bundled} in
+    bundled | external) ;;
+    *) die "--database harus bundled atau external." ;;
+  esac
+}
+
+external_db_env() {
+  ask DB_HOST "Host PostgreSQL klien (nama atau IP, dilihat dari server ini)"
+  ask DB_PORT "Port PostgreSQL" 5432
+  ask DB_NAME "Nama database (sudah dibuat DBA, masih kosong)" panduarah
+  ask DB_ADMIN_USER "Akun instalasi (superuser, dari DBA)"
+  ask_secret DB_ADMIN_PASSWORD "Sandi akun instalasi"
+  ask DB_SSLMODE "SSL: require / verify-ca / verify-full (CA di certs/db-ca.crt) / disable" require
+  [[ $DB_HOST =~ ^[A-Za-z0-9._:-]+$ ]] || die "Host PostgreSQL '$DB_HOST' tidak sah."
+  [[ $DB_PORT =~ ^[0-9]{1,5}$ ]] || die "Port PostgreSQL '$DB_PORT' tidak sah."
+  [[ $DB_NAME =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || die "Nama database '$DB_NAME' tidak sah (huruf, angka, _)."
+  [[ $DB_ADMIN_USER =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || die "Akun instalasi '$DB_ADMIN_USER' tidak sah (huruf, angka, _)."
+  [[ $DB_ADMIN_PASSWORD =~ ^[A-Za-z0-9._~@%^+=,:/!-]+$ ]] ||
+    die "Sandi akun instalasi hanya boleh huruf, angka, dan . _ ~ @ % ^ + = , : / ! -"
+  case $DB_SSLMODE in
+    disable | require) DB_SSLROOTCERT='' ;;
+    verify-ca | verify-full)
+      [ -f "$DEPLOY_DIR/certs/db-ca.crt" ] ||
+        die "SSL $DB_SSLMODE butuh sertifikat CA server database di $DEPLOY_DIR/certs/db-ca.crt."
+      DB_SSLROOTCERT=/certs/db-ca.crt ;;
+    *) die "SSL harus disable, require, verify-ca, atau verify-full." ;;
+  esac
+  if [ "$DB_SSLMODE" = verify-full ] && [[ $DB_HOST =~ ^[0-9.]+$|: ]]; then
+    die "SSL verify-full butuh nama host (DNS) yang tercantum di sertifikat, bukan IP $DB_HOST. Pakai nama host, atau verify-ca."
+  fi
+  local param=''
+  [ -z "$DB_SSLROOTCERT" ] || param="'&sslrootcert=$DB_SSLROOTCERT'"
+  printf '%s\n' "DATABASE_MODE=external" "DB_HOST=$DB_HOST" "DB_PORT=$DB_PORT" "DB_NAME=$DB_NAME" \
+    "DB_ADMIN_USER=$DB_ADMIN_USER" "DB_ADMIN_PASSWORD=$DB_ADMIN_PASSWORD" "DB_SSLMODE=$DB_SSLMODE" \
+    "DB_SSLROOTCERT=$DB_SSLROOTCERT" "DB_SSLROOTCERT_PARAM=$param"
+}
+
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
 jwt() {
@@ -64,6 +120,10 @@ write_env() {
   if [ -z "$LICENSE_VENDOR_URL" ] && [ -t 0 ]; then
     read -r -p "Alamat layanan lisensi vendor (kosong = aktivasi manual saja): " LICENSE_VENDOR_URL
   fi
+  local database=''
+  if [ "${REQUESTED_MODE:-bundled}" = external ]; then
+    database=$(external_db_env)
+  fi
 
   POSTGRES_PASSWORD=$(openssl rand -hex 32)
   JWT_SECRET=$(openssl rand -hex 32)
@@ -89,6 +149,7 @@ SEND_EMAIL_HOOK_SECRET=$hook_secret
 APP_VERSION=$(release_version)
 IMAGE_PREFIX=$(release_value "$DEPLOY_DIR" IMAGE_PREFIX)
 ENV
+  [ -z "$database" ] || printf '%s\n' "$database" >>"$ENV_FILE"
   umask 022
 }
 
@@ -110,6 +171,12 @@ assert_env_version() {
     die ".env untuk versi $APP_VERSION, paket ini versi $version. Pakai paket versi $APP_VERSION, atau upgrade.sh untuk pembaruan."
 }
 
+assert_database_mode() {
+  local mode=${DATABASE_MODE:-bundled}
+  [ -z "$REQUESTED_MODE" ] || [ "$REQUESTED_MODE" = "$mode" ] ||
+    die ".env memakai database $mode, bukan $REQUESTED_MODE. Mode database tidak bisa diganti lewat instalasi ulang."
+}
+
 prepare_images() {
   images_present 2>/dev/null && return 0
   fetch_images "$DEPLOY_DIR"
@@ -117,6 +184,7 @@ prepare_images() {
 }
 
 main() {
+  parse_args "$@"
   release_version >/dev/null
   check_prerequisites
   mkdir -p "$BACKUP_DIR" "$DEPLOY_DIR/certs"
@@ -128,11 +196,16 @@ main() {
   load_env
   assert_env_version
   assert_own_hook_secret
+  assert_database_mode
 
   prepare_images
   # Image sudah ada di Docker; arsipnya hanya memakan ruang disk.
   if [ -f "$DEPLOY_DIR/images.tar" ]; then
     rm -f "$DEPLOY_DIR/images.tar"
+  fi
+  if is_external_db; then
+    check_external_db
+    bootstrap_external_db
   fi
   say "Menjalankan layanan"
   dc up -d

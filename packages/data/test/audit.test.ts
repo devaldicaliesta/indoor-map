@@ -14,6 +14,7 @@ describe('mapAuditRows', () => {
           user_id: 'u-1',
           entity: 'user',
           entity_id: 'u-2',
+          module: 'users',
           details: { from: 'editor', to: 'viewer' },
         },
       ],
@@ -26,6 +27,7 @@ describe('mapAuditRows', () => {
       actor: { userId: 'u-1', name: 'Super Admin Lokal', email: 'admin@local.test' },
       target: { userId: 'u-2', name: 'Renée Ümmü', email: 'renee@contoh.id' },
       entityId: 'u-2',
+      module: 'users',
       details: { from: 'editor', to: 'viewer' },
     });
   });
@@ -56,5 +58,33 @@ describe('mapAuditRows', () => {
     );
     expect(events).toHaveLength(1);
     expect(events[0]?.actor).toBeNull();
+  });
+
+  it('modul yang tidak dikenal atau kosong menjadi null', () => {
+    const events = mapAuditRows(
+      [
+        {
+          id: 3,
+          occurred_at: 't',
+          action: 'data_updated',
+          user_id: null,
+          entity: 'locations',
+          entity_id: 'l-1',
+          module: 'lainnya',
+          details: { table: 'locations', changes: { name: { from: 'A', to: 'B' } } },
+        },
+        {
+          id: 4,
+          occurred_at: 't',
+          action: 'login',
+          user_id: null,
+          entity: null,
+          entity_id: null,
+          details: {},
+        },
+      ],
+      [],
+    );
+    expect(events.map((e) => e.module)).toEqual([null, null]);
   });
 });

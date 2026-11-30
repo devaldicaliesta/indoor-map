@@ -6,6 +6,7 @@ import {
   type MapView,
   visibleFloorIds,
 } from './map-view';
+import { safetyGroups } from './safety';
 import type { Snapshot, SnapshotFloor } from './snapshot';
 
 const floorRank = (index: SnapshotIndex, floorId: string) =>
@@ -17,10 +18,14 @@ export type ExploreTarget =
   | { kind: 'unit'; id: string }
   | { kind: 'facility'; id: string };
 
-/** Pilihan pengunjung: kategori atau jenis fasilitas (daftar anggota), atau satu sasaran. */
+/**
+ * Pilihan pengunjung: kategori atau jenis fasilitas (daftar anggota), lapisan keselamatan (semua
+ * fasilitas keselamatan), atau satu sasaran.
+ */
 export type ExploreSelection =
   | { kind: 'category'; id: string }
   | { kind: 'facility_type'; id: string }
+  | { kind: 'safety' }
   | ExploreTarget;
 
 /** Sasaran ketukan pada fitur peta: unit yang ditempati lokasi membuka lokasinya. */
@@ -45,7 +50,7 @@ const NO_HIGHLIGHT: SelectionHighlight = { featureIds: [], labelIds: [], preferr
 
 /** Apa yang disorot di peta untuk pilihan pengunjung. */
 export function selectionHighlight(
-  snapshot: Pick<Snapshot, 'locations' | 'features'>,
+  snapshot: Pick<Snapshot, 'locations' | 'features' | 'facilityTypes'>,
   index: SnapshotIndex,
   selection: ExploreSelection | null,
 ): SelectionHighlight {
@@ -62,6 +67,10 @@ export function selectionHighlight(
     }
     case 'facility_type': {
       const ids = facilityMembers(snapshot, index, selection.id).map((f) => f.id);
+      return { featureIds: ids, labelIds: ids, preferredFloorId: null };
+    }
+    case 'safety': {
+      const ids = safetyGroups(snapshot, index).flatMap((g) => g.facilities.map((f) => f.id));
       return { featureIds: ids, labelIds: ids, preferredFloorId: null };
     }
     case 'location': {

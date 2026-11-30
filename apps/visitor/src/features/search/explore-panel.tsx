@@ -8,6 +8,7 @@ import { LocationProfile } from '../location/location-profile';
 import { OriginChooser, OriginRow, OriginTapHint } from '../origin/origin-panels';
 import { RoutePanel } from '../route/route-panel';
 import { useNearestRequest } from '../route/use-nearest-request';
+import { SafetyList } from '../safety/safety-list';
 import { detailTitle } from './detail-title';
 import { Directory } from './directory';
 import { ExploreChips } from './explore-chips';
@@ -60,6 +61,7 @@ function ListContent({ hint }: { hint: boolean }) {
   const list = useExploreStore((s) => s.list);
   if (list?.kind === 'category') return <CategoryList id={list.id} />;
   if (list?.kind === 'facility_type') return <FacilityTypeList id={list.id} />;
+  if (list?.kind === 'safety') return <SafetyList />;
   if (list?.kind === 'directory') return <Directory />;
   if (list?.kind === 'events') return <EventList />;
   return hint ? <p className="text-ink-muted">{t('explore.hint')}</p> : null;

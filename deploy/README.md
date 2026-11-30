@@ -168,6 +168,91 @@ Menjalankan `install.sh` ulang aman: `.env` yang sudah ada dipakai lagi.
 Alamat API dan kunci anon tidak ada di dalam image. Container `web` mengisinya ke build statis
 Admin dan Visitor setiap kali mulai, dari `.env`.
 
+### Database PostgreSQL milik klien
+
+Bila kebijakan TI mewajibkan semua database di server PostgreSQL yang dikelola DBA, container
+`db` bawaan tidak dipakai:
+
+```sh
+sudo /opt/panduarah/install.sh --database external
+```
+
+Installer menanyakan host, port, nama database, akun instalasi beserta sandinya, dan mode SSL.
+Lalu installer:
+
+1. memeriksa server database dan berhenti dengan daftar yang perlu diperbaiki DBA bila belum
+   siap (versi, ekstensi, `shared_preload_libraries`, `cron.database_name`, hak akun);
+2. membuat peran yang dipakai layanan (`authenticator`, `anon`, `authenticated`,
+   `service_role`, `supabase_auth_admin`, `supabase_storage_admin`) dengan sandi acak yang sama
+   dengan `POSTGRES_PASSWORD` di `.env`, skema `auth`, `storage`, `extensions`,
+   `graphql_public`, dan skema `vault` untuk rahasia jadwal (terenkripsi pgcrypto);
+3. menjalankan layanan tanpa container `db`, lalu migrasi.
+
+Menjalankan ulang aman. Mode database tercatat di `.env` (`DATABASE_MODE=external`) dan tidak
+bisa diganti lewat instalasi ulang. Untuk otomasi tanpa terminal, isi juga `DATABASE_MODE`,
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`, dan `DB_SSLMODE`.
+
+#### Daftar periksa DBA
+
+Selesaikan sebelum `install.sh` dijalankan:
+
+- [ ] PostgreSQL **15 atau lebih baru** (diuji di 17). Selain PostgreSQL tidak didukung.
+- [ ] Paket ekstensi terpasang di server database: **PostGIS 3**
+  (`postgresql-<versi>-postgis-3`), **pg_cron** (`postgresql-<versi>-cron`), **pg_net**
+  (dibangun dari [github.com/supabase/pg_net](https://github.com/supabase/pg_net), butuh
+  `libcurl`), serta `pgcrypto` dan `unaccent` dari paket contrib.
+- [ ] Di `postgresql.conf`, lalu restart PostgreSQL:
+
+  ```conf
+  shared_preload_libraries = 'pg_cron,pg_net'
+  cron.database_name = 'panduarah'
+  cron.use_background_workers = on
+  max_worker_processes = 16
+  ```
+
+  `cron.database_name` sama dengan nama database PanduArah. Bila `shared_preload_libraries`
+  sudah berisi pustaka lain, tambahkan keduanya di daftar itu. Dengan
+  `cron.use_background_workers`, jadwal PanduArah (retensi, lisensi, webhook) berjalan di dalam
+  server tanpa login lewat `pg_hba.conf`; nilai `max_worker_processes` lama yang sudah lebih
+  besar dari 16 dipertahankan.
+- [ ] Database kosong dibuat: `create database panduarah;`.
+- [ ] Akun instalasi **superuser**, hanya untuk PanduArah (contoh
+  `create role panduarah_install login superuser password '…';`). Akun ini membuat peran dan
+  ekstensi, menjalankan migrasi setiap pembaruan, dan dipakai laporan Kesehatan sistem; sandinya
+  tersimpan di `.env` (izin 600) dan hanya boleh huruf, angka, serta `. _ ~ @ % ^ + = , : / ! -`.
+  Setelah mengganti sandinya, perbarui `DB_ADMIN_PASSWORD` di `.env`.
+- [ ] `pg_hba.conf` mengizinkan server aplikasi ke database `panduarah` untuk akun instalasi dan
+  peran layanan, sebaiknya `hostssl` dengan `scram-sha-256`:
+
+  ```conf
+  hostssl panduarah panduarah_install,authenticator,supabase_auth_admin,supabase_storage_admin 10.0.0.20/32 scram-sha-256
+  ```
+
+  Ganti `10.0.0.20` dengan IP server aplikasi. Peran `anon`, `authenticated`, dan
+  `service_role` tidak login sendiri.
+- [ ] Firewall membuka port PostgreSQL dari server aplikasi saja.
+- [ ] **SSL**: `require` mengenkripsi koneksi tanpa memeriksa sertifikat. `verify-ca` juga
+  memeriksa bahwa sertifikat server ditandatangani CA DBA, dan `verify-full` memeriksa pula nama
+  host. Keduanya butuh CA server database di `/opt/panduarah/certs/db-ca.crt` sebelum instalasi.
+  `verify-full` hanya dengan nama host (DNS) yang tercantum di sertifikat, bukan alamat IP:
+  layanan Storage tidak bisa mencocokkan IP dengan sertifikat. Untuk host berupa IP, pakai
+  `verify-ca`. `disable` hanya untuk jaringan yang terisolasi.
+- [ ] `max_connections` menyisakan ±40 koneksi untuk layanan PanduArah.
+- [ ] Backup database dijadwalkan DBA (`pg_dump`, `pg_basebackup`, atau snapshot), karena
+  `backup.sh` tidak membackup database eksternal.
+
+#### Backup, pembaruan, dan rollback dengan database eksternal
+
+- `backup.sh` hanya membackup Storage dan `.env`, plus berkas `database` yang mencatat database
+  mana yang harus dibackup DBA. Pemulihan lengkap butuh backup database DBA dan backup
+  aplikasi dari waktu yang sama.
+- `restore.sh` hanya memulihkan Storage (dan `.env` di server baru). DBA memulihkan database.
+- `upgrade.sh` meminta konfirmasi bahwa DBA sudah membackup database (ketik `SUDAH`), karena
+  pembaruan menjalankan migrasi. Untuk otomasi: `upgrade.sh <arsip> --dba-backup-ok`.
+- Bila pembaruan gagal, aplikasi dan Storage otomatis kembali ke versi sebelumnya, seperti
+  biasa. Database tidak ikut kembali: bila migrasi versi baru sudah berjalan, DBA memulihkan
+  backup yang dibuat sebelum pembaruan. `rollback.sh` berperilaku sama.
+
 ### Backup
 
 `backup.sh` berjalan setiap hari pukul 02.30 lewat `/etc/cron.d/indoor-map-backup`. Layanan

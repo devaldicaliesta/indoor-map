@@ -191,6 +191,40 @@
     "copied": "Tautan disalin",
     "manual": "Salin tautan ini:"
   },
+  "minimap": {
+    "canvas": "Peta mini {{name}}",
+    "open": "Buka peta",
+    "openLocation": "Buka {{name}} di peta",
+    "loading": "Memuat peta…",
+    "unavailable": "Peta tidak tersedia.",
+    "locationMissing": "Lokasi tidak ditemukan di peta."
+  },
+  "private": {
+    "title": "Peta privat",
+    "description": "Peta ini hanya untuk pengguna terdaftar. Masuk dengan akun PanduArah dari organisasi Anda.",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Masuk",
+    "signingIn": "Masuk…",
+    "codeTitle": "Kode verifikasi",
+    "codeDescription": "Masukkan kode 6 digit dari aplikasi autentikator Anda.",
+    "code": "Kode verifikasi",
+    "verify": "Verifikasi",
+    "cancel": "Batal",
+    "invalidCredentials": "Email atau password salah.",
+    "rateLimited": "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.",
+    "accountInactive": "Akun ini dinonaktifkan. Hubungi admin organisasi Anda.",
+    "invalidCode": "Kode salah atau sudah kedaluwarsa. Masukkan kode terbaru.",
+    "failed": "Tidak bisa masuk. Periksa koneksi, lalu coba lagi.",
+    "mfaSetupTitle": "Aktifkan verifikasi dua langkah",
+    "mfaSetupDescription": "Akun Anda wajib memakai verifikasi dua langkah. Aktifkan lebih dulu di Admin, lalu buka peta ini lagi.",
+    "noAccessTitle": "Tidak punya akses",
+    "noAccessDescription": "Akun yang sedang masuk tidak punya akses ke peta ini. Masuk dengan akun lain atau minta akses ke admin organisasi Anda.",
+    "signOut": "Keluar",
+    "signOutOther": "Keluar dan masuk dengan akun lain",
+    "signedInAs": "Masuk sebagai {{email}}",
+    "minimap": "Peta ini privat. Buka peta untuk masuk."
+  },
   "hours": {
     "openUntil": "Buka · tutup {{time}}",
     "open24": "Buka 24 jam",
@@ -261,5 +295,17 @@
     "accept": "Oke",
     "decline": "Tolak",
     "toggle": "Kirim statistik pemakaian anonim"
+  },
+  "safety": {
+    "chip": "Keselamatan",
+    "title": "Keselamatan",
+    "nearestExit": "Rute ke pintu keluar terdekat",
+    "nearestExitMissing": "Tidak ada rute ke pintu keluar darurat dari titik asal Anda. Ikuti rambu evakuasi atau petugas.",
+    "noExit": "Pintu keluar darurat belum ditandai di peta. Ikuti rambu evakuasi atau petugas."
+  },
+  "textMode": {
+    "skip": "Buka mode teks: cari dan rute tanpa peta",
+    "showMap": "Tampilkan peta",
+    "toggle": "Mode teks: cari dan rute tanpa peta"
   }
 }

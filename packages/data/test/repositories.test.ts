@@ -11,6 +11,7 @@ const profileRow = {
   role: 'super_admin' as const,
   is_active: true,
   all_venues: true,
+  module_permissions: null,
   locked_until: null,
   created_at: '2026-09-29T08:00:00+00:00',
   updated_at: '2026-09-29T08:00:00+00:00',
@@ -25,10 +26,19 @@ describe('profil', () => {
       role: 'super_admin',
       isActive: true,
       allVenues: true,
+      modulePermissions: null,
       lockedUntil: null,
       createdAt: '2026-09-29T08:00:00+00:00',
       updatedAt: '2026-09-29T08:00:00+00:00',
     });
+  });
+
+  it('izin modul dibaca sebagai daftar modul domain', () => {
+    expect(
+      mapProfileRow({ ...profileRow, role: 'editor', module_permissions: ['locations'] })
+        .modulePermissions,
+    ).toEqual(['locations']);
+    expect(() => mapProfileRow({ ...profileRow, module_permissions: ['gudang'] })).toThrow();
   });
 
   it('baris dengan ID rusak ditolak', () => {
@@ -41,6 +51,10 @@ describe('profil', () => {
       full_name: 'Budi',
       is_active: false,
     });
+    expect(toProfileUpdate({ modulePermissions: ['map', 'routes'] })).toEqual({
+      module_permissions: ['map', 'routes'],
+    });
+    expect(toProfileUpdate({ modulePermissions: null })).toEqual({ module_permissions: null });
   });
 });
 

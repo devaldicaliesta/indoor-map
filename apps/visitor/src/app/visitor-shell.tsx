@@ -53,6 +53,7 @@ export function VisitorShell({
   search,
   mobileHeader,
   sheet,
+  textMode = false,
   children,
 }: {
   title?: string;
@@ -68,6 +69,8 @@ export function VisitorShell({
   mobileHeader?: ReactNode;
   /** Tinggi sheet HP yang dikendalikan halaman; tanpa ini sheet mengatur dirinya sendiri. */
   sheet?: { snap: SheetSnap; onSnapChange: (snap: SheetSnap) => void };
+  /** Mode teks: tanpa peta dan sheet, panel menjadi halaman satu kolom di HP dan desktop. */
+  textMode?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -112,6 +115,25 @@ export function VisitorShell({
     );
   }
 
+  if (textMode) {
+    return (
+      <div className="min-h-dvh bg-surface">
+        <div className="mx-auto grid max-w-2xl gap-4 p-(--panel-padding)">
+          {/* Dua baris: nama venue panjang tidak mendorong tombol keluar layar HP 360 px. */}
+          <header className="grid gap-3">
+            <Brand name={name} logoUrl={logoUrl} />
+            <div className="flex flex-wrap gap-2">
+              {actions}
+              <LanguagePicker />
+            </div>
+          </header>
+          {search ?? <SearchField />}
+          <main className="min-w-0">{children}</main>
+        </div>
+      </div>
+    );
+  }
+
   if (isDesktop) {
     return (
       <div className="grid h-dvh grid-cols-[380px_1fr] bg-canvas">
@@ -135,7 +157,8 @@ export function VisitorShell({
 
   return (
     <div className="relative h-dvh overflow-hidden bg-canvas">
-      <main className="absolute inset-0">
+      {/* Sheet penuh menutup seluruh peta: kontrolnya dikeluarkan dari Tab dan pembaca layar. */}
+      <main className="absolute inset-0" inert={sheet?.snap === 'full'}>
         <MapArea>{map}</MapArea>
       </main>
       <header className="absolute inset-x-0 top-0 z-20 flex gap-2 p-3">

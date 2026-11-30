@@ -132,7 +132,7 @@ Aturan: snapshot tidak pernah berisi data pribadi, email, atau data pengaturan s
 
 - Supabase Auth untuk login. Role disimpan di tabel `profiles`.
 - Semua kebijakan RLS memanggil fungsi pembungkus di skema `app` (`app.current_user_id()`, `app.current_role()`, `app.can_edit()`, …), **bukan** `auth.uid()` langsung. Saat pindah dari Supabase, hanya fungsi pembungkus ini yang diubah (misalnya membaca `current_setting('app.user_id')`).
-- Pengunjung memakai role `anon` dan hanya bisa membaca: penutupan aktif, versi published aktif, dan objek Storage di folder `snapshots/` serta `public-assets/`.
+- Pengunjung memakai role `anon` dan hanya bisa membaca: penutupan aktif, versi published aktif, dan objek Storage di folder `snapshots/` serta `public-assets/`. Venue privat (T-556b) dikecualikan: datanya hanya untuk pengguna login yang menjangkau venue itu.
 
 ## Storage
 
@@ -140,7 +140,8 @@ Aturan: snapshot tidak pernah berisi data pribadi, email, atau data pengaturan s
 | --- | --- | --- |
 | `floor-plans/` | File denah asli dan hasil raster | Admin |
 | `public-assets/` | Logo venue, logo/foto lokasi, ikon fasilitas | Baca publik |
-| `snapshots/` | `{venue}/v{n}.json`, `{venue}/latest.json` | Baca publik |
+| `snapshots/` | `{venue}/v{n}.json`, `{venue}/v{n}.graph.json`, `{venue}/latest.json`, `slugs/{slug}.json`; venue privat hanya penanda `latest.json` = `{"private":true}` | Baca publik |
+| `private-snapshots/` | Berkas snapshot venue privat dengan susunan yang sama | Pengguna aktif (role apa pun, syarat 2FA berlaku) yang menjangkau venue |
 
 ## Keputusan arsitektur (ADR ringkas)
 

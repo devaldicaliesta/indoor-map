@@ -96,18 +96,20 @@ function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
 export function PropertiesPanel({
   session,
   canEdit,
+  canEditGraph,
   issues,
   display,
 }: {
   session: EditorSession;
   canEdit: boolean;
+  canEditGraph: boolean;
   issues: ReadonlyMap<string, ValidationIssue[]>;
   display: MapDisplay;
 }) {
   const feature = useEditorStore(singleSelected);
   const count = useEditorStore((s) => s.selectedIds.length);
   const graphSelected = useEditorStore((s) => s.graphSelection !== null);
-  if (graphSelected) return <GraphProperties session={session} canEdit={canEdit} />;
+  if (graphSelected) return <GraphProperties session={session} canEdit={canEditGraph} />;
   if (count > 1) return <MultiSelectionPanel session={session} canEdit={canEdit} />;
   if (!feature) {
     return (
@@ -157,7 +159,7 @@ export function PropertiesPanel({
         <ModelFields feature={feature} session={session} canEdit={canEdit} />
       ) : null}
       {p.kind === 'unit' || p.kind === 'facility' ? (
-        <EntranceField featureId={p.id} canEdit={canEdit} />
+        <EntranceField featureId={p.id} canEdit={canEditGraph} />
       ) : null}
       {hasHeight(feature) ? (
         <HeightField feature={feature} session={session} canEdit={canEdit} display={display} />

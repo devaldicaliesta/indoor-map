@@ -1,4 +1,4 @@
-import { type AdminAction, can, licenseAllows } from '@indoor/domain';
+import { type AdminAction, canUser, licenseAllows } from '@indoor/domain';
 import {
   TourButton,
   type TourDefinition,
@@ -8,7 +8,8 @@ import {
 } from '@indoor/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { useLicenseReadOnly, useRole } from './auth/can';
+import { useLicenseReadOnly } from './auth/can';
+import { useCurrentProfile } from './auth/current-profile';
 import { data } from './data-client';
 
 export type AdminTour = TourDefinition<AdminAction>;
@@ -50,19 +51,20 @@ function useTourStore(enabled: boolean): TourSeenStore {
 
 /** Tur halaman Admin: langkah mengikuti role dan lisensi, status disimpan per akun. */
 export function useAdminTour(tour: AdminTour, { autoStart = true } = {}) {
-  const role = useRole();
+  const profile = useCurrentProfile().data ?? null;
   const readOnly = useLicenseReadOnly();
-  const store = useTourStore(role !== null);
+  const store = useTourStore(profile !== null);
   const allows = useCallback(
-    (action: AdminAction) => role !== null && can(role, action) && licenseAllows(action, !readOnly),
-    [role, readOnly],
+    (action: AdminAction) =>
+      profile !== null && canUser(profile, action) && licenseAllows(action, !readOnly),
+    [profile, readOnly],
   );
   return useTour({
     tour,
     labels: LABELS,
     can: allows,
     store,
-    autoStart: autoStart && role !== null,
+    autoStart: autoStart && profile !== null,
     autoStartByDefault: import.meta.env.VITE_TOUR_AUTOSTART !== 'off',
   });
 }

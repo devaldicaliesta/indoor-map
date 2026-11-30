@@ -244,7 +244,9 @@ export type Database = {
           entity: string | null;
           entity_id: string | null;
           id: number;
+          module: string | null;
           occurred_at: string;
+          search_text: string | null;
           user_id: string | null;
         };
         ComputedFields: never;
@@ -254,7 +256,9 @@ export type Database = {
           entity?: string | null;
           entity_id?: string | null;
           id?: never;
+          module?: string | null;
           occurred_at?: string;
+          search_text?: never;
           user_id?: string | null;
         };
         Update: {
@@ -263,7 +267,9 @@ export type Database = {
           entity?: string | null;
           entity_id?: string | null;
           id?: never;
+          module?: string | null;
           occurred_at?: string;
+          search_text?: never;
           user_id?: string | null;
         };
         Relationships: [];
@@ -1746,6 +1752,7 @@ export type Database = {
           full_name: string;
           is_active: boolean;
           locked_until: string | null;
+          module_permissions: string[] | null;
           role: Database['public']['Enums']['app_role'];
           updated_at: string;
           user_id: string;
@@ -1759,6 +1766,7 @@ export type Database = {
           full_name: string;
           is_active?: boolean;
           locked_until?: string | null;
+          module_permissions?: string[] | null;
           role?: Database['public']['Enums']['app_role'];
           updated_at?: string;
           user_id: string;
@@ -1771,6 +1779,7 @@ export type Database = {
           full_name?: string;
           is_active?: boolean;
           locked_until?: string | null;
+          module_permissions?: string[] | null;
           role?: Database['public']['Enums']['app_role'];
           updated_at?: string;
           user_id?: string;
@@ -2015,6 +2024,7 @@ export type Database = {
           created_at: string;
           default_building_id: string | null;
           id: string;
+          is_private: boolean;
           logo_path: string | null;
           name: string;
           slug: string | null;
@@ -2029,6 +2039,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          is_private?: boolean;
           logo_path?: string | null;
           name: string;
           slug?: string | null;
@@ -2042,6 +2053,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          is_private?: boolean;
           logo_path?: string | null;
           name?: string;
           slug?: string | null;
@@ -2473,6 +2485,7 @@ export type Database = {
         Args: {
           p_actions?: string[];
           p_from?: string;
+          p_modules?: string[];
           p_query?: string;
           p_time_zone?: string;
           p_to?: string;
@@ -2484,7 +2497,9 @@ export type Database = {
           entity: string | null;
           entity_id: string | null;
           id: number;
+          module: string | null;
           occurred_at: string;
+          search_text: string | null;
           user_id: string | null;
         }[];
         SetofOptions: {
@@ -2594,6 +2609,7 @@ export type Database = {
         Returns: undefined;
       };
       set_smtp_password: { Args: { p_password: string }; Returns: undefined };
+      set_venue_privacy: { Args: { p_private: boolean; p_venue_id: string }; Returns: boolean };
       smtp_password_for_sending: { Args: Record<PropertyKey, never>; Returns: string };
       smtp_password_is_set: { Args: Record<PropertyKey, never>; Returns: boolean };
       system_health: { Args: Record<PropertyKey, never>; Returns: Json };

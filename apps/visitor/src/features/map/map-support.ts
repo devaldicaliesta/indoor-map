@@ -1,5 +1,6 @@
 import { supportsWebGL } from '@indoor/map-core';
 import { create } from 'zustand';
+import { useTextMode } from '../text-mode/text-mode';
 
 // Pemeriksaan WebGL bisa lolos tetapi peta tetap gagal dibuat (konteks GPU ditolak); tanda ini
 // berlaku untuk seluruh halaman karena kemampuan perangkat tidak berubah per venue.
@@ -13,4 +14,11 @@ export function useMapAvailable(): boolean {
 
 export function markMapFailed(): void {
   failure.setState({ failed: true });
+}
+
+/** Peta sedang tampil: perangkat mampu dan pengunjung tidak memilih mode teks. */
+export function useMapShown(): boolean {
+  const available = useMapAvailable();
+  const textMode = useTextMode();
+  return available && !textMode;
 }

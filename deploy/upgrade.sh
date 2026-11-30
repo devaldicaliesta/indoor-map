@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pembaruan dari arsip rilis vendor: ./upgrade.sh <panduarah-versi.tar.gz>
+# Pembaruan dari arsip rilis vendor: ./upgrade.sh <panduarah-versi.tar.gz> [--dba-backup-ok]
 # muat image → backup → simpan berkas rilis lama di releases/ → pasang berkas baru → jalankan →
 # migrasi → health check. Bila salah satu gagal setelah layanan diganti, rilis sebelumnya dan
 # backup tadi dipulihkan otomatis. Rollback manual sesudahnya: ./rollback.sh.
@@ -7,7 +7,13 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 archive=${1:-}
-[ -f "$archive" ] || die "Pemakaian: upgrade.sh <panduarah-versi.tar.gz>"
+[ -f "$archive" ] || die "Pemakaian: upgrade.sh <panduarah-versi.tar.gz> [--dba-backup-ok]"
+dba_backup_ok=false
+case ${2:-} in
+  '') ;;
+  --dba-backup-ok) dba_backup_ok=true ;;
+  *) die "Pemakaian: upgrade.sh <panduarah-versi.tar.gz> [--dba-backup-ok]" ;;
+esac
 load_env
 previous_version=$APP_VERSION
 previous_prefix=${IMAGE_PREFIX:-panduarah}
@@ -33,6 +39,14 @@ if ! (export APP_VERSION=$version IMAGE_PREFIX=$prefix && fetch_images "$new_dir
   die "Image versi $version tidak bisa dimuat. Versi $previous_version tetap berjalan."
 fi
 
+if is_external_db && ! $dba_backup_ok; then
+  say "Database eksternal $DB_HOST/$DB_NAME: pembaruan menjalankan migrasi database versi $version."
+  say "Database tidak ikut backup otomatis. DBA harus membackup database sekarang (pg_dump atau snapshot)."
+  [ -t 0 ] || die "Konfirmasi backup DBA dibutuhkan. Jalankan ulang dengan --dba-backup-ok setelah DBA membackup."
+  read -r -p "Ketik SUDAH bila DBA sudah membackup database: " answer
+  [ "$answer" = SUDAH ] || die "Dibatalkan. Versi $previous_version tetap berjalan."
+fi
+
 say "Backup sebelum pembaruan"
 backup=$("$DEPLOY_DIR/backup.sh")
 
@@ -49,6 +63,8 @@ rollback() {
   set_env IMAGE_PREFIX "$previous_prefix"
   "$DEPLOY_DIR/restore.sh" "$backup" --yes
   rm -f "$RELEASES_DIR/previous"
+  is_external_db && die "Pembaruan ke $version dibatalkan. Versi $previous_version berjalan; Storage dari $(basename "$backup").
+Database eksternal mungkin sudah dimigrasi ke versi $version: minta DBA memulihkan backup database sebelum pembaruan."
   die "Pembaruan ke $version dibatalkan. Versi $previous_version berjalan dengan data dari $(basename "$backup")."
 }
 

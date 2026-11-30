@@ -22,9 +22,14 @@ target="$BACKUP_DIR/$name"
 mkdir -p "$target"
 chmod 700 "$BACKUP_DIR" "$target"
 
-step="backup database"
-say "Backup database ke $target" >&2
-dc exec -T db pg_basebackup -U supabase_admin -D "/backups/$name/db" -Ft -z -X fetch --checkpoint=fast
+if is_external_db; then
+  say "Database eksternal $DB_HOST/$DB_NAME: backup database dikerjakan DBA" >&2
+  printf 'external %s:%s/%s\n' "$DB_HOST" "$DB_PORT" "$DB_NAME" >"$target/database"
+else
+  step="backup database"
+  say "Backup database ke $target" >&2
+  dc exec -T db pg_basebackup -U supabase_admin -D "/backups/$name/db" -Ft -z -X fetch --checkpoint=fast
+fi
 step="backup Storage"
 say "Backup Storage" >&2
 dc exec -T storage tar czf - -C /var/lib/storage . >"$target/storage.tar.gz"

@@ -6,6 +6,17 @@ export const APP_ROLES = ['super_admin', 'admin', 'editor', 'operator', 'viewer'
 export const AppRoleSchema = z.enum(APP_ROLES);
 export type AppRole = z.infer<typeof AppRoleSchema>;
 
+export const PERMISSION_MODULES = [
+  'locations',
+  'map',
+  'routes',
+  'closures',
+  'publish',
+  'users',
+] as const;
+export const PermissionModuleSchema = z.enum(PERMISSION_MODULES);
+export type PermissionModule = z.infer<typeof PermissionModuleSchema>;
+
 export interface Profile {
   userId: UserId;
   fullName: string;
@@ -14,9 +25,12 @@ export interface Profile {
   isActive: boolean;
   /** true: akses semua venue (on-premise). false: hanya venue keanggotaannya (pengguna trial). */
   allVenues: boolean;
+  modulePermissions: PermissionModule[] | null;
   lockedUntil: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'fullName' | 'role' | 'isActive'>>;
+export type ProfilePatch = Partial<
+  Pick<Profile, 'fullName' | 'role' | 'isActive' | 'modulePermissions'>
+>;

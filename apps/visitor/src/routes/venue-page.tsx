@@ -24,9 +24,12 @@ import { useAnalytics } from '../features/analytics/use-analytics';
 import { closuresQuery, useLiveClosures } from '../features/closures/use-live-closures';
 import { useLiveEvents } from '../features/events/use-live-events';
 import { VenueMap } from '../features/map/venue-map';
-import { ExploreProvider, useExploreStore } from '../features/search/explore-context';
+import { PrivateGate, privateReason } from '../features/private/private-access';
+import { ExploreProvider, useExplore, useExploreStore } from '../features/search/explore-context';
 import { DetailBackBar, ExplorePanel } from '../features/search/explore-panel';
 import { VenueSearch } from '../features/search/venue-search';
+import { useTextMode } from '../features/text-mode/text-mode';
+import { ShowMapButton, TextModeSkipLink } from '../features/text-mode/text-mode-controls';
 import { useExplorerTour } from '../features/venue/use-explorer-tour';
 import { useVenueBranding } from '../features/venue/use-venue-branding';
 import { VenueInfo } from '../features/venue/venue-info';
@@ -115,6 +118,14 @@ function VenueView({ venueId }: { venueId: VenueId }) {
     }
     const marker = markerReason(snapshot.error);
     if (marker) return <Unavailable reason={marker} />;
+    const gate = privateReason(snapshot.error);
+    if (gate) {
+      return (
+        <VisitorShell>
+          <PrivateGate reason={gate} onChange={() => void queryClient.invalidateQueries()} />
+        </VisitorShell>
+      );
+    }
     return <LoadFailed onRetry={() => void snapshot.refetch()} />;
   }
 
@@ -171,29 +182,40 @@ function VenueExplorer({
   const sheetSnap = useExploreStore((s) => s.sheetSnap);
   const setSheetSnap = useExploreStore((s) => s.setSheetSnap);
   const hasDetail = useExploreStore((s) => s.detail !== null);
+  const textMode = useTextMode();
+  const { store } = useExplore();
+  useEffect(() => {
+    // Event menunggu peta siap; tanpa peta tidak ada yang ditunggu.
+    if (textMode) store.getState().setMapReady();
+  }, [textMode, store]);
+  // Mode teks memakai susunan panel desktop (tombol kembali di panel, petunjuk daftar).
+  const panelDesktop = isDesktop || textMode;
   return (
     <>
+      <TextModeSkipLink />
       <PrivacyNotice enabled={analytics} />
       <VisitorShell
         title={brand.name}
         logoUrl={brand.logoUrl}
         actions={
           <>
+            {textMode ? <ShowMapButton /> : null}
             {tour.infoPointButton}
             <VenueInfo snapshot={snapshot} onTour={tour.start} />
           </>
         }
-        map={<VenueMap snapshot={snapshot} />}
+        map={textMode ? undefined : <VenueMap snapshot={snapshot} />}
         search={
           // Di HP kolom cari terlalu sempit untuk nama venue; logo yang menandai venue.
           <VenueSearch
-            placeholder={isDesktop ? t('search.placeholderIn', { name: brand.name }) : undefined}
+            placeholder={panelDesktop ? t('search.placeholderIn', { name: brand.name }) : undefined}
           />
         }
-        mobileHeader={hasDetail ? <DetailBackBar /> : undefined}
+        mobileHeader={hasDetail && !textMode ? <DetailBackBar /> : undefined}
         sheet={{ snap: sheetSnap, onSnapChange: setSheetSnap }}
+        textMode={textMode}
       >
-        <ExplorePanel desktop={isDesktop} />
+        <ExplorePanel desktop={panelDesktop} />
       </VisitorShell>
     </>
   );
