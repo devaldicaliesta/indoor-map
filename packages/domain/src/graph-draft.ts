@@ -82,12 +82,17 @@ const sameNode = (a: NavNode, b: NavNode) =>
   a.role === b.role &&
   a.featureId === b.featureId;
 
+// Aturan jalur ikut dibandingkan: gabung node bisa hanya mengubah arah, jam, atau kelompoknya.
 const sameEdge = (a: NavEdge, b: NavEdge) =>
   a.floorId === b.floorId &&
   a.from === b.from &&
   a.to === b.to &&
   a.lengthM === b.lengthM &&
-  a.accessible === b.accessible;
+  a.accessible === b.accessible &&
+  Boolean(a.oneWay) === Boolean(b.oneWay) &&
+  (a.hours?.open ?? null) === (b.hours?.open ?? null) &&
+  (a.hours?.close ?? null) === (b.hours?.close ?? null) &&
+  (a.accessGroupId ?? null) === (b.accessGroupId ?? null);
 
 /**
  * Node yang dirujuk tabel lain (pemberhentian konektor, titik asal, Info Point) tidak dihapus

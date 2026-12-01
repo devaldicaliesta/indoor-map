@@ -44,6 +44,8 @@ export interface MapFeatureProperties {
   modelScale?: number;
   modelRotation?: number;
   baseHeight?: number;
+  /** Area terbatas (hanya koridor dan pintu): disembunyikan dari peta publik. */
+  accessGroupId?: string;
 }
 
 /** Bentuk geometri tiap jenis fitur; menentukan alat gambar yang dipakai. */

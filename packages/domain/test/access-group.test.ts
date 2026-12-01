@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCESS_GROUP_NAME_MAX, accessGroupName } from '../src';
+import { ACCESS_GROUP_NAME_MAX, accessGroupName, isRestrictableKind } from '../src';
 
 describe('nama kelompok akses', () => {
   it('dirapikan: spasi di tepi dan spasi ganda', () => {
@@ -14,5 +14,16 @@ describe('nama kelompok akses', () => {
     expect(accessGroupName('a'.repeat(ACCESS_GROUP_NAME_MAX + 1))).toEqual({
       error: `Nama kelompok paling banyak ${ACCESS_GROUP_NAME_MAX} karakter.`,
     });
+  });
+});
+
+describe('area terbatas', () => {
+  it('hanya koridor dan pintu', () => {
+    expect(['corridor', 'door', 'unit', 'facility'].map(isRestrictableKind)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

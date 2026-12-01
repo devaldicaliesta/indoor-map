@@ -55,25 +55,38 @@ export function setEdgeHours(graph: NavGraph, edgeId: string, hours: EdgeHours |
   return changeEdge(graph, edgeId, (edge) => ({ ...edge, hours }));
 }
 
+/** Tandai edge sebagai jalur terbatas kelompok `groupId`, atau publik (`null`). */
+export function setEdgeAccessGroup(
+  graph: NavGraph,
+  edgeId: string,
+  groupId: string | null,
+): GraphPatch {
+  if ((graph.edges[edgeId]?.accessGroupId ?? null) === groupId) return { nodes: [], edges: [] };
+  return changeEdge(graph, edgeId, (edge) => ({ ...edge, accessGroupId: groupId }));
+}
+
 const sameHours = (a: EdgeHours | null | undefined, b: EdgeHours | null | undefined) =>
   (a ?? null) === (b ?? null) || (!!a && !!b && a.open === b.open && a.close === b.close);
 
 /**
  * Dua edge antar-node yang sama menjadi satu saat node digabung: aturannya yang paling longgar,
  * karena dulu ada dua jalan dan salah satunya cukup untuk lewat. Dua arah bila salah satunya dua
- * arah atau arahnya berlawanan; tanpa jam bila salah satunya tanpa jam.
+ * arah atau arahnya berlawanan; tanpa jam bila salah satunya tanpa jam; publik bila salah satunya
+ * publik (dua kelompok berbeda: kelompok edge yang dipertahankan).
  */
 export function mergeParallelEdges(kept: NavEdge, other: NavEdge): NavEdge {
   const sameDirection = kept.from === other.from;
   const oneWay = Boolean(kept.oneWay && other.oneWay && sameDirection);
   const hours = kept.hours && other.hours ? kept.hours : null;
-  return { ...kept, accessible: kept.accessible || other.accessible, oneWay, hours };
+  const accessGroupId = kept.accessGroupId && other.accessGroupId ? kept.accessGroupId : null;
+  return { ...kept, accessible: kept.accessible || other.accessible, oneWay, hours, accessGroupId };
 }
 
 /**
  * Edge pengganti `left — node — right` saat node di tengah dihapus: aturannya yang paling ketat,
  * karena jalannya tetap melewati kedua ruas. `null` bila keduanya tidak bisa disatukan tanpa
- * mengubah arti: arah satu arah yang berlawanan, atau dua jam buka yang berbeda.
+ * mengubah arti: arah satu arah yang berlawanan, dua jam buka yang berbeda, atau kelompok akses
+ * yang berbeda (termasuk publik dengan terbatas, agar ruas publik tidak ikut menjadi terbatas).
  */
 export function joinEdges(
   first: NavEdge,
@@ -88,6 +101,7 @@ export function joinEdges(
   const b = forward(second, node);
   if (a !== null && b !== null && a !== b) return null;
   if (first.hours && second.hours && !sameHours(first.hours, second.hours)) return null;
+  if ((first.accessGroupId ?? null) !== (second.accessGroupId ?? null)) return null;
   const direction = a ?? b;
   return {
     ...first,

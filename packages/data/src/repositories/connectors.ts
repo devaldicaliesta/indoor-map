@@ -16,7 +16,7 @@ import type { Db } from '../supabase';
 
 type ConnectorRow = Pick<
   Tables<'connectors'>,
-  'id' | 'kind' | 'name' | 'direction' | 'is_accessible'
+  'id' | 'kind' | 'name' | 'direction' | 'is_accessible' | 'access_group_id'
 > & { connector_stops: Pick<Tables<'connector_stops'>, 'floor_id' | 'node_id'>[] | null };
 
 export interface ConnectorInput extends ConnectorDraft {
@@ -51,6 +51,7 @@ export function mapConnectorRow(row: ConnectorRow): Connector | null {
     direction: isDirection(row.direction) ? row.direction : null,
     accessible: row.is_accessible,
     stops: (row.connector_stops ?? []).map((s) => ({ floorId: s.floor_id, nodeId: s.node_id })),
+    ...(row.access_group_id ? { accessGroupId: row.access_group_id } : {}),
   };
 }
 
@@ -60,7 +61,9 @@ export function createConnectorsRepository(db: Db): ConnectorsRepository {
       const rows = await fetchAllPages((from, to) =>
         db
           .from('connectors')
-          .select('id, kind, name, direction, is_accessible, connector_stops(floor_id, node_id)')
+          .select(
+            'id, kind, name, direction, is_accessible, access_group_id, connector_stops(floor_id, node_id)',
+          )
           .eq('venue_id', venueId)
           .order('id')
           .range(from, to),
@@ -81,6 +84,14 @@ export function createConnectorsRepository(db: Db): ConnectorsRepository {
         ...(input.kind === 'escalator' && input.direction ? { p_direction: input.direction } : {}),
       });
       if (error) throw toDataError(error);
+      // `save_connector` tidak mengenal kelompok akses; tanpa `accessGroupId` kelompoknya tetap.
+      if (input.accessGroupId !== undefined) {
+        const marked = await db
+          .from('connectors')
+          .update({ access_group_id: input.accessGroupId })
+          .eq('id', input.id);
+        if (marked.error) throw toDataError(marked.error);
+      }
       return (data ?? []).map((s) => ({ floorId: s.floor_id, nodeId: s.node_id }));
     },
 

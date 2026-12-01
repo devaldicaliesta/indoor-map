@@ -4,6 +4,7 @@ import {
   FeatureKindSchema,
   type FloorId,
   type Geometry,
+  isRestrictableKind,
   type MapFeatureProperties,
   OUTDOOR_SUBTYPES,
   type OutdoorSubtype,
@@ -20,7 +21,7 @@ import { fetchAllPages } from '../pagination';
 import type { Db } from '../supabase';
 
 const COLUMNS =
-  'id, floor_id, kind, geom, name, height_m, color, unit_code, unit_status, area_m2, facility_type_id, props';
+  'id, floor_id, kind, geom, name, height_m, color, unit_code, unit_status, area_m2, facility_type_id, access_group_id, props';
 
 type FeatureRow = Pick<
   Tables<'features'>,
@@ -35,6 +36,7 @@ type FeatureRow = Pick<
   | 'unit_status'
   | 'area_m2'
   | 'facility_type_id'
+  | 'access_group_id'
   | 'props'
 >;
 
@@ -91,6 +93,7 @@ export function mapFeatureRow(row: FeatureRow): Feature<Geometry, MapFeatureProp
   if (row.height_m !== null) properties.height = Number(row.height_m);
   if (row.color) properties.color = row.color;
   if (row.facility_type_id) properties.facilityTypeId = row.facility_type_id;
+  if (row.access_group_id) properties.accessGroupId = row.access_group_id;
   const props = propsOf(row.props);
   if (
     row.kind === 'outdoor_area' &&
@@ -145,6 +148,8 @@ export function toFeatureColumns(venueId: VenueId, feature: FloorFeature) {
     unit_status: p.kind === 'unit' ? (p.unitStatus ?? null) : null,
     area_m2: p.kind === 'unit' ? roundAreaM2(p.areaM2 ?? areaM2(feature.geometry)) : null,
     facility_type_id: p.facilityTypeId ?? null,
+    // Database hanya menerima area terbatas untuk koridor dan pintu.
+    access_group_id: isRestrictableKind(p.kind) ? (p.accessGroupId ?? null) : null,
     props: {
       ...(p.kind === 'outdoor_area' && p.subtype ? { subtype: p.subtype } : {}),
       ...(p.kind === 'unit' && p.areaM2 !== undefined ? { areaManual: true } : {}),
