@@ -9,11 +9,15 @@ export {
 export { type ClosureImpact, closureImpact } from './closure-impact';
 export { connectorAllows, connectorArcs } from './connectors';
 export {
+  AVOID_STAIRS_PENALTY_M,
   BUILDING_DOOR_M,
+  type ConnectorPreferences,
   connectorCost,
+  connectorPenalty,
   ELEVATOR_BASE_M,
   ELEVATOR_PER_FLOOR_M,
   ESCALATOR_PER_FLOOR_M,
+  PREFER_ESCALATOR_PENALTY_M,
   STAIRS_PER_FLOOR_M,
 } from './costs';
 export {
@@ -44,6 +48,7 @@ export {
   closedFeatureNodes,
   closuresOnRoute,
   insidePolygon,
+  preferencePenalties,
   type Restrictions,
   type RouteClosure,
   type RouteOptions,

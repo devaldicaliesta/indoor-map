@@ -56,7 +56,7 @@ export interface RouteSuccess {
   legs: RouteLeg[];
   /** Jarak berjalan dalam meter; konektor tidak menambah jarak. */
   distanceM: number;
-  /** Total bobot yang diminimalkan (jarak + bobot konektor). */
+  /** Total bobot yang diminimalkan (jarak + bobot konektor + penalti preferensi). */
   costM: number;
   /**
    * Penutupan yang membuat rute ini memutar: rute tanpa penutupan lebih pendek dan melewatinya.

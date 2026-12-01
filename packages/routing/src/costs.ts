@@ -31,3 +31,34 @@ export function connectorCost(kind: SnapshotConnectorKind, floors: number): numb
       return BUILDING_DOOR_M;
   }
 }
+
+/**
+ * Preferensi konektor pengunjung. Hanya menambah bobot (tidak pernah melarang dan tidak pernah
+ * mengurangi), sehingga konektor yang dihindari tetap dipakai bila tidak ada pilihan lain dan
+ * heuristik A* (`costPerLevel` dari bobot dasar) tetap tidak melebihi biaya sebenarnya.
+ */
+export interface ConnectorPreferences {
+  /** Utamakan eskalator: lift dan tangga mendapat penalti. */
+  preferEscalator?: boolean;
+  /** Hindari tangga: tangga mendapat penalti besar. */
+  avoidStairs?: boolean;
+}
+
+/** Penalti per lantai untuk lift dan tangga saat eskalator diutamakan (meter ekuivalen). */
+export const PREFER_ESCALATOR_PENALTY_M = 40;
+/** Penalti per lantai untuk tangga saat tangga dihindari (meter ekuivalen). */
+export const AVOID_STAIRS_PENALTY_M = 100;
+
+/** Penalti preferensi satu perjalanan konektor yang melewati `floors` lantai. */
+export function connectorPenalty(
+  kind: SnapshotConnectorKind,
+  floors: number,
+  preferences: ConnectorPreferences,
+): number {
+  let perFloor = 0;
+  if (preferences.preferEscalator && (kind === 'elevator' || kind === 'stairs')) {
+    perFloor += PREFER_ESCALATOR_PENALTY_M;
+  }
+  if (preferences.avoidStairs && kind === 'stairs') perFloor += AVOID_STAIRS_PENALTY_M;
+  return perFloor * floors;
+}
