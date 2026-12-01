@@ -34,7 +34,13 @@ interface Ordered {
   sortOrder: number;
 }
 
-export interface SourceFeature {
+/** Penanda jalur terbatas di draft; elemen bertanda tidak masuk snapshot publik. */
+export interface SourceRestriction {
+  /** Kelompok akses yang boleh memakai elemen ini; kosong = publik. */
+  accessGroupId?: string | null;
+}
+
+export interface SourceFeature extends SourceRestriction {
   id: string;
   floorId: string;
   kind: SnapshotFeatureKind;
@@ -98,8 +104,8 @@ export interface SnapshotSource {
   aliases: readonly SourceAlias[];
   graph: {
     nodes: readonly SnapshotNavNode[];
-    edges: readonly SnapshotNavEdge[];
-    connectors: readonly SnapshotConnector[];
+    edges: readonly (SnapshotNavEdge & SourceRestriction)[];
+    connectors: readonly (SnapshotConnector & SourceRestriction)[];
   };
   instructionTemplates: readonly ({ action: string } & InstructionText)[];
   originPoints: readonly SnapshotOriginPoint[];

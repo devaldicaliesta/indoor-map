@@ -161,7 +161,7 @@ function modelProperties(placement: SnapshotModelPlacement): SnapshotModelPlacem
 }
 
 /** Properti opsional hanya ditulis bila ada nilainya agar snapshot tetap kecil. */
-function toFeature(f: SourceFeature): SnapshotFeature {
+export function toFeature(f: SourceFeature): SnapshotFeature {
   const properties: SnapshotFeatureProperties = { id: f.id, kind: f.kind, floorId: f.floorId };
   if (f.name) properties.name = f.name;
   if (f.kind === 'unit' && f.unitCode) properties.unitCode = f.unitCode;
