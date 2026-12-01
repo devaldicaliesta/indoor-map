@@ -19,6 +19,7 @@ import { DESKTOP_QUERY, VisitorShell } from '../app/visitor-shell';
 import { data } from '../data/client';
 import { useRouteSnapshot, useSnapshot } from '../data/loadSnapshot';
 import { takeSlugPrefetch } from '../data/prefetch';
+import { useRestrictedGraphs } from '../data/restricted-graphs';
 import { PrivacyNotice } from '../features/analytics/privacy-notice';
 import { useAnalytics } from '../features/analytics/use-analytics';
 import { closuresQuery, useLiveClosures } from '../features/closures/use-live-closures';
@@ -35,6 +36,7 @@ import { useExplorerTour } from '../features/venue/use-explorer-tour';
 import { useVenueBranding } from '../features/venue/use-venue-branding';
 import { VenueInfo } from '../features/venue/venue-info';
 import { applyVenueLanguage, showLanguage } from '../i18n';
+import { useInfoPointMode } from '../infopoint/info-point-mode';
 
 type UnavailableReason = 'unavailable' | 'serviceInactive' | 'trialEnded';
 
@@ -156,8 +158,11 @@ export function SnapshotExplorer({
   analytics?: boolean;
 }) {
   const route = useRouteSnapshot(snapshot);
+  // Info Point selalu memakai rute publik, walau perangkatnya pernah dipakai login.
+  const infoPoint = useInfoPointMode();
+  const restricted = useRestrictedGraphs(snapshot, !infoPoint);
   return (
-    <ExploreProvider snapshot={snapshot} route={route} link={link}>
+    <ExploreProvider snapshot={snapshot} route={route} link={link} restricted={restricted}>
       <VenueExplorer snapshot={snapshot} autoTour={autoTour} analytics={analytics} />
     </ExploreProvider>
   );

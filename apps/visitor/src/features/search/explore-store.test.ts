@@ -147,6 +147,15 @@ describe('rute', () => {
     });
   });
 
+  it('rute staf aktif bawaan; mematikannya menghitung ulang rute', () => {
+    const store = createExploreStore({ origin: { kind: 'origin_point', code: '3fa9c1d2e4b5' } });
+    expect(store.getState().staffRoute).toBe(true);
+    store.getState().requestRoute(location);
+    const seq = store.getState().routeSeq;
+    store.getState().setStaffRoute(false);
+    expect(store.getState()).toMatchObject({ staffRoute: false, routeSeq: seq + 1 });
+  });
+
   it('tukar asal dan tujuan', () => {
     const store = createExploreStore({ origin: { kind: 'location', locationId: 'l1' } });
     store.getState().requestRoute({ kind: 'unit', id: 'u2' });
