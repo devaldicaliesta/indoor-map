@@ -1,11 +1,10 @@
 import { DataError } from '@indoor/data';
 import { normalizePairingCode, type VenueId } from '@indoor/domain';
-import { Button, Input, Label } from '@indoor/ui';
+import { BrandSymbol, Input, Label } from '@indoor/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { PanelMessage } from '../app/panel-message';
-import { VisitorShell } from '../app/visitor-shell';
 import { data } from '../data/client';
 import { saveDeviceToken } from './device-token';
 import { OnScreenKeyboard } from './on-screen-keyboard';
@@ -31,6 +30,7 @@ export function PairingScreen({
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
+    if (busy) return;
     const pairing = normalizePairingCode(value);
     if (!pairing) {
       setError(t('pairing.invalid'));
@@ -58,7 +58,9 @@ export function PairingScreen({
   }
 
   return (
-    <VisitorShell>
+    // Layar penuh tanpa panel Visitor: kiosk belum terdaftar, jadi pencarian dan peta tidak dibuka.
+    <main className="mx-auto grid min-h-dvh w-full max-w-3xl content-center gap-8 p-8">
+      <BrandSymbol label="" className="h-12 justify-self-start" />
       <form
         className="grid max-w-xl gap-4"
         onSubmit={(e) => void submit(e)}
@@ -87,12 +89,9 @@ export function PairingScreen({
           onInput={(letter) => setValue((v) => v + letter)}
           onBackspace={() => setValue((v) => v.slice(0, -1))}
           onEnter={() => void submit()}
-          enterLabel={t('pairing.submit')}
+          enterLabel={busy ? t('pairing.submitting') : t('pairing.submit')}
         />
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? t('pairing.submitting') : t('pairing.submit')}
-        </Button>
       </form>
-    </VisitorShell>
+    </main>
   );
 }
