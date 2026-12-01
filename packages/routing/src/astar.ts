@@ -16,6 +16,8 @@ export interface Goal {
 export interface SearchOptions {
   /** Arc yang tidak boleh dilewati (1 = diblokir): tidak aksesibel atau tertutup. */
   blockedArcs?: Uint8Array;
+  /** Bobot tambahan per arc (≥ 0), misalnya penalti preferensi konektor. */
+  arcPenalties?: Float64Array;
 }
 
 export interface SearchResult {
@@ -133,6 +135,7 @@ export function aStar(
   });
 
   const blocked = options.blockedArcs;
+  const penalties = options.arcPenalties;
   let reachedFrom = -1;
   while (heap.size > 0) {
     const [, u] = heap.pop();
@@ -151,7 +154,7 @@ export function aStar(
       if (blocked?.[a]) continue;
       const v = arcTo[a] ?? 0;
       if (closed[v]) continue;
-      const candidate = gu + (arcCost[a] ?? 0);
+      const candidate = gu + (arcCost[a] ?? 0) + (penalties?.[a] ?? 0);
       if (candidate < (g[v] ?? Number.POSITIVE_INFINITY)) {
         g[v] = candidate;
         prevArc[v] = a;

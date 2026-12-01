@@ -1,5 +1,6 @@
 import type { ExploreTarget, Snapshot, SnapshotIndex, SnapshotLanguage } from '@indoor/domain';
 import {
+  type ConnectorPreferences,
   instructionText,
   nearestPlace,
   planRoute,
@@ -28,12 +29,14 @@ export function visitorRoute(
     closures?: readonly RouteClosure[];
     stops?: readonly ExploreTarget[];
     openAt?: RouteOptions['openAt'] | undefined;
+    preferences?: ConnectorPreferences;
   },
 ): RoutePlan {
   const routeOptions: RouteOptions = {
     accessible: options.accessible,
     closures: options.closures ?? [],
     ...(options.openAt ? { openAt: options.openAt } : {}),
+    ...(options.preferences ? { preferences: options.preferences } : {}),
   };
   const stops = options.stops ?? [];
   if (stops.length) {
@@ -57,6 +60,7 @@ export function nearestTarget(
     accessible: boolean;
     closures?: readonly RouteClosure[];
     openAt?: RouteOptions['openAt'] | undefined;
+    preferences?: ConnectorPreferences;
   },
 ): ExploreTarget | null {
   const found = nearestPlace(
@@ -68,6 +72,7 @@ export function nearestTarget(
       accessible: options.accessible,
       closures: options.closures ?? [],
       ...(options.openAt ? { openAt: options.openAt } : {}),
+      ...(options.preferences ? { preferences: options.preferences } : {}),
     },
   );
   return found?.place.target ?? null;

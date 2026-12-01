@@ -40,6 +40,7 @@ export function useTestRoutePlan(sources: RouteSources | null, timezone: string)
   const from = useTestRouteStore((s) => s.from);
   const to = useTestRouteStore((s) => s.to);
   const accessible = useTestRouteStore((s) => s.accessible);
+  const preferences = useTestRouteStore((s) => s.preferences);
   const version = useTestRouteStore((s) => s.version);
   const now = useNow(CLOSURE_REFRESH_MS);
   const data = useMemo(() => (sources ? routeDataFromDraft(sources) : null), [sources]);
@@ -52,9 +53,10 @@ export function useTestRoutePlan(sources: RouteSources | null, timezone: string)
             closures: sources.closures,
             now,
             openAt: { at: now, timeZone: timezone },
+            preferences,
           })
         : null,
-    [data, graph, sources, from, to, accessible, now, timezone],
+    [data, graph, sources, from, to, accessible, preferences, now, timezone],
   );
 
   useEffect(() => useTestRouteStore.getState().setPlan(plan), [plan]);
