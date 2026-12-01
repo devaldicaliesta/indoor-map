@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(24);
 
 insert into public.venues (id, name) values
   ('a5570000-0000-4000-8000-000000000001', 'Venue Jalur Terbatas'),
@@ -12,18 +12,23 @@ insert into auth.users (id, email) values
   ('e5570000-0000-4000-8000-000000000002', 'staf@terbatas.test'),
   ('e5570000-0000-4000-8000-000000000003', 'umum@terbatas.test'),
   ('e5570000-0000-4000-8000-000000000004', 'luar@terbatas.test'),
-  ('e5570000-0000-4000-8000-000000000005', 'editor@terbatas.test');
+  ('e5570000-0000-4000-8000-000000000005', 'editor@terbatas.test'),
+  ('e5570000-0000-4000-8000-000000000006', 'operator@terbatas.test'),
+  ('e5570000-0000-4000-8000-000000000007', 'super@terbatas.test');
 insert into public.profiles (user_id, full_name, email, role, all_venues) values
   ('e5570000-0000-4000-8000-000000000001', 'Admin', 'admin@terbatas.test', 'admin', false),
   ('e5570000-0000-4000-8000-000000000002', 'Staf', 'staf@terbatas.test', 'viewer', false),
   ('e5570000-0000-4000-8000-000000000003', 'Umum', 'umum@terbatas.test', 'viewer', false),
   ('e5570000-0000-4000-8000-000000000004', 'Luar', 'luar@terbatas.test', 'viewer', false),
-  ('e5570000-0000-4000-8000-000000000005', 'Editor', 'editor@terbatas.test', 'editor', false);
+  ('e5570000-0000-4000-8000-000000000005', 'Editor', 'editor@terbatas.test', 'editor', false),
+  ('e5570000-0000-4000-8000-000000000006', 'Operator', 'operator@terbatas.test', 'operator', false),
+  ('e5570000-0000-4000-8000-000000000007', 'Super', 'super@terbatas.test', 'super_admin', true);
 insert into public.venue_members (venue_id, user_id) values
   ('a5570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000001'),
   ('a5570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000002'),
   ('a5570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000003'),
   ('a5570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000005'),
+  ('a5570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000006'),
   ('a5570000-0000-4000-8000-000000000002', 'e5570000-0000-4000-8000-000000000004');
 insert into public.buildings (id, venue_id, name, code) values
   ('b5570000-0000-4000-8000-000000000001', 'a5570000-0000-4000-8000-000000000001', 'Gedung', 'G');
@@ -68,7 +73,7 @@ select is(
 select throws_ok(
   $$ update public.nav_edges set access_group_id = '15570000-0000-4000-8000-000000000003'
      where id = 'f5570000-0000-4000-8000-000000000001' $$,
-  '23514', null, 'edge tidak bisa ditandai kelompok venue lain');
+  'IM422', 'Kelompok akses bukan milik venue ini.', 'edge tidak bisa ditandai kelompok venue lain');
 select lives_ok(
   $$ update public.nav_edges set access_group_id = '15570000-0000-4000-8000-000000000001'
      where id = 'f5570000-0000-4000-8000-000000000001' $$,
@@ -91,7 +96,8 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.access_group_members (group_id, user_id)
      values ('15570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000004') $$,
-  '23514', null, 'pengguna tanpa akses venue tidak bisa jadi anggota');
+  'IM422', 'Pengguna ini tidak punya akses ke venue kelompok tersebut.',
+  'pengguna tanpa akses venue tidak bisa jadi anggota');
 
 insert into public.access_group_members (group_id, user_id) values
   ('15570000-0000-4000-8000-000000000001', 'e5570000-0000-4000-8000-000000000002');
@@ -147,6 +153,18 @@ select throws_ok(
   $$ insert into public.access_groups (venue_id, name)
      values ('a5570000-0000-4000-8000-000000000001', 'Teknisi') $$,
   '42501', null, 'Editor tidak bisa membuat kelompok');
+
+select pg_temp.as_user('e5570000-0000-4000-8000-000000000006');
+select throws_ok(
+  $$ insert into public.access_groups (venue_id, name)
+     values ('a5570000-0000-4000-8000-000000000001', 'Teknisi') $$,
+  '42501', null, 'Operator tidak bisa membuat kelompok');
+
+select pg_temp.as_user('e5570000-0000-4000-8000-000000000007');
+select lives_ok(
+  $$ insert into public.access_group_members (group_id, user_id)
+     values ('15570000-0000-4000-8000-000000000002', 'e5570000-0000-4000-8000-000000000003') $$,
+  'Super Admin (semua venue) mengelola anggota kelompok');
 
 select pg_temp.as_user('e5570000-0000-4000-8000-000000000001');
 select lives_ok(

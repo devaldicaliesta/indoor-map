@@ -63,7 +63,7 @@ begin
     select 1 from public.access_groups g
     where g.id = new.access_group_id and g.venue_id = new.venue_id
   ) then
-    raise exception 'Kelompok akses bukan milik venue ini.' using errcode = '23514';
+    raise exception 'Kelompok akses bukan milik venue ini.' using errcode = 'IM422';
   end if;
   return new;
 end
@@ -97,7 +97,7 @@ begin
         where m.venue_id = g.venue_id and m.user_id = new.user_id))
   ) then
     raise exception 'Pengguna ini tidak punya akses ke venue kelompok tersebut.'
-      using errcode = '23514';
+      using errcode = 'IM422';
   end if;
   return new;
 end
