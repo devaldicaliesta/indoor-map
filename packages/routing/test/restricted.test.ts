@@ -6,7 +6,14 @@ import {
 } from '@indoor/domain';
 import { sampleSnapshotSource } from '@indoor/domain/fixtures/snapshot-source.ts';
 import { describe, expect, it } from 'vitest';
-import { buildGraph, buildRouteGraph, findRoute, type RouteResult } from '../src';
+import {
+  buildGraph,
+  buildRouteGraph,
+  findRoute,
+  type RouteResult,
+  routeDataFromDraft,
+} from '../src';
+import { draftOf } from './fixtures/route-draft';
 import { random, randomGraph } from './helpers';
 
 const STAFF = 'a1000000-0000-4000-8000-000000000001';
@@ -131,5 +138,29 @@ describe('rute dengan jalur terbatas', () => {
         if (route.ok) expect(staffRoute.ok && staffRoute.costM <= route.costM + 1e-9).toBe(true);
       }
     }
+  });
+
+  it('uji rute Admin dari draft sama dengan graf terbit: publik, dan publik + kelompok', () => {
+    const draft = draftOf(corridorSource());
+    const ids = (graph: {
+      edges: readonly { id: string }[];
+      nodes: readonly { id: string }[];
+    }) => ({
+      edges: graph.edges.map((e) => e.id).sort(),
+      nodes: graph.nodes.map((n) => n.id).sort(),
+    });
+    expect(ids(routeDataFromDraft(draft).graph)).toEqual(ids(publicSnapshot.graph));
+    expect(ids(routeDataFromDraft(draft, { accessGroup: STAFF }).graph)).toEqual(
+      ids(withRestricted(publicSnapshot, [staff]).graph),
+    );
+    expect(ids(routeDataFromDraft(draft, { accessGroup: 'kelompok-lain' }).graph)).toEqual(
+      ids(publicSnapshot.graph),
+    );
+    expect(ids(routeDataFromDraft(draft, { everyGroup: true }).graph).edges).toEqual([
+      'ab',
+      'ad',
+      'bc',
+      'cd',
+    ]);
   });
 });

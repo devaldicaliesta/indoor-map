@@ -15,6 +15,8 @@ export interface FailureContext {
   /** Lantai edge yang ditutup. */
   edgeFloorId(edgeId: string): string | null;
   timezone: string;
+  /** Rute pengunjung umum gagal, tetapi ada bila jalur terbatas ikut dipakai. */
+  restrictedOnly?: boolean;
 }
 
 export interface FailureText {
@@ -140,6 +142,16 @@ export function closureText(id: string, context: FailureContext): string {
  * yang menghalangi, atau letak jaringan jalur yang terputus.
  */
 export function failureText(plan: FailedPlan, context: FailureContext): FailureText {
+  const structural = ['no_path', 'origin_invalid', 'destination_invalid'].includes(plan.reason);
+  if (context.restrictedOnly && structural) {
+    return {
+      title: 'Hanya lewat jalur terbatas',
+      details: [
+        'Tujuan ini hanya bisa dicapai lewat jalur yang ditandai kelompok akses, jadi pengunjung umum tidak mendapat rute.',
+        'Pilih "Rute untuk" anggota kelompok untuk mencobanya, atau sediakan jalur publik di Editor Peta.',
+      ],
+    };
+  }
   switch (plan.reason) {
     case 'origin_unknown':
       return {

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useCan } from '../../app/auth/can';
 import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { useSelectedVenue } from '../../app/venue-store';
+import { AccessGroupsPanel } from '../access-groups/access-groups-panel';
 import { FacilityTypesPanel } from '../facilities/facility-types-panel';
 import { AuditLog } from './audit-log';
 import { BrandingPanel } from './branding/branding-settings';
@@ -27,6 +28,7 @@ export function SettingsPage() {
               <TabsTrigger value="display">Tampilan</TabsTrigger>
               <TabsTrigger value="branding">Branding</TabsTrigger>
               <TabsTrigger value="instructions">Instruksi</TabsTrigger>
+              <TabsTrigger value="access-groups">Kelompok akses</TabsTrigger>
               {system ? <TabsTrigger value="system">Sistem</TabsTrigger> : null}
               {system ? <TabsTrigger value="audit">Catatan</TabsTrigger> : null}
             </TabsList>
@@ -67,6 +69,16 @@ export function SettingsPage() {
                 <EmptyState
                   title="Belum ada venue"
                   description="Buat venue di menu Venue untuk mengatur teks instruksinya."
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="access-groups">
+              {venue ? (
+                <AccessGroupsPanel venueId={venue.id} venueName={venue.name} />
+              ) : (
+                <EmptyState
+                  title="Belum ada venue"
+                  description="Buat venue di menu Venue untuk mengatur kelompok aksesnya."
                 />
               )}
             </TabsContent>

@@ -717,9 +717,12 @@ Dipecah (2026-12-01) karena menyentuh skema, RLS, Storage, publish, routing, Adm
   Verifikasi TC-NVX-13, 15, bagian unit TC-NVX-12. Selesai jika: snapshot publik tanpa elemen
   terbatas, berkas graf terbatas ditolak tanpa login atau dari kelompok lain, dan graf gabungan
   memberi rute lebih pendek.
-- **T-557b · Admin dan Visitor jalur terbatas:** Admin mengelola kelompok dan anggotanya, menandai
-  edge/konektor/area di Editor, uji rute per kelompok; Visitor login memuat graf kelompoknya dan
-  pilihan "Rute staf" (dengan estimasi durasi); Info Point tetap publik. Verifikasi TC-NVX-12, 14,
+- **T-557b · Admin jalur terbatas:** halaman kelompok akses dan anggotanya (Admin/Super Admin),
+  penanda "Kelompok akses" di Editor untuk edge, konektor, dan area (koridor, pintu) dengan gaya
+  peta dan legenda, aturan pisah/gabung edge, uji rute "Publik" atau per kelompok. Dipecah lagi
+  (2026-12-01) dari T-557b lama agar Admin dan Visitor tidak satu PR.
+- **T-557c · Visitor jalur terbatas:** Visitor login memuat graf kelompoknya dan pilihan
+  "Rute staf" (dengan estimasi durasi); Info Point tetap publik. Verifikasi TC-NVX-12, 14,
   TC-SEC-74; bukti `e2e/evidence/T-557/`.
 
 ## F2-G · Perangkat Info Point

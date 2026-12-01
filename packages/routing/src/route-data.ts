@@ -43,7 +43,7 @@ export interface RouteDraft {
   connectors: readonly Connector[];
   features: readonly {
     geometry: Geometry;
-    properties: Pick<MapFeatureProperties, 'id' | 'kind' | 'floorId'>;
+    properties: Pick<MapFeatureProperties, 'id' | 'kind' | 'floorId' | 'accessGroupId'>;
   }[];
   locations: readonly {
     id: string;
@@ -54,25 +54,65 @@ export interface RouteDraft {
   infoPoints: readonly InfoPointPlace[];
 }
 
+type Restrictable = { accessGroupId?: string | null | undefined };
+
+/**
+ * Graf draft yang bisa dipakai kelompok `group` (`null` = pengunjung umum): elemen terbatas
+ * kelompok lain dibuang, begitu juga node yang hanya dipakai elemen itu, sama dengan snapshot
+ * publik ditambah graf kelompok setelah publish.
+ */
+function graphFor(draft: RouteDraft, group: string | null, everyGroup: boolean) {
+  const allowed = (item: Restrictable) =>
+    everyGroup || !item.accessGroupId || item.accessGroupId === group;
+  const edges = Object.values(draft.graph.edges);
+  const used = (keep: boolean) => {
+    const ids = new Set<string>();
+    for (const e of edges) if (allowed(e) === keep) ids.add(e.from).add(e.to);
+    for (const c of draft.connectors) {
+      if (allowed(c) === keep) for (const stop of c.stops) ids.add(stop.nodeId);
+    }
+    return ids;
+  };
+  const kept = used(true);
+  const dropped = used(false);
+  for (const point of [...draft.originPoints, ...draft.infoPoints]) {
+    if (point.nodeId) kept.add(point.nodeId);
+  }
+  return {
+    nodes: Object.values(draft.graph.nodes).filter((n) => kept.has(n.id) || !dropped.has(n.id)),
+    edges: edges.filter(allowed),
+    connectors: draft.connectors.filter(allowed),
+    allowed,
+  };
+}
+
 /**
  * Data rute dari draft dengan aturan builder snapshot: urutan id, koordinat 7 desimal, unit lokasi
  * terurut, dan lokasi nonaktif permanen dibuang. Rute uji di Admin karena itu sama dengan rute
- * pengunjung setelah draft yang sama dipublish.
+ * pengunjung setelah draft yang sama dipublish. `accessGroup`: rute anggota kelompok itu (jalur
+ * publik + jalur kelompoknya); tanpa nilai ini rute pengunjung umum tanpa jalur terbatas.
+ * `everyGroup`: semua jalur terbatas ikut, untuk mengetahui apakah rute umum gagal karenanya.
  */
-export function routeDataFromDraft(draft: RouteDraft): RouteData {
+export function routeDataFromDraft(
+  draft: RouteDraft,
+  options: { accessGroup?: string | null; everyGroup?: boolean } = {},
+): RouteData {
+  const { allowed, ...graph } = graphFor(
+    draft,
+    options.accessGroup ?? null,
+    options.everyGroup ?? false,
+  );
   return {
     floors: draft.floors,
-    graph: snapshotGraph({
-      nodes: Object.values(draft.graph.nodes),
-      edges: Object.values(draft.graph.edges),
-      connectors: draft.connectors,
-    }),
+    graph: snapshotGraph(graph),
     features: {
-      features: draft.features.map(({ geometry, properties: { id, kind, floorId } }) => ({
-        id,
-        geometry: snapshotGeometry(geometry),
-        properties: { id, kind, floorId },
-      })),
+      features: draft.features
+        .filter((feature) => allowed(feature.properties))
+        .map(({ geometry, properties: { id, kind, floorId } }) => ({
+          id,
+          geometry: snapshotGeometry(geometry),
+          properties: { id, kind, floorId },
+        })),
     },
     locations: draft.locations
       .filter((location) => location.status !== 'inactive_permanent')

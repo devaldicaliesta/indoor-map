@@ -2,6 +2,7 @@ import { checkEdgeHours, type EdgeHours, type NavEdge } from '@indoor/domain';
 import { Button, Input } from '@indoor/ui';
 import { ArrowLeftRightIcon } from 'lucide-react';
 import { useId, useState } from 'react';
+import { AccessGroupSelect } from '../../access-groups/access-group-select';
 import type { EditorSession } from '../use-editor-session';
 
 /** Jam awal saat aturan jam pertama kali dinyalakan; Admin menyesuaikannya. */
@@ -100,7 +101,7 @@ function HoursInputs({
   );
 }
 
-/** Aturan jalur edge: satu arah (searah panah di peta) dan jam buka harian. */
+/** Aturan jalur edge: satu arah (searah panah di peta), jam buka harian, dan kelompok akses. */
 export function EdgeRulesFields({
   edge,
   canEdit,
@@ -146,6 +147,13 @@ export function EdgeRulesFields({
           onChange={(next) => session.graph.setEdgeHours(edge.id, next)}
         />
       ) : null}
+      <AccessGroupSelect
+        venueId={session.venueId}
+        value={edge.accessGroupId}
+        disabled={!canEdit}
+        onChange={(groupId) => session.graph.setEdgeAccessGroup(edge.id, groupId)}
+        subject="jalur ini"
+      />
     </>
   );
 }

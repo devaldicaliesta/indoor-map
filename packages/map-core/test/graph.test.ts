@@ -15,6 +15,7 @@ import {
   GRAPH_STATUS_COLORS,
   GRAPH_VISIBILITY_GROUPS,
   graphLayers,
+  isEdge,
 } from '../src/layers/graph-style';
 
 const layers = graphLayers();
@@ -99,9 +100,20 @@ describe('graphCollection', () => {
     );
     const props = collection.features.map((f) => f.properties);
     expect(props).toEqual([
-      { id: 'e', element: 'edge', accessible: false, closed: false },
+      { id: 'e', element: 'edge', accessible: false, closed: false, restricted: false },
       { id: 'n', element: 'node', role: 'path', closed: false, isolated: true },
     ]);
+  });
+
+  it('edge jalur terbatas ditandai dan digambar di atas pita lebar', () => {
+    const collection = graphCollection(
+      [],
+      [{ id: 'staf', from: [106.8, -6.2], to: [106.81, -6.2], accessible: true, restricted: true }],
+    );
+    expect(collection.features[0]?.properties).toMatchObject({ restricted: true });
+    const band = layer(GRAPH_LAYER_IDS.edgesRestricted);
+    expect(filterOf(band)).toEqual(['all', isEdge, ['==', ['get', 'restricted'], true]]);
+    expect(GRAPH_VISIBILITY_GROUPS.edges).toContain(GRAPH_LAYER_IDS.edgesRestricted);
   });
 
   it('edge satu arah mendapat mata panah di tengah, menghadap arah `from → to`', () => {

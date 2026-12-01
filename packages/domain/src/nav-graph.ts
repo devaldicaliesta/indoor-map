@@ -36,6 +36,8 @@ export interface NavEdge {
   oneWay?: boolean;
   /** Hanya bisa dilalui di dalam jam ini. Tidak ada = selalu terbuka. */
   hours?: EdgeHours | null;
+  /** Jalur terbatas: hanya untuk anggota kelompok akses ini. Tidak ada = publik. */
+  accessGroupId?: string | null;
 }
 
 /** Graf satu lantai, berkunci id. */

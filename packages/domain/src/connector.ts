@@ -24,6 +24,8 @@ export interface Connector {
   direction: EscalatorDirection | null;
   accessible: boolean;
   stops: ConnectorStop[];
+  /** Konektor terbatas: hanya untuk anggota kelompok akses ini. Tidak ada = publik. */
+  accessGroupId?: string | null;
 }
 
 /** Isian formulir konektor. */
@@ -33,6 +35,8 @@ export interface ConnectorDraft {
   direction: EscalatorDirection | null;
   accessible: boolean;
   floorIds: readonly string[];
+  /** Tidak diisi = kelompok konektor tidak diubah. */
+  accessGroupId?: string | null;
 }
 
 export type ConnectorProblem =

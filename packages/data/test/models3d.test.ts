@@ -56,6 +56,7 @@ describe('fitur model3d', () => {
       unit_status: null,
       area_m2: null,
       facility_type_id: null,
+      access_group_id: null,
       props: columns.props,
     };
     expect(mapFeatureRow(row).properties).toEqual(feature.properties);
@@ -69,6 +70,17 @@ describe('fitur model3d', () => {
       properties: { id: ID, kind: 'door', floorId: FLOOR, model: 'builtin:tree' },
     });
     expect(columns.props).toEqual({});
+  });
+
+  it('kelompok akses hanya tersimpan untuk koridor dan pintu', () => {
+    const at = (kind: 'door' | 'unit') =>
+      toFeatureColumns(VENUE, {
+        type: 'Feature',
+        id: ID,
+        geometry: { type: 'Point', coordinates: [106.8, -6.2] },
+        properties: { id: ID, kind, floorId: FLOOR, accessGroupId: 'g-staf' },
+      }).access_group_id;
+    expect([at('door'), at('unit')]).toEqual(['g-staf', null]);
   });
 });
 

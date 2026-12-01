@@ -34,6 +34,8 @@ export interface GraphEdgeView {
   closed?: boolean;
   /** Hanya dari `from` ke `to`; digambar dengan mata panah di tengah ruas. */
   oneWay?: boolean;
+  /** Jalur terbatas kelompok akses; digambar di atas pita lebar. */
+  restricted?: boolean;
 }
 
 export type GraphElement = { kind: 'node' | 'edge'; id: string };
@@ -62,6 +64,7 @@ export function graphCollection(
           element: 'edge',
           accessible: edge.accessible,
           closed: edge.closed ?? false,
+          restricted: edge.restricted ?? false,
         },
       }),
     ),

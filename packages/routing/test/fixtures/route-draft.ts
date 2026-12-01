@@ -19,7 +19,12 @@ export function draftOf(source: SnapshotSource): RouteDraft {
     })),
     features: reversed(source.features).map((feature) => ({
       geometry: feature.geometry,
-      properties: { id: feature.id, kind: feature.kind, floorId: feature.floorId },
+      properties: {
+        id: feature.id,
+        kind: feature.kind,
+        floorId: feature.floorId,
+        ...(feature.accessGroupId ? { accessGroupId: feature.accessGroupId } : {}),
+      },
     })),
     locations: source.locations.map((location) => ({
       id: location.id,

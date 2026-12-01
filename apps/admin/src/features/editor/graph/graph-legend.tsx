@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useEditorStore } from '../store/editor-store';
 import type { GraphStatus } from './graph-status';
 
-type LegendStyle = 'path' | 'inaccessible' | 'one_way' | 'closed' | 'isolated';
+type LegendStyle = 'path' | 'inaccessible' | 'one_way' | 'restricted' | 'closed' | 'isolated';
 
 const count = new Intl.NumberFormat('id-ID');
 
@@ -28,6 +28,9 @@ function Swatch({ style }: { style: LegendStyle }) {
           </defs>
           <rect y="1" width="28" height="12" fill={`url(#${hatchId})`} />
         </>
+      ) : null}
+      {style === 'restricted' ? (
+        <rect y="2.5" width="28" height="9" rx="4.5" className="fill-ink" opacity="0.2" />
       ) : null}
       {style === 'isolated' ? (
         <>
@@ -56,6 +59,11 @@ const ITEMS: { style: LegendStyle; label: string; hint: string }[] = [
   { style: 'path', label: 'Jalur', hint: 'Edge yang bisa dilalui kursi roda' },
   { style: 'inaccessible', label: 'Tidak aksesibel', hint: 'Tidak dipakai rute kursi roda' },
   { style: 'one_way', label: 'Satu arah', hint: 'Rute hanya lewat searah panah' },
+  {
+    style: 'restricted',
+    label: 'Jalur terbatas',
+    hint: 'Hanya untuk anggota kelompok akses, tidak tampil untuk pengunjung umum',
+  },
   { style: 'closed', label: 'Tertutup', hint: 'Penutupan sementara yang sedang berlaku' },
   { style: 'isolated', label: 'Terisolasi', hint: 'Tidak terhubung ke jaringan jalur utama venue' },
 ];

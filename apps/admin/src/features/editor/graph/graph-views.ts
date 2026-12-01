@@ -32,6 +32,7 @@ export function graphViews(
             accessible: edge.accessible,
             closed: status.closedEdges.has(edge.id),
             oneWay: edge.oneWay ?? false,
+            restricted: Boolean(edge.accessGroupId),
           },
         ]
       : [];
