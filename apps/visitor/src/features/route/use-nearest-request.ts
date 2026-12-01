@@ -13,7 +13,10 @@ function candidatesFor(snapshot: Snapshot, index: SnapshotIndex, list: NearestLi
 }
 
 export function useNearestRequest() {
-  const { snapshot, index, store, nearest } = useExplore();
+  const explore = useExplore();
+  const { snapshot, index, store } = explore;
+  const staffRoute = useExploreStore((s) => s.staffRoute);
+  const { nearest } = staffRoute && explore.staff ? explore.staff : explore;
   const nearestFor = useExploreStore((s) => s.nearestFor);
   const origin = useExploreStore((s) => s.origin);
   const choosing = useExploreStore((s) => s.originMode !== 'off');

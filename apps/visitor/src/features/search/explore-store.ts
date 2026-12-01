@@ -58,6 +58,8 @@ export interface ExploreState {
   accessible: boolean;
   /** Preferensi konektor (utamakan eskalator, hindari tangga); objek baru setiap berubah. */
   preferences: ConnectorPreferences;
+  /** Pengguna yang login memakai jalur terbatas kelompoknya bila ada ("Rute staf"). */
+  staffRoute: boolean;
   /** Langkah yang sedang dilihat di mode langkah; `null` = daftar langkah. */
   activeStep: number | null;
   /** Naik setiap rute baru dihitung untuk asal/tujuan/mode baru, agar kamera membingkainya sekali. */
@@ -97,6 +99,7 @@ export interface ExploreState {
   closeRoute(): void;
   setAccessible(accessible: boolean): void;
   setPreferences(preferences: ConnectorPreferences): void;
+  setStaffRoute(staffRoute: boolean): void;
   /** Tukar asal dan tujuan; hanya untuk asal berupa tempat (bukan QR atau titik di peta). */
   swap(origin: RoutePlace, destination: ExploreTarget): void;
   showStep(step: number | null): void;
@@ -123,6 +126,8 @@ const INITIAL = {
   nearestMissing: null as NearestList | null,
   accessible: false,
   preferences: {} as ConnectorPreferences,
+  // Staf masuk justru untuk jalur khususnya; bisa dimatikan untuk menunjukkan rute pengunjung.
+  staffRoute: true,
   activeStep: null,
   routeSeq: 0,
   closures: [] as readonly Closure[],
@@ -364,6 +369,8 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
       set((s) => ({ accessible, activeStep: null, routeSeq: s.routeSeq + 1 })),
     setPreferences: (preferences) =>
       set((s) => ({ preferences, activeStep: null, routeSeq: s.routeSeq + 1 })),
+    setStaffRoute: (staffRoute) =>
+      set((s) => ({ staffRoute, activeStep: null, routeSeq: s.routeSeq + 1 })),
 
     swap: (origin, destination) =>
       set((s) => ({

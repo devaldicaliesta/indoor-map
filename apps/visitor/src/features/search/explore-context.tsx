@@ -6,9 +6,11 @@ import {
   exploreChips,
   indexSnapshot,
   prepareSnapshotSearch,
+  type RestrictedGraph,
   type Snapshot,
   type SnapshotIndex,
   type SnapshotSearch,
+  withRestricted,
 } from '@indoor/domain';
 import {
   buildRouteGraph,
@@ -59,6 +61,11 @@ export interface ExploreData {
     hoursAt?: number | null,
     preferences?: ConnectorPreferences,
   ): ExploreTarget | null | undefined;
+  /**
+   * Rute lewat jalur publik dan jalur terbatas kelompok pengguna yang login ("Rute staf");
+   * `null` bila pengguna tidak punya jalur terbatas di venue ini.
+   */
+  staff: Pick<ExploreData, 'route' | 'nearest'> | null;
 }
 
 const NO_STOPS: readonly ExploreTarget[] = [];
@@ -121,11 +128,13 @@ const ExploreContext = createContext<ExploreData | null>(null);
  * pengunjung dimulai ulang saat venue berganti.
  */
 const READY = (): undefined => undefined;
+const NO_RESTRICTED: readonly RestrictedGraph[] = [];
 
 export function ExploreProvider({
   snapshot,
   route,
   link = null,
+  restricted = NO_RESTRICTED,
   children,
 }: {
   snapshot: Snapshot;
@@ -133,6 +142,8 @@ export function ExploreProvider({
   route?: { snapshot: Snapshot | null; status: RouteGraphStatus; retry: () => void };
   /** Tautan bagikan atau QR yang membuka Visitor; hanya dibaca saat provider dibuat. */
   link?: DeepLink | null;
+  /** Jalur terbatas kelompok pengguna yang login; kosong untuk pengunjung umum dan Info Point. */
+  restricted?: readonly RestrictedGraph[];
   children: ReactNode;
 }) {
   const index = useMemo(() => indexSnapshot(snapshot), [snapshot]);
@@ -167,6 +178,10 @@ export function ExploreProvider({
   const routeSnapshot = route ? route.snapshot : snapshot;
   const routeStatus = route?.status ?? 'ready';
   const retryRoute = route?.retry ?? READY;
+  const staffSnapshot = useMemo(
+    () => (routeSnapshot && restricted.length ? withRestricted(routeSnapshot, restricted) : null),
+    [routeSnapshot, restricted],
+  );
   const value = useMemo(
     () => ({
       snapshot,
@@ -179,8 +194,20 @@ export function ExploreProvider({
       routeStatus,
       retryRoute,
       ...routeCache(routeSnapshot),
+      staff: staffSnapshot ? routeCache(staffSnapshot) : null,
     }),
-    [snapshot, index, search, chips, store, link, routeSnapshot, routeStatus, retryRoute],
+    [
+      snapshot,
+      index,
+      search,
+      chips,
+      store,
+      link,
+      routeSnapshot,
+      routeStatus,
+      retryRoute,
+      staffSnapshot,
+    ],
   );
   return <ExploreContext value={value}>{children}</ExploreContext>;
 }
