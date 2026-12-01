@@ -5,6 +5,7 @@
 // diterbitkan ulang sebagai versi baru).
 import { diffSnapshot } from '../../../packages/domain/src/diff.ts';
 import { applyEntitlements } from '../../../packages/domain/src/entitlements.ts';
+import { splitRestricted } from '../../../packages/domain/src/restricted-graph.ts';
 import type { Snapshot } from '../../../packages/domain/src/snapshot.ts';
 import { buildSnapshot } from '../../../packages/domain/src/snapshot-builder.ts';
 import {
@@ -15,12 +16,14 @@ import {
 } from '../../../packages/domain/src/validation/publish.ts';
 import { CORS_HEADERS, fail, reply, serviceHeaders, url } from '../_shared/auth.ts';
 import {
+  copyRestrictedGraphs,
   IMMUTABLE,
   moveVenueSnapshots,
   putSnapshotFile,
   readVersionFile,
   venueStorage,
   writeLatest,
+  writeRestrictedGraphs,
 } from '../_shared/snapshot-files.ts';
 import { type CallerRest, callerRest, PublishError } from './rest.ts';
 import { readFloorPlans, readSource } from './source.ts';
@@ -38,9 +41,12 @@ async function licenseFeatures(): Promise<string[]> {
     : [];
 }
 
-/** Snapshot draft yang hanya membawa fitur dari paket lisensi. */
+/**
+ * Snapshot publik draft (tanpa jalur terbatas) yang hanya membawa fitur dari paket lisensi.
+ * Jalur terbatas tidak pernah masuk snapshot, `v{n}.json`, pratinjau, maupun ringkasan perubahan.
+ */
 const snapshotOf = (source: Parameters<typeof buildSnapshot>[0]) =>
-  applyEntitlements(buildSnapshot(source), source.enabledFeatures);
+  applyEntitlements(buildSnapshot(splitRestricted(source).source), source.enabledFeatures);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -120,9 +126,10 @@ interface Release {
 }
 
 /**
- * Pesan nomor versi, tulis `v{n}.json`, aktifkan, lalu perbarui `latest.json`. Pemesanan lebih
- * dulu: izin Admin/Super Admin diperiksa di sana. Kegagalan sebelum aktif membatalkan pesanan,
- * sehingga nomor versinya dipakai lagi dan versi aktif tidak berubah.
+ * Pesan nomor versi, tulis `v{n}.json` (dan graf terbatas lewat `snapshotBody`), aktifkan, lalu
+ * perbarui `latest.json`. Pemesanan lebih dulu: izin Admin/Super Admin diperiksa di sana.
+ * Kegagalan sebelum aktif membatalkan pesanan, sehingga nomor versinya dipakai lagi dan versi
+ * aktif tidak berubah.
  */
 async function release(
   rest: CallerRest,
@@ -175,11 +182,24 @@ async function setPrivacy(rest: CallerRest, venueId: string, isPrivate: boolean)
   return { isPrivate };
 }
 
+async function restricted(write: () => Promise<void>) {
+  try {
+    await write();
+  } catch (error) {
+    throw new PublishError(
+      502,
+      'unknown',
+      `Jalur terbatas gagal disimpan: ${(error as Error).message}`,
+    );
+  }
+}
+
 /** Draft yang lolos validasi diterbitkan sebagai versi baru. */
 function publish(rest: CallerRest, venueId: string, notes: string | null) {
   return release(rest, venueId, { notes, sourceVersion: null }, async (version, publishedAt) => {
     const { source, findings } = await validate(rest, venueId);
     if (hasBlockingFindings(findings)) throw new BlockedError(findings);
+    await restricted(() => writeRestrictedGraphs(venueId, version, splitRestricted(source).groups));
     return JSON.stringify(snapshotOf({ ...source, version, publishedAt }));
   });
 }
@@ -188,6 +208,7 @@ function publish(rest: CallerRest, venueId: string, notes: string | null) {
 function rollback(rest: CallerRest, venueId: string, sourceVersion: number, notes: string | null) {
   return release(rest, venueId, { notes, sourceVersion }, async (version, publishedAt) => {
     const old = await readSnapshot(venueId, sourceVersion);
+    await restricted(() => copyRestrictedGraphs(venueId, sourceVersion, version));
     return JSON.stringify(
       applyEntitlements({ ...old, version, publishedAt }, await licenseFeatures()),
     );

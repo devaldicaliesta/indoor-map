@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { type AuthRepository, createAuthRepository } from './auth';
 import type { Database } from './database.types';
+import {
+  type AccessGroupsRepository,
+  createAccessGroupsRepository,
+} from './repositories/access-groups';
 import { type AliasesRepository, createAliasesRepository } from './repositories/aliases';
 import { type AnalyticsRepository, createAnalyticsRepository } from './repositories/analytics';
 import { type AuditRepository, createAuditRepository } from './repositories/audit';
@@ -91,6 +95,7 @@ export interface DataClientConfig {
 
 /** Pintu tunggal app ke database. Klien Supabase mentah tidak pernah diekspos. */
 export interface DataClient {
+  accessGroups: AccessGroupsRepository;
   aliases: AliasesRepository;
   analytics: AnalyticsRepository;
   audit: AuditRepository;
@@ -144,6 +149,7 @@ export interface DataClient {
 export function createRepositories(db: Db, endpoint?: DataClientConfig): DataClient {
   const profiles = createProfilesRepository(db);
   return {
+    accessGroups: createAccessGroupsRepository(db),
     aliases: createAliasesRepository(db),
     analytics: createAnalyticsRepository(db, endpoint),
     audit: createAuditRepository(db),
