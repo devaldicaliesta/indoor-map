@@ -19,8 +19,10 @@ import { PrivateGate, privateReason } from '../features/private/private-access';
 import { showLanguage } from '../i18n';
 import { InfoPointModeContext } from '../infopoint/info-point-mode';
 import { OfflineBadge } from '../infopoint/offline-badge';
+import { PairingScreen } from '../infopoint/pairing-screen';
 import { PromoPlaylist, usePlaylistListings } from '../infopoint/promo-playlist';
 import { useIdle } from '../infopoint/use-idle';
+import { useInfoPointDevice } from '../infopoint/use-info-point-device';
 import { usePendingUpdate } from '../infopoint/use-pending-update';
 import { markerReason, SnapshotExplorer, useUnavailableText } from './venue-page';
 
@@ -94,6 +96,7 @@ export function InfoPointPage() {
 function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) {
   const { t } = useTranslation();
   const snapshot = useSnapshot(venueId);
+  const device = useInfoPointDevice(venueId, code, snapshot.data?.version ?? null);
   const queryClient = useQueryClient();
   const view = useMemo(
     () => (snapshot.data ? infoPointSnapshot(snapshot.data, code) : null),
@@ -165,6 +168,16 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
         title={t('infoPoint.notFoundTitle')}
         description={t('infoPoint.notFoundDescription')}
       />
+    );
+  }
+  if (device.access === 'pairing') {
+    return <PairingScreen venueId={venueId} code={code} onPaired={device.paired} />;
+  }
+  if (device.access === 'checking') {
+    return (
+      <VisitorShell>
+        <Skeleton className="h-24" />
+      </VisitorShell>
     );
   }
   return (
