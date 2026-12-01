@@ -21,3 +21,10 @@ export function accessGroupName(input: string): { name: string } | { error: stri
   }
   return { name };
 }
+
+/** Jenis fitur yang bisa dijadikan area terbatas (sama dengan `features_access_group_kind`). */
+export const RESTRICTABLE_FEATURE_KINDS = ['corridor', 'door'] as const;
+
+export function isRestrictableKind(kind: string): boolean {
+  return (RESTRICTABLE_FEATURE_KINDS as readonly string[]).includes(kind);
+}

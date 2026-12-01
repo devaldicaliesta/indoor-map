@@ -9,6 +9,7 @@ export const SUGGESTION_SOURCE_ID = 'nav-graph-suggestions';
 
 export const GRAPH_LAYER_IDS = {
   edgesClosed: 'nav-graph-edges-closed',
+  edgesRestricted: 'nav-graph-edges-restricted',
   edgesSelected: 'nav-graph-edges-selected',
   edges: 'nav-graph-edges',
   edgesInaccessible: 'nav-graph-edges-inaccessible',
@@ -40,6 +41,7 @@ export const GRAPH_VISIBILITY_GROUPS = {
   ],
   edges: [
     GRAPH_LAYER_IDS.edgesClosed,
+    GRAPH_LAYER_IDS.edgesRestricted,
     GRAPH_LAYER_IDS.edgesSelected,
     GRAPH_LAYER_IDS.edges,
     GRAPH_LAYER_IDS.edgesInaccessible,
@@ -58,7 +60,8 @@ const isClosed: ExpressionSpecification = ['==', ['get', 'closed'], true];
 const isAccessible: ExpressionSpecification = ['==', ['get', 'accessible'], true];
 
 /**
- * Gaya graf: edge tidak aksesibel putus-putus; edge tertutup merah di atas pita arsir, node
+ * Gaya graf: edge tidak aksesibel putus-putus; edge jalur terbatas di atas pita abu-abu lebar;
+ * edge tertutup merah di atas pita arsir, node
  * tertutup di atas lingkaran berarsir; node terisolasi bercincin. Status dibedakan bentuk, bukan
  * warna saja.
  */
@@ -72,6 +75,14 @@ export function graphLayers(): LayerSpecification[] {
       source: GRAPH_SOURCE_ID,
       filter: ['all', isEdge, isClosed],
       paint: { 'line-pattern': HATCH_IMAGE_IDS.line, 'line-width': 12 },
+    },
+    {
+      id: GRAPH_LAYER_IDS.edgesRestricted,
+      type: 'line',
+      source: GRAPH_SOURCE_ID,
+      filter: ['all', isEdge, ['==', ['get', 'restricted'], true]],
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': ink, 'line-opacity': 0.2, 'line-width': 9 },
     },
     {
       id: GRAPH_LAYER_IDS.edgesSelected,

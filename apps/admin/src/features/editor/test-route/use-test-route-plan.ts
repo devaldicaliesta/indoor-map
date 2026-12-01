@@ -41,9 +41,13 @@ export function useTestRoutePlan(sources: RouteSources | null, timezone: string)
   const to = useTestRouteStore((s) => s.to);
   const accessible = useTestRouteStore((s) => s.accessible);
   const preferences = useTestRouteStore((s) => s.preferences);
+  const accessGroup = useTestRouteStore((s) => s.accessGroup);
   const version = useTestRouteStore((s) => s.version);
   const now = useNow(CLOSURE_REFRESH_MS);
-  const data = useMemo(() => (sources ? routeDataFromDraft(sources) : null), [sources]);
+  const data = useMemo(
+    () => (sources ? routeDataFromDraft(sources, { accessGroup }) : null),
+    [sources, accessGroup],
+  );
   const graph = useMemo(() => (data ? buildRouteGraph(data) : null), [data]);
   const plan = useMemo(
     () =>
@@ -71,4 +75,25 @@ export function useTestRoutePlan(sources: RouteSources | null, timezone: string)
   }, [plan, sources, version]);
 
   return plan;
+}
+
+/**
+ * Rute pengunjung umum gagal tetapi ada bila semua jalur terbatas ikut dipakai: pesan gagalnya
+ * menyebut jalur terbatas, bukan jaringan yang terputus.
+ */
+export function useRestrictedOnly(sources: RouteSources | null, plan: RoutePlan | null): boolean {
+  const from = useTestRouteStore((s) => s.from);
+  const to = useTestRouteStore((s) => s.to);
+  const accessible = useTestRouteStore((s) => s.accessible);
+  const accessGroup = useTestRouteStore((s) => s.accessGroup);
+  return useMemo(() => {
+    if (!sources || !plan || plan.ok || accessGroup !== null || !from || !to) return false;
+    const restricted = (item: { accessGroupId?: string | null | undefined }) =>
+      Boolean(item.accessGroupId);
+    const anyRestricted =
+      Object.values(sources.graph.edges).some(restricted) || sources.connectors.some(restricted);
+    if (!anyRestricted) return false;
+    const data = routeDataFromDraft(sources, { everyGroup: true });
+    return planRoute(buildRouteGraph(data), data, from, to, { accessible }).ok;
+  }, [sources, plan, accessGroup, from, to, accessible]);
 }

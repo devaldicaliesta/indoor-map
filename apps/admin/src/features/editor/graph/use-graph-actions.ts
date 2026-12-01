@@ -11,6 +11,7 @@ import {
   removeEdge as removeGraphEdge,
   removeNode as removeGraphNode,
   reverseEdge as reverseGraphEdge,
+  setEdgeAccessGroup as setGraphEdgeAccessGroup,
   setEdgeAccessible as setGraphEdgeAccessible,
   setEdgeHours as setGraphEdgeHours,
   setEdgeOneWay as setGraphEdgeOneWay,
@@ -64,6 +65,9 @@ export function useGraphActions(floorId: FloorId | null, commit: (patch: GraphPa
       },
       setEdgeHours(id: string, hours: EdgeHours | null) {
         apply(setGraphEdgeHours(currentGraph(), id, hours));
+      },
+      setEdgeAccessGroup(id: string, groupId: string | null) {
+        apply(setGraphEdgeAccessGroup(currentGraph(), id, groupId));
       },
       /** Menyetujui saran titik masuk (satu atau sekaligus) sebagai satu langkah undo. */
       approveEntrances(suggestions: readonly EntranceSuggestion[]) {

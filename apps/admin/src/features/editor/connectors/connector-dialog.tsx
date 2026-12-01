@@ -29,6 +29,7 @@ import {
 } from '@indoor/ui';
 import { type FormEvent, useState } from 'react';
 import { Field } from '../../../app/components/field';
+import { AccessGroupSelect } from '../../access-groups/access-group-select';
 import { FormNotice } from '../../auth/auth-layout';
 import { useEditorStore } from '../store/editor-store';
 import { useConnectorDialog } from './connector-dialog-store';
@@ -291,6 +292,13 @@ function ConnectorFormBody({
           </span>
         </span>
       </label>
+      <AccessGroupSelect
+        venueId={venueId}
+        value={form.accessGroupId}
+        disabled={save.isPending}
+        onChange={(accessGroupId) => update({ accessGroupId })}
+        subject="konektor ini"
+      />
       {error ? <FormNotice tone="error">{error}</FormNotice> : null}
       {save.error ? <FormNotice tone="error">{save.error.message}</FormNotice> : null}
       <DialogFooter>

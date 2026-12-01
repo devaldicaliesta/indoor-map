@@ -40,7 +40,16 @@ async function nextStep(): Promise<Step | null> {
   return state?.required ? { kind: 'mfaSetup' } : null;
 }
 
-export function PrivateSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+/** Formulir masuk akun klien; judul dan keterangan bisa diganti (peta privat, masuk staf). */
+export function PrivateSignIn({
+  onSignedIn,
+  title,
+  description,
+}: {
+  onSignedIn: () => void;
+  title?: string;
+  description?: string;
+}) {
   const { t } = useTranslation();
   const failureText = useFailureText();
   const [step, setStep] = useState<Step>({ kind: 'password' });
@@ -105,9 +114,16 @@ export function PrivateSignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div className="grid gap-4">
-      <PanelMessage title={t('private.title')} description={t('private.description')} />
+      <PanelMessage
+        title={title ?? t('private.title')}
+        description={description ?? t('private.description')}
+      />
       {step.kind === 'password' ? (
-        <form className="grid gap-3" onSubmit={submitPassword} aria-label={t('private.title')}>
+        <form
+          className="grid gap-3"
+          onSubmit={submitPassword}
+          aria-label={title ?? t('private.title')}
+        >
           <div className="grid gap-1">
             <Label htmlFor="private-email">{t('private.email')}</Label>
             <Input

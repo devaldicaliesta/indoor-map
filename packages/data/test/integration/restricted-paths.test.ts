@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { type AccessGroup, restrictedGraphPath, type VenueId } from '@indoor/domain';
+import {
+  type AccessGroup,
+  type BuildingId,
+  restrictedGraphPath,
+  type VenueId,
+} from '@indoor/domain';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createRepositories, type DataClient } from '../../src/client';
@@ -24,6 +29,8 @@ describe.runIf(url && anonKey && serviceKey)('jalur terbatas (T-557a)', () => {
   let venueId = '' as VenueId;
   let otherVenueId = '' as VenueId;
   let staffEdgeId = '';
+  let buildingId = '' as BuildingId;
+  let groundFloorId = '';
   let staff: AccessGroup;
   let admin: DataClient;
   let editor: DataClient;
@@ -70,6 +77,8 @@ describe.runIf(url && anonKey && serviceKey)('jalur terbatas (T-557a)', () => {
       footprint: null,
     });
     const floor = await admin.floors.create(building.id, { name: 'GF', level: 0, heightM: 4 });
+    buildingId = building.id;
+    groundFloorId = floor.id;
     const unitId = randomUUID();
     await admin.features.save(venueId, {
       type: 'Feature',
@@ -181,7 +190,13 @@ describe.runIf(url && anonKey && serviceKey)('jalur terbatas (T-557a)', () => {
     await expect(editor.accessGroups.create(venueId, 'Teknisi')).rejects.toMatchObject({
       kind: 'forbidden',
     });
-    expect((await editor.accessGroups.list(venueId)).map((g) => g.name)).toEqual(['Staf']);
+    expect((await editor.accessGroups.list(venueId)).map((g) => [g.name, g.memberCount])).toEqual([
+      ['Staf', 1],
+    ]);
+    // Calon anggota: akun dengan akses venue ini; akun venue lain tidak ikut.
+    const candidates = (await admin.accessGroups.candidates(venueId)).map((c) => c.email);
+    expect(candidates.some((email) => email.startsWith('staf-'))).toBe(true);
+    expect(candidates.some((email) => email.startsWith('asing-'))).toBe(false);
     expect(await stranger.accessGroups.list(venueId)).toEqual([]);
   });
 
@@ -226,6 +241,33 @@ describe.runIf(url && anonKey && serviceKey)('jalur terbatas (T-557a)', () => {
     expect(graph?.graph.edges.map((e) => e.id)).toEqual([staffEdgeId]);
     const published = await visitor.snapshots.latestWithGraph(venueId);
     expect(published.graph.edges.map((e) => e.id)).not.toContain(staffEdgeId);
+  });
+
+  it('konektor disimpan dengan kelompok akses; tanpa isian kelompoknya tetap', async () => {
+    const upper = await admin.floors.create(buildingId, {
+      name: 'L1',
+      level: 1,
+      heightM: 4,
+    });
+    const id = randomUUID();
+    const base = {
+      id,
+      kind: 'stairs' as const,
+      name: 'Tangga servis',
+      direction: null,
+      accessible: false,
+      floorIds: [groundFloorId, upper.id],
+      position: [106.8273, -6.17542] as [number, number],
+    };
+    await editor.connectors.save(venueId, { ...base, accessGroupId: staff.id });
+    const saved = async () =>
+      (await editor.connectors.listByVenue(venueId)).find((c) => c.id === id)?.accessGroupId;
+    expect(await saved()).toBe(staff.id);
+    await editor.connectors.save(venueId, { ...base, name: 'Tangga servis timur' });
+    expect(await saved()).toBe(staff.id);
+    await editor.connectors.save(venueId, { ...base, accessGroupId: null });
+    expect(await saved()).toBeUndefined();
+    await editor.connectors.remove(id);
   });
 
   it('kelompok yang masih menandai jalur tidak bisa dihapus', async () => {

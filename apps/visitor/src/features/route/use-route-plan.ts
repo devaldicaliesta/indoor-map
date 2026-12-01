@@ -4,7 +4,9 @@ import { useExplore, useExploreStore } from '../search/explore-context';
 
 /** Rute yang sedang ditampilkan; `null` tanpa asal atau tujuan, atau saat asal sedang diganti. */
 export function useRoutePlan(): RoutePlan | null {
-  const { route } = useExplore();
+  const explore = useExplore();
+  const staffRoute = useExploreStore((s) => s.staffRoute);
+  const { route } = staffRoute && explore.staff ? explore.staff : explore;
   const origin = useExploreStore((s) => s.origin);
   const destination = useExploreStore((s) => s.destination);
   const accessible = useExploreStore((s) => s.accessible);

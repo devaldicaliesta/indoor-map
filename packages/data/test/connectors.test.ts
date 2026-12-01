@@ -7,6 +7,7 @@ const row = {
   name: 'Eskalator naik',
   direction: 'up' as const,
   is_accessible: false,
+  access_group_id: null,
   connector_stops: [
     { floor_id: 'gf', node_id: 'n1' },
     { floor_id: 'l1', node_id: 'n2' },
@@ -32,5 +33,11 @@ describe('baris konektor', () => {
     expect(
       mapConnectorRow({ ...row, kind: 'stairs', direction: null, connector_stops: null }),
     ).toMatchObject({ kind: 'stairs', direction: null, stops: [] });
+  });
+
+  it('konektor terbatas membawa kelompok aksesnya', () => {
+    expect(mapConnectorRow({ ...row, access_group_id: 'g-staf' })).toMatchObject({
+      accessGroupId: 'g-staf',
+    });
   });
 });

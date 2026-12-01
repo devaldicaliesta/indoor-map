@@ -50,3 +50,25 @@ export function RoutePreferences() {
     </fieldset>
   );
 }
+
+/** "Rute staf": hanya bila pengguna yang login punya jalur terbatas di venue ini. */
+export function StaffRouteToggle() {
+  const { t } = useTranslation();
+  const { staff, store } = useExplore();
+  const staffRoute = useExploreStore((s) => s.staffRoute);
+  if (!staff) return null;
+  return (
+    <label className="flex cursor-pointer items-start gap-2">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-ink"
+        checked={staffRoute}
+        onChange={(e) => store.getState().setStaffRoute(e.target.checked)}
+      />
+      <span>
+        <span className="font-bold">{t('route.staffRoute')}</span>
+        <span className="block text-ink-muted text-sm">{t('route.staffRouteHint')}</span>
+      </span>
+    </label>
+  );
+}

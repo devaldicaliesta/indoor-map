@@ -35,6 +35,7 @@ describe('baris graf', () => {
       one_way: false,
       open_time: null,
       close_time: null,
+      access_group_id: null,
     };
     expect(mapEdgeRow(edgeRow)).toEqual({
       id: 'e1',
@@ -48,6 +49,9 @@ describe('baris graf', () => {
     expect(
       mapEdgeRow({ ...edgeRow, one_way: true, open_time: '22:00:00', close_time: '06:00:00' }),
     ).toMatchObject({ oneWay: true, hours: { open: '22:00', close: '06:00' } });
+    expect(mapEdgeRow({ ...edgeRow, access_group_id: 'g-staf' })).toMatchObject({
+      accessGroupId: 'g-staf',
+    });
   });
 
   it('node yang bukan titik ditolak', () => {

@@ -13,6 +13,7 @@ import {
   type Position,
   removeNode,
   reverseEdge,
+  setEdgeAccessGroup,
   setEdgeHours,
   setEdgeOneWay,
   splitEdge,
@@ -168,5 +169,63 @@ describe('edit edge satu arah dan berjam', () => {
     expect(Object.values(merged.edges)).toEqual([
       expect.objectContaining({ from: 'a', to: 'b', accessible: true, oneWay: false, hours: null }),
     ]);
+  });
+});
+
+describe('edge jalur terbatas', () => {
+  const STAFF = 'g-staf';
+
+  it('ditandai dan dilepas; tanda yang sama tidak membuat perubahan', () => {
+    let graph = line(['a', 'b']);
+    graph = applyGraphPatch(graph, setEdgeAccessGroup(graph, 'a-b', STAFF));
+    expect(graph.edges['a-b']?.accessGroupId).toBe(STAFF);
+    expect(setEdgeAccessGroup(graph, 'a-b', STAFF).edges).toEqual([]);
+    graph = applyGraphPatch(graph, setEdgeAccessGroup(graph, 'a-b', null));
+    expect(graph.edges['a-b']?.accessGroupId).toBeNull();
+    expect(setEdgeAccessGroup(line(['a', 'b']), 'a-b', null).edges).toEqual([]);
+  });
+
+  it('pisah edge terbatas: kedua bagian tetap terbatas', () => {
+    const graph = line(['a', 'b'], { 'a-b': { accessGroupId: STAFF } });
+    const patch = splitEdge(graph, 'a-b', null, () => 'n1');
+    if (!patch) throw new Error('tidak terpisah');
+    const edges = Object.values(applyGraphPatch(graph, patch).edges);
+    expect(edges.map((e) => e.accessGroupId)).toEqual([STAFF, STAFF]);
+  });
+
+  it('hapus node tengah: disambung hanya bila kelompoknya sama', () => {
+    const same = line(['a', 'b', 'c'], {
+      'a-b': { accessGroupId: STAFF },
+      'b-c': { accessGroupId: STAFF },
+    });
+    const joined = applyGraphPatch(same, removeNode(same, 'b') ?? { nodes: [], edges: [] });
+    expect(Object.values(joined.edges)).toEqual([
+      expect.objectContaining({ from: 'a', to: 'c', accessGroupId: STAFF }),
+    ]);
+
+    // Ruas publik tidak boleh ikut menjadi terbatas.
+    const mixed = line(['a', 'b', 'c'], { 'b-c': { accessGroupId: STAFF } });
+    const cut = applyGraphPatch(mixed, removeNode(mixed, 'b') ?? { nodes: [], edges: [] });
+    expect(Object.keys(cut.edges)).toEqual([]);
+  });
+
+  it('gabung node: publik bila salah satu edge sejajar publik', () => {
+    const graph: NavGraph = {
+      nodes: { a: node('a', 0), b: node('b', 10), c: node('c', 10, 0.2) },
+      edges: {
+        'a-b': {
+          id: 'a-b',
+          floorId: 'f1',
+          from: 'a',
+          to: 'b',
+          lengthM: 10,
+          accessible: true,
+          accessGroupId: STAFF,
+        },
+        'a-c': { id: 'a-c', floorId: 'f1', from: 'a', to: 'c', lengthM: 10, accessible: true },
+      },
+    };
+    const merged = applyGraphPatch(graph, mergeNodes(graph, 'b', 'c') ?? { nodes: [], edges: [] });
+    expect(Object.values(merged.edges)).toEqual([expect.objectContaining({ accessGroupId: null })]);
   });
 });

@@ -20,7 +20,7 @@ import {
   targetOfPlace,
   tripSegments,
 } from './route-model';
-import { RoutePreferences } from './route-preferences';
+import { RoutePreferences, StaffRouteToggle } from './route-preferences';
 import { STEP_ICONS } from './step-icons';
 import { useRoutePlan } from './use-route-plan';
 
@@ -300,6 +300,7 @@ export function RoutePanel() {
         {t('route.accessible')}
       </label>
       <RoutePreferences />
+      <StaffRouteToggle />
       {!plan && routeStatus === 'loading' ? (
         <p role="status" className="text-ink-muted">
           {t('route.preparing')}

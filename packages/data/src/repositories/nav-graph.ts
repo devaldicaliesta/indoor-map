@@ -25,10 +25,11 @@ type EdgeRow = Pick<
   | 'one_way'
   | 'open_time'
   | 'close_time'
+  | 'access_group_id'
 >;
 
 const EDGE_COLUMNS =
-  'id, floor_id, from_node_id, to_node_id, length_m, is_accessible, one_way, open_time, close_time';
+  'id, floor_id, from_node_id, to_node_id, length_m, is_accessible, one_way, open_time, close_time, access_group_id';
 
 /** Perubahan graf yang belum tersimpan, sudah digabung per id (yang terakhir menang). */
 export interface NavGraphChanges {
@@ -90,6 +91,7 @@ export function mapEdgeRow(row: EdgeRow): NavEdge {
     ...(row.open_time && row.close_time
       ? { hours: { open: row.open_time.slice(0, 5), close: row.close_time.slice(0, 5) } }
       : {}),
+    ...(row.access_group_id ? { accessGroupId: row.access_group_id } : {}),
   };
 }
 
@@ -154,6 +156,7 @@ export function createNavGraphRepository(db: Db): NavGraphRepository {
             one_way: edge.oneWay ?? false,
             open_time: edge.hours?.open ?? null,
             close_time: edge.hours?.close ?? null,
+            access_group_id: edge.accessGroupId ?? null,
           })),
           { onConflict: 'id' },
         );

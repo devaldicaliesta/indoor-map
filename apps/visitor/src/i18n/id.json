@@ -162,6 +162,8 @@
     "preferences": "Preferensi konektor",
     "preferEscalator": "Utamakan eskalator",
     "avoidStairs": "Hindari tangga",
+    "staffRoute": "Rute staf",
+    "staffRouteHint": "Memakai jalur khusus kelompok Anda. Matikan untuk melihat rute pengunjung umum.",
     "distance": "{{distance}} m",
     "duration_one": "± {{count}} menit",
     "duration_other": "± {{count}} menit",
@@ -202,6 +204,11 @@
     "loading": "Memuat peta…",
     "unavailable": "Peta tidak tersedia.",
     "locationMissing": "Lokasi tidak ditemukan di peta."
+  },
+  "staff": {
+    "signIn": "Masuk sebagai staf",
+    "title": "Masuk sebagai staf",
+    "description": "Petugas dengan akun PanduArah organisasi ini mendapat rute lewat jalur khusus kelompoknya."
   },
   "private": {
     "title": "Peta privat",
