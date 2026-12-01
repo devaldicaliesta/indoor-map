@@ -707,6 +707,21 @@ Dipecah (2026-11-30) karena menyentuh skema, snapshot, routing, Editor, dan Visi
   - [ ] Staf yang login mendapat rute lebih pendek lewat jalur terbatas
 - **Konteks keamanan:** jalankan `ecc-security-review` (policy Storage, RLS) sebelum PR.
 
+Dipecah (2026-12-01) karena menyentuh skema, RLS, Storage, publish, routing, Admin, dan Visitor:
+
+- **T-557a · Data, publish, dan routing jalur terbatas:** migrasi kelompok akses dan anggotanya,
+  penanda kelompok di edge, konektor, dan area (koridor, pintu), RLS dan pgTAP; publish memisahkan
+  elemen terbatas dari snapshot publik (termasuk `v{n}.json`) dan menulis graf per kelompok ke
+  bucket privat `restricted-graphs` (baca: anggota kelompok), ikut rollback; `packages/data`
+  membaca kelompok dan graf terbatas pengguna; `packages/routing`/`domain` menggabungkan graf.
+  Verifikasi TC-NVX-13, 15, bagian unit TC-NVX-12. Selesai jika: snapshot publik tanpa elemen
+  terbatas, berkas graf terbatas ditolak tanpa login atau dari kelompok lain, dan graf gabungan
+  memberi rute lebih pendek.
+- **T-557b · Admin dan Visitor jalur terbatas:** Admin mengelola kelompok dan anggotanya, menandai
+  edge/konektor/area di Editor, uji rute per kelompok; Visitor login memuat graf kelompoknya dan
+  pilihan "Rute staf" (dengan estimasi durasi); Info Point tetap publik. Verifikasi TC-NVX-12, 14,
+  TC-SEC-74; bukti `e2e/evidence/T-557/`.
+
 ## F2-G · Perangkat Info Point
 
 ### T-561 · Pairing, status, dan reload jarak jauh
