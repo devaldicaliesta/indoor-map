@@ -114,6 +114,7 @@ Aturan: snapshot tidak pernah berisi data pribadi, email, atau data pengaturan s
   - pintu gedung: dua arah, bobot 0, menghubungkan lantai dasar gedung dengan Area Luar
 - **Algoritma:** A* dengan heuristik jarak lurus (haversine) ditambah penalti beda lantai minimal. Graf tipikal < 20.000 edge, jadi jalan di browser.
 - **Filter saat hitung:** elemen tertutup (dari penutupan aktif) dibuang; mode aksesibel hanya memakai edge dan konektor `accessible = true`.
+- **Preferensi konektor (pilihan pengunjung):** "Utamakan eskalator" menambah 40 m ekuivalen per lantai ke lift dan tangga, "Hindari tangga" menambah 100 m ekuivalen per lantai ke tangga (`connectorPenalty` di `routing/src/costs.ts`). Hanya penalti, bukan larangan: konektor yang dihindari tetap dipakai bila tidak ada jalan lain, dan heuristik A* tetap sah karena bobot hanya bertambah.
 - **Tujuan dengan banyak titik masuk:** jalankan satu pencarian ke node super-tujuan virtual yang terhubung ke semua titik masuk (hasil otomatis ke yang terdekat).
 - **Instruksi:** jalur dipecah per segmen; perubahan arah > 30° menjadi belok kiri/kanan; konektor menjadi instruksi naik/turun/lift/tangga/keluar gedung/masuk gedung; teks dari template sesuai bahasa.
 - **Hasil:** `{ ok: true, legs: Leg[], distanceM, steps: Step[] }` atau `{ ok: false, reason: 'no_path' | 'origin_invalid' | 'accessible_blocked' | 'closed' }`.
