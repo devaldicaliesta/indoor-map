@@ -163,13 +163,17 @@ describe('rute dengan preferensi konektor', () => {
     expect(connectorCostOf(penalised)).toBeCloseTo(connectorCostOf(base), 9);
   });
 
-  it('tidak mengubah mode aksesibel: lift tetap satu-satunya pilihan', () => {
-    const result = findRoute(
-      graph,
-      { kind: 'node', nodeId: 's' },
-      { kind: 'node', nodeId: 'g' },
-      { accessible: true, preferences: { preferEscalator: true } },
-    );
-    expect(connectorsUsed(result)).toEqual(['lift']);
+  it('diabaikan pada rute aksesibel: bobotnya sama dengan tanpa preferensi', () => {
+    const ends = [
+      { kind: 'node' as const, nodeId: 's' },
+      { kind: 'node' as const, nodeId: 'g' },
+    ] as const;
+    const plain = findRoute(graph, ...ends, { accessible: true });
+    const preferred = findRoute(graph, ...ends, {
+      accessible: true,
+      preferences: { preferEscalator: true, avoidStairs: true },
+    });
+    expect(connectorsUsed(preferred)).toEqual(['lift']);
+    expect(preferred.ok && preferred.costM).toBe(plain.ok && plain.costM);
   });
 });

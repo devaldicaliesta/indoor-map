@@ -81,7 +81,8 @@ export function findRoute(
   const accessible = options.accessible ?? false;
   const closures = activeClosures(options.closures ?? [], options.now);
   const hours = edgesClosedByHours(graph, options.openAt);
-  const penalties = preferencePenalties(graph, options.preferences);
+  // Rute aksesibel sudah dibatasi ke konektor aksesibel; preferensi tidak berlaku di sana.
+  const penalties = accessible ? null : preferencePenalties(graph, options.preferences);
   const run = (
     onlyAccessible: boolean,
     active: readonly RouteClosure[],

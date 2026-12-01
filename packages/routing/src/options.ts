@@ -30,7 +30,10 @@ export interface RouteOptions {
    * dari `now` karena pemanggil bisa menyaring penutupan sendiri. Tanpa ini jam buka diabaikan.
    */
   openAt?: { at: Date | number; timeZone: string };
-  /** Preferensi konektor (utamakan eskalator, hindari tangga): penalti, bukan larangan. */
+  /**
+   * Preferensi konektor (utamakan eskalator, hindari tangga): penalti, bukan larangan. Diabaikan
+   * pada rute aksesibel.
+   */
   preferences?: ConnectorPreferences;
 }
 
