@@ -739,6 +739,19 @@ Dipecah (2026-12-01) karena menyentuh skema, RLS, Storage, publish, routing, Adm
 - **Verifikasi:** TC-DEV-01 s.d. 03, TC-SEC-77; bukti `e2e/evidence/T-561/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:** perangkat yang dimatikan tampil offline dalam ≤ 2 menit, dan reload dari Admin dijalankan perangkat.
 
+Dipecah (2026-12-01). Keputusan pemilik: "Wajib pairing" diatur per venue; venue baru aktif,
+venue yang sudah ada mati sampai Admin menyalakannya.
+
+- **T-561a · Pairing, heartbeat, dan reload di sisi data dan perangkat:** migrasi (pengaturan
+  venue, token perangkat, kode pairing sekali pakai 10 menit, permintaan reload), RPC anon
+  `pair_info_point` dan `info_point_heartbeat` (hanya perangkat bertoken yang tercatat online),
+  RPC Admin buat kode, cabut, dan reload (tercatat di audit), pgTAP dan integrasi, repository;
+  Visitor Info Point: layar pairing bila venue mewajibkan, heartbeat 30 detik dengan versi peta,
+  muat ulang saat diminta. Bawaan pengaturan untuk venue baru tetap mati sampai T-561b.
+- **T-561b · Daftar perangkat di Admin:** `DataTable` Info Point dengan status online/offline
+  (≤ 2 menit), terakhir aktif, versi peta, aksi buat kode pairing, cabut, reload satu/semua, dan
+  sakelar "Wajib pairing" per venue (bawaan venue baru aktif); E2E TC-DEV-01 s.d. 03, TC-SEC-77.
+
 ### T-562 · Shell Windows (WPF)
 
 - **Untuk:** FR-DEV-08
