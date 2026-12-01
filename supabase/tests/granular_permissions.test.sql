@@ -222,7 +222,7 @@ select lives_ok(
              'corridor', 'SRID=4326;POLYGON((106.8002 -6.1002, 106.8003 -6.1002, 106.8003 -6.1003, 106.8002 -6.1002))') $$,
   'Proses server tanpa pengguna tidak dibatasi izin granular');
 select ok(
-  (select count(*) = 16 from pg_trigger where tgname like '%\_require\_module' and tgname <> 'edit_locks_require_module'),
+  (select count(*) = 18 from pg_trigger where tgname like '%\_require\_module' and tgname <> 'edit_locks_require_module'),
   'Semua tabel modul dijaga trigger izin');
 
 select * from finish();
