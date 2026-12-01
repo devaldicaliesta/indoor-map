@@ -99,6 +99,7 @@ export function connectorDraftOf(connector: Connector) {
     direction: connector.direction,
     accessible: connector.accessible,
     floorIds: connector.stops.map((s) => s.floorId),
+    accessGroupId: connector.accessGroupId ?? null,
   };
 }
 

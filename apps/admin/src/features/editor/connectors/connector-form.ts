@@ -41,6 +41,8 @@ export interface ConnectorForm {
   stairsFrom: string;
   stairsTo: string;
   doorFloor: string | null;
+  /** Kelompok akses konektor terbatas; `null` = publik. */
+  accessGroupId: string | null;
 }
 
 export interface FormPlace {
@@ -91,6 +93,7 @@ export function initialForm(connector: Connector | null, place: FormPlace): Conn
     stairsFrom: connector?.kind === 'stairs' ? (byLevel[0] ?? floor.id) : (below?.id ?? floor.id),
     stairsTo: connector?.kind === 'stairs' ? (byLevel.at(-1) ?? floor.id) : (above?.id ?? floor.id),
     doorFloor,
+    accessGroupId: connector?.accessGroupId ?? null,
   };
 }
 
@@ -119,6 +122,7 @@ export function formDraft(form: ConnectorForm, place: FormPlace): ConnectorDraft
     direction: form.kind === 'escalator' ? form.direction : null,
     accessible: form.accessible,
     floorIds: formFloorIds(form, place),
+    accessGroupId: form.accessGroupId,
   };
 }
 

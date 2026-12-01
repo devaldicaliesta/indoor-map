@@ -2,6 +2,7 @@ import type { Connector, Floor, NavNode, VenueId } from '@indoor/domain';
 import { Button } from '@indoor/ui';
 import { useState } from 'react';
 import { useVenueSelection } from '../../../app/venue-store';
+import { useAccessGroups } from '../../access-groups/queries';
 import { useConnectorDialog } from './connector-dialog-store';
 import { CONNECTOR_KIND_LABELS } from './connector-form';
 import { useConnectorMutations, useConnectors, useVenueFloors } from './queries';
@@ -28,6 +29,10 @@ function ConnectorDetails({
   canEdit: boolean;
 }) {
   const floors = useVenueFloors(venueId).data?.floors ?? [];
+  const groups = useAccessGroups(venueId).data ?? [];
+  const group = connector.accessGroupId
+    ? (groups.find((g) => g.id === connector.accessGroupId)?.name ?? 'Kelompok tidak dikenal')
+    : 'Publik';
   const openEdit = useConnectorDialog((s) => s.openEdit);
   const { remove } = useConnectorMutations(venueId);
   const [confirming, setConfirming] = useState(false);
@@ -38,6 +43,7 @@ function ConnectorDetails({
       : []),
     ['Lantai', stopNames(connector, floors)],
     ['Kursi roda', connector.accessible ? 'Bisa dilalui' : 'Tidak'],
+    ['Kelompok akses', group],
   ];
   return (
     <div className="grid gap-3 border-line border-t pt-3">

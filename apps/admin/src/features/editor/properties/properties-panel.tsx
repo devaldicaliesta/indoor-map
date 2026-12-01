@@ -1,5 +1,11 @@
 import type { FloorFeature } from '@indoor/data';
-import { type DrawKind, drawKindsFor, KIND_SHAPE, type ValidationIssue } from '@indoor/domain';
+import {
+  type DrawKind,
+  drawKindsFor,
+  isRestrictableKind,
+  KIND_SHAPE,
+  type ValidationIssue,
+} from '@indoor/domain';
 import type { MapDisplay } from '@indoor/map-core';
 import {
   Button,
@@ -10,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@indoor/ui';
+import { AccessGroupSelect } from '../../access-groups/access-group-select';
 import { EntranceField } from '../graph/entrance-field';
 import { GraphProperties } from '../graph/graph-properties';
 import { drawKindLabel, drawKindValue, FEATURE_KIND_LABELS } from '../labels';
@@ -157,6 +164,15 @@ export function PropertiesPanel({
       ) : null}
       {p.kind === 'model3d' ? (
         <ModelFields feature={feature} session={session} canEdit={canEdit} />
+      ) : null}
+      {isRestrictableKind(p.kind) ? (
+        <AccessGroupSelect
+          venueId={session.venueId}
+          value={p.accessGroupId}
+          disabled={!canEdit}
+          onChange={(groupId) => session.update(p.id, { accessGroupId: groupId ?? undefined })}
+          subject="area ini"
+        />
       ) : null}
       {p.kind === 'unit' || p.kind === 'facility' ? (
         <EntranceField featureId={p.id} canEdit={canEditGraph} />
