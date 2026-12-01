@@ -11,6 +11,7 @@ import { ArrowDownUpIcon } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { data } from '../../../app/data-client';
+import { AudienceSelect } from './audience-select';
 import { closureText, type FailureContext, failureText } from './failure-text';
 import { type PlaceDisplay, PlaceField } from './place-field';
 import { floorText, type PlaceOption, placeKey, placeName, placeOptions } from './place-options';
@@ -287,6 +288,7 @@ export function TestRoutePanel({
           <LanguageToggle />
         </div>
         <PreferenceToggles disabled={accessible} />
+        <AudienceSelect venueId={venueId} />
       </div>
       <div className="min-h-0 overflow-x-hidden overflow-y-auto p-3">
         {!from || !to ? (

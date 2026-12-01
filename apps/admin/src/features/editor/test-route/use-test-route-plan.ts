@@ -41,9 +41,13 @@ export function useTestRoutePlan(sources: RouteSources | null, timezone: string)
   const to = useTestRouteStore((s) => s.to);
   const accessible = useTestRouteStore((s) => s.accessible);
   const preferences = useTestRouteStore((s) => s.preferences);
+  const accessGroup = useTestRouteStore((s) => s.accessGroup);
   const version = useTestRouteStore((s) => s.version);
   const now = useNow(CLOSURE_REFRESH_MS);
-  const data = useMemo(() => (sources ? routeDataFromDraft(sources) : null), [sources]);
+  const data = useMemo(
+    () => (sources ? routeDataFromDraft(sources, { accessGroup }) : null),
+    [sources, accessGroup],
+  );
   const graph = useMemo(() => (data ? buildRouteGraph(data) : null), [data]);
   const plan = useMemo(
     () =>

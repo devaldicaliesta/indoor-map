@@ -25,6 +25,8 @@ interface TestRouteState {
   accessible: boolean;
   /** Preferensi konektor seperti di Visitor (utamakan eskalator, hindari tangga). */
   preferences: ConnectorPreferences;
+  /** Rute anggota kelompok akses ini (jalur publik + jalurnya); `null` = pengunjung umum. */
+  accessGroup: string | null;
   language: SnapshotLanguage;
   /** Ujung yang sedang dipilih lewat klik peta. */
   picking: RouteEndName | null;
@@ -49,6 +51,7 @@ interface TestRouteState {
   swap(): void;
   setAccessible(accessible: boolean): void;
   setPreferences(preferences: ConnectorPreferences): void;
+  setAccessGroup(accessGroup: string | null): void;
   setLanguage(language: SnapshotLanguage): void;
   startPicking(end: RouteEndName): void;
   stopPicking(): void;
@@ -65,6 +68,8 @@ const EMPTY = {
   plan: null,
   activeStep: null,
   focus: null,
+  // Kelompok milik venue, jadi ikut dikosongkan saat venue berganti.
+  accessGroup: null,
 } as const;
 
 /** Keadaan Uji rute; bertahan saat lantai berganti karena rute bisa melewati beberapa lantai. */
@@ -94,6 +99,9 @@ export const useTestRouteStore = create<TestRouteState>()((set, get) => ({
   },
   setPreferences(preferences) {
     set((s) => ({ preferences, version: s.version + 1, activeStep: null }));
+  },
+  setAccessGroup(accessGroup) {
+    set((s) => ({ accessGroup, version: s.version + 1, activeStep: null }));
   },
   setLanguage(language) {
     set({ language });
