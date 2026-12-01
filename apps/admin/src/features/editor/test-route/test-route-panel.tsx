@@ -18,7 +18,7 @@ import { floorText, type PlaceOption, placeKey, placeName, placeOptions } from '
 import { RouteSteps } from './route-steps';
 import { type RouteEndName, useTestRouteStore } from './test-route-store';
 import { type RouteSources, useRouteSources } from './use-route-sources';
-import { stepFocus, useTestRoutePlan } from './use-test-route-plan';
+import { stepFocus, useRestrictedOnly, useTestRoutePlan } from './use-test-route-plan';
 
 const meters = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 const END_LABELS: Record<RouteEndName, string> = { from: 'Dari', to: 'Ke' };
@@ -220,6 +220,7 @@ export function TestRoutePanel({
     useQuery({ queryKey: ['venue', venueId], queryFn: () => data.venues.get(venueId) }).data
       ?.timezone ?? 'Asia/Jakarta';
   const plan = useTestRoutePlan(sources, timezone);
+  const restrictedOnly = useRestrictedOnly(sources, plan);
 
   useEffect(() => useTestRouteStore.getState().selectVenue(venueId), [venueId]);
   useEffect(() => () => useTestRouteStore.getState().stopPicking(), []);
@@ -244,8 +245,9 @@ export function TestRoutePanel({
       },
       edgeFloorId: (id) => sources.graph.edges[id]?.floorId ?? null,
       timezone,
+      restrictedOnly,
     };
-  }, [sources, accessible, timezone]);
+  }, [sources, accessible, timezone, restrictedOnly]);
 
   const ends = { from, to };
   const field = (end: RouteEndName) => (

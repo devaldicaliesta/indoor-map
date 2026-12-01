@@ -156,5 +156,11 @@ describe('rute dengan jalur terbatas', () => {
     expect(ids(routeDataFromDraft(draft, { accessGroup: 'kelompok-lain' }).graph)).toEqual(
       ids(publicSnapshot.graph),
     );
+    expect(ids(routeDataFromDraft(draft, { everyGroup: true }).graph).edges).toEqual([
+      'ab',
+      'ad',
+      'bc',
+      'cd',
+    ]);
   });
 });

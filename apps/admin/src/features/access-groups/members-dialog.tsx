@@ -32,6 +32,8 @@ export function MembersDialog({
   const members = useAccessGroupMembers(group.id);
   const toggle = useToggleMember(venueId, group.id);
   const [query, setQuery] = useState('');
+  // Centang langsung tampil; setelah server menjawab, daftar anggota dari server yang berlaku lagi.
+  const [pending, setPending] = useState<Readonly<Record<string, boolean>>>({});
   const current = new Set(members.data ?? []);
   const needle = query.trim().toLowerCase();
   const shown = (candidates.data ?? []).filter(
@@ -81,9 +83,18 @@ export function MembersDialog({
                   <input
                     type="checkbox"
                     className="size-4 accent-ink"
-                    checked={current.has(c.userId)}
-                    disabled={toggle.isPending}
-                    onChange={(e) => toggle.mutate({ userId: c.userId, member: e.target.checked })}
+                    checked={pending[c.userId] ?? current.has(c.userId)}
+                    disabled={c.userId in pending}
+                    onChange={(e) => {
+                      const member = e.target.checked;
+                      setPending((p) => ({ ...p, [c.userId]: member }));
+                      toggle.mutate(
+                        { userId: c.userId, member },
+                        {
+                          onSettled: () => setPending(({ [c.userId]: _, ...rest }) => rest),
+                        },
+                      );
+                    }}
                   />
                   <span className="min-w-0">
                     <span className="block truncate font-bold">{c.fullName}</span>

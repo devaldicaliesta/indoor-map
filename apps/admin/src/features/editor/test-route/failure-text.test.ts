@@ -200,4 +200,18 @@ describe('alasan uji rute gagal', () => {
   it('jalur di luar jam buka tidak dilaporkan sebagai jaringan terputus', () => {
     expect(failureText(failed('outside_hours', null), context).title).toBe('Rute di luar jam buka');
   });
+
+  it('rute umum yang hanya ada lewat jalur terbatas tidak disebut jaringan terputus', () => {
+    const restricted = { ...context, restrictedOnly: true };
+    expect(failureText(failed('no_path', null), restricted).title).toBe(
+      'Hanya lewat jalur terbatas',
+    );
+    expect(failureText(failed('destination_invalid', null), restricted).title).toBe(
+      'Hanya lewat jalur terbatas',
+    );
+    // Penutupan tetap disebut sebagai penutupan.
+    expect(failureText(failed('closed', null, ['c2']), restricted).title).toBe(
+      'Rute tertutup sementara',
+    );
+  });
 });

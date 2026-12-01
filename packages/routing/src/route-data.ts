@@ -61,8 +61,9 @@ type Restrictable = { accessGroupId?: string | null | undefined };
  * kelompok lain dibuang, begitu juga node yang hanya dipakai elemen itu, sama dengan snapshot
  * publik ditambah graf kelompok setelah publish.
  */
-function graphFor(draft: RouteDraft, group: string | null) {
-  const allowed = (item: Restrictable) => !item.accessGroupId || item.accessGroupId === group;
+function graphFor(draft: RouteDraft, group: string | null, everyGroup: boolean) {
+  const allowed = (item: Restrictable) =>
+    everyGroup || !item.accessGroupId || item.accessGroupId === group;
   const edges = Object.values(draft.graph.edges);
   const used = (keep: boolean) => {
     const ids = new Set<string>();
@@ -90,12 +91,17 @@ function graphFor(draft: RouteDraft, group: string | null) {
  * terurut, dan lokasi nonaktif permanen dibuang. Rute uji di Admin karena itu sama dengan rute
  * pengunjung setelah draft yang sama dipublish. `accessGroup`: rute anggota kelompok itu (jalur
  * publik + jalur kelompoknya); tanpa nilai ini rute pengunjung umum tanpa jalur terbatas.
+ * `everyGroup`: semua jalur terbatas ikut, untuk mengetahui apakah rute umum gagal karenanya.
  */
 export function routeDataFromDraft(
   draft: RouteDraft,
-  options: { accessGroup?: string | null } = {},
+  options: { accessGroup?: string | null; everyGroup?: boolean } = {},
 ): RouteData {
-  const { allowed, ...graph } = graphFor(draft, options.accessGroup ?? null);
+  const { allowed, ...graph } = graphFor(
+    draft,
+    options.accessGroup ?? null,
+    options.everyGroup ?? false,
+  );
   return {
     floors: draft.floors,
     graph: snapshotGraph(graph),
