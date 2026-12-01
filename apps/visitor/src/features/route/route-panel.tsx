@@ -20,6 +20,7 @@ import {
   targetOfPlace,
   tripSegments,
 } from './route-model';
+import { RoutePreferences } from './route-preferences';
 import { STEP_ICONS } from './step-icons';
 import { useRoutePlan } from './use-route-plan';
 
@@ -192,8 +193,9 @@ function StepMode({
 }
 
 /**
- * Panel rute: dari (bisa diganti) dan ke, tukar, sakelar rute aksesibel, ringkasan jarak dan
- * lantai yang dilewati, lalu daftar langkah atau mode langkah. Rute dihitung di perangkat.
+ * Panel rute: dari (bisa diganti) dan ke, tukar, sakelar rute aksesibel dan preferensi konektor,
+ * ringkasan jarak dan lantai yang dilewati, lalu daftar langkah atau mode langkah. Rute dihitung
+ * di perangkat.
  */
 export function RoutePanel() {
   const { t, i18n } = useTranslation();
@@ -297,6 +299,7 @@ export function RoutePanel() {
         />
         {t('route.accessible')}
       </label>
+      <RoutePreferences />
       {!plan && routeStatus === 'loading' ? (
         <p role="status" className="text-ink-muted">
           {t('route.preparing')}

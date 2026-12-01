@@ -5,7 +5,7 @@ import {
   type ExploreTarget,
   NO_DIRECTORY_FILTER,
 } from '@indoor/domain';
-import type { RoutePlace } from '@indoor/routing';
+import type { ConnectorPreferences, RoutePlace } from '@indoor/routing';
 import { createStore } from 'zustand';
 import type { SheetSnap } from '../../components/sheet-snap';
 
@@ -56,6 +56,8 @@ export interface ExploreState {
   nearestMissing: NearestList | null;
   /** Rute kursi roda: hanya jalur dan konektor yang aksesibel. */
   accessible: boolean;
+  /** Preferensi konektor (utamakan eskalator, hindari tangga); objek baru setiap berubah. */
+  preferences: ConnectorPreferences;
   /** Langkah yang sedang dilihat di mode langkah; `null` = daftar langkah. */
   activeStep: number | null;
   /** Naik setiap rute baru dihitung untuk asal/tujuan/mode baru, agar kamera membingkainya sekali. */
@@ -94,6 +96,7 @@ export interface ExploreState {
   cancelOrigin(): void;
   closeRoute(): void;
   setAccessible(accessible: boolean): void;
+  setPreferences(preferences: ConnectorPreferences): void;
   /** Tukar asal dan tujuan; hanya untuk asal berupa tempat (bukan QR atau titik di peta). */
   swap(origin: RoutePlace, destination: ExploreTarget): void;
   showStep(step: number | null): void;
@@ -119,6 +122,7 @@ const INITIAL = {
   nearestFor: null as NearestList | null,
   nearestMissing: null as NearestList | null,
   accessible: false,
+  preferences: {} as ConnectorPreferences,
   activeStep: null,
   routeSeq: 0,
   closures: [] as readonly Closure[],
@@ -358,6 +362,8 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
 
     setAccessible: (accessible) =>
       set((s) => ({ accessible, activeStep: null, routeSeq: s.routeSeq + 1 })),
+    setPreferences: (preferences) =>
+      set((s) => ({ preferences, activeStep: null, routeSeq: s.routeSeq + 1 })),
 
     swap: (origin, destination) =>
       set((s) => ({

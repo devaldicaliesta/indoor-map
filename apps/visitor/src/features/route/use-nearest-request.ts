@@ -20,11 +20,12 @@ export function useNearestRequest() {
   const accessible = useExploreStore((s) => s.accessible);
   const closures = useExploreStore((s) => s.closures);
   const hoursAt = useExploreStore((s) => s.hoursAt);
+  const preferences = useExploreStore((s) => s.preferences);
 
   useEffect(() => {
     if (!nearestFor || !origin || choosing) return;
     const candidates = candidatesFor(snapshot, index, nearestFor);
-    const found = nearest(origin, candidates, accessible, closures, hoursAt);
+    const found = nearest(origin, candidates, accessible, closures, hoursAt, preferences);
     if (found === undefined) return;
     store.getState().resolveNearest(found);
   }, [
@@ -34,6 +35,7 @@ export function useNearestRequest() {
     accessible,
     closures,
     hoursAt,
+    preferences,
     snapshot,
     index,
     store,

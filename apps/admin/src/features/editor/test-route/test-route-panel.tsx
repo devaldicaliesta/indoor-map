@@ -1,5 +1,10 @@
 import { type FacilityType, SNAPSHOT_LANGUAGES, type VenueId } from '@indoor/domain';
-import { instructionText, type RoutePlace, type RoutePlan } from '@indoor/routing';
+import {
+  type ConnectorPreferences,
+  instructionText,
+  type RoutePlace,
+  type RoutePlan,
+} from '@indoor/routing';
 import { Button, cn, Skeleton, StatusDot } from '@indoor/ui';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDownUpIcon } from 'lucide-react';
@@ -164,6 +169,39 @@ function Result({
  * Panel Uji rute: asal dan tujuan (lokasi, unit, fasilitas, QR titik asal, Info Point, atau klik
  * di peta), mode kursi roda, lalu jarak dan langkah ID/EN dari draft, atau alasan bila gagal.
  */
+const PREFERENCES: readonly { key: keyof ConnectorPreferences; label: string }[] = [
+  { key: 'preferEscalator', label: 'Utamakan eskalator' },
+  { key: 'avoidStairs', label: 'Hindari tangga' },
+];
+
+/** Preferensi konektor seperti di Visitor; tidak berlaku di mode kursi roda. */
+function PreferenceToggles({ disabled }: { disabled: boolean }) {
+  const preferences = useTestRouteStore((s) => s.preferences);
+  return (
+    <fieldset
+      disabled={disabled}
+      className={cn('flex flex-wrap gap-x-4 gap-y-1', disabled && 'text-ink-muted')}
+    >
+      <legend className="sr-only">Preferensi konektor</legend>
+      {PREFERENCES.map(({ key, label }) => (
+        <label key={key} className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+          <input
+            type="checkbox"
+            className="size-4 accent-ink"
+            checked={preferences[key] ?? false}
+            onChange={(e) =>
+              useTestRouteStore
+                .getState()
+                .setPreferences({ ...preferences, [key]: e.target.checked })
+            }
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export function TestRoutePanel({
   venueId,
   facilityTypes,
@@ -248,6 +286,7 @@ export function TestRoutePanel({
           </label>
           <LanguageToggle />
         </div>
+        <PreferenceToggles disabled={accessible} />
       </div>
       <div className="min-h-0 overflow-x-hidden overflow-y-auto p-3">
         {!from || !to ? (
