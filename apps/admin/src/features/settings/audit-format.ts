@@ -90,10 +90,13 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   display_settings: 'Tampilan',
   facility_types: 'Jenis fasilitas',
   instruction_templates: 'Template instruksi',
+  access_groups: 'Kelompok akses',
+  access_group_members: 'Anggota kelompok akses',
 };
 
 const FIELD_LABELS: Record<string, string> = {
   name: 'nama',
+  access_group_id: 'kelompok akses',
   code: 'kode',
   unit_code: 'kode unit',
   description: 'deskripsi',

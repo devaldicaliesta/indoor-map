@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GeometrySchema, PolygonSchema, PositionSchema } from './geometry';
+import type { RestrictedGraph } from './restricted-graph';
 import {
   INSTRUCTION_ACTIONS,
   SEARCH_TARGET_KINDS,
@@ -280,4 +281,11 @@ export function parsePublishedGraph(value: unknown): SnapshotGraph {
 /** Berkas graf terpisah (`v{n}.graph.json`). */
 export function parseSnapshotGraph(value: unknown): SnapshotGraph {
   return GraphSchema.parse(value);
+}
+
+const RestrictedGraphSchema = z.object({ graph: GraphSchema, features: z.array(FeatureSchema) });
+
+/** Berkas graf terbatas satu kelompok akses (`restricted-graphs/{venue}/v{n}/{kelompok}.json`). */
+export function parseRestrictedGraph(value: unknown): RestrictedGraph {
+  return RestrictedGraphSchema.parse(value) as RestrictedGraph;
 }

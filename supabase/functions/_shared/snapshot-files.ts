@@ -1,4 +1,8 @@
 // Penulisan berkas snapshot di bucket untuk Visitor, dipakai publish dan license-service.
+import {
+  type RestrictedGraph,
+  restrictedGraphPath,
+} from '../../../packages/domain/src/restricted-graph.ts';
 import type { Snapshot } from '../../../packages/domain/src/snapshot.ts';
 import { splitSnapshot } from '../../../packages/domain/src/snapshot-split.ts';
 import { serviceHeaders, url } from './auth.ts';
@@ -11,12 +15,17 @@ const PRIVATE_IMMUTABLE = 'private, max-age=31536000, immutable';
 
 export const PUBLIC_BUCKET = 'snapshots';
 export const PRIVATE_BUCKET = 'private-snapshots';
-export type SnapshotBucket = typeof PUBLIC_BUCKET | typeof PRIVATE_BUCKET;
+/** Graf jalur terbatas per kelompok akses; dibaca hanya oleh anggota kelompok (policy Storage). */
+export const RESTRICTED_BUCKET = 'restricted-graphs';
+export type SnapshotBucket =
+  | typeof PUBLIC_BUCKET
+  | typeof PRIVATE_BUCKET
+  | typeof RESTRICTED_BUCKET;
 
 export const PRIVATE_MARKER = JSON.stringify({ private: true });
 
 const cacheFor = (bucket: SnapshotBucket, cacheControl: string) =>
-  bucket === PRIVATE_BUCKET && cacheControl === IMMUTABLE ? PRIVATE_IMMUTABLE : cacheControl;
+  bucket !== PUBLIC_BUCKET && cacheControl === IMMUTABLE ? PRIVATE_IMMUTABLE : cacheControl;
 
 export async function putSnapshotFile(
   path: string,
@@ -158,5 +167,44 @@ export async function moveVenueSnapshots(venueId: string, isPrivate: boolean) {
     );
   } else {
     await removeFiles(PRIVATE_BUCKET, paths);
+  }
+}
+
+/** Graf terbatas versi `version`, satu berkas per kelompok akses. */
+export async function writeRestrictedGraphs(
+  venueId: string,
+  version: number,
+  groups: readonly { groupId: string; graph: RestrictedGraph }[],
+) {
+  for (const { groupId, graph } of groups) {
+    await putSnapshotFile(
+      restrictedGraphPath(venueId, version, groupId),
+      JSON.stringify(graph),
+      IMMUTABLE,
+      RESTRICTED_BUCKET,
+    );
+  }
+}
+
+/** Rollback: graf terbatas versi lama ikut diterbitkan ulang sebagai versi baru. */
+export async function copyRestrictedGraphs(venueId: string, from: number, to: number) {
+  const prefix = `${venueId}/v${from}/`;
+  const response = await fetch(`${url}/storage/v1/object/list/${RESTRICTED_BUCKET}`, {
+    method: 'POST',
+    headers: { ...serviceHeaders, 'content-type': 'application/json' },
+    body: JSON.stringify({ prefix, limit: 1000, offset: 0 }),
+  });
+  if (!response.ok)
+    throw new Error(`Graf terbatas v${from} gagal didaftar: ${await response.text()}`);
+  const files = (await response.json()) as { name: string; id: string | null }[];
+  for (const file of files.filter((f) => f.id !== null)) {
+    const source = await readSnapshotFile(RESTRICTED_BUCKET, `${prefix}${file.name}`);
+    if (!source.ok) throw new Error(`${prefix}${file.name} tidak terbaca: ${await source.text()}`);
+    await putSnapshotFile(
+      `${venueId}/v${to}/${file.name}`,
+      await source.text(),
+      IMMUTABLE,
+      RESTRICTED_BUCKET,
+    );
   }
 }

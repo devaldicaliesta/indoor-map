@@ -23,6 +23,73 @@ export type Database = {
   };
   public: {
     Tables: {
+      access_group_members: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          group_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          group_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'access_group_members_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'access_groups';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'access_group_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      access_groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          updated_at: string;
+          venue_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+          venue_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+          venue_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'access_groups_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       account_notices: {
         Row: {
           created_at: string;
@@ -487,6 +554,7 @@ export type Database = {
       };
       connectors: {
         Row: {
+          access_group_id: string | null;
           created_at: string;
           direction: Database['public']['Enums']['escalator_direction'] | null;
           id: string;
@@ -498,6 +566,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          access_group_id?: string | null;
           created_at?: string;
           direction?: Database['public']['Enums']['escalator_direction'] | null;
           id?: string;
@@ -508,6 +577,7 @@ export type Database = {
           venue_id: string;
         };
         Update: {
+          access_group_id?: string | null;
           created_at?: string;
           direction?: Database['public']['Enums']['escalator_direction'] | null;
           id?: string;
@@ -518,6 +588,13 @@ export type Database = {
           venue_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'connectors_access_group_id_fkey';
+            columns: ['access_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'access_groups';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'connectors_venue_id_fkey';
             columns: ['venue_id'];
@@ -805,6 +882,7 @@ export type Database = {
       };
       features: {
         Row: {
+          access_group_id: string | null;
           area_m2: number | null;
           color: string | null;
           created_at: string;
@@ -825,6 +903,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          access_group_id?: string | null;
           area_m2?: number | null;
           color?: string | null;
           created_at?: string;
@@ -844,6 +923,7 @@ export type Database = {
           venue_id: string;
         };
         Update: {
+          access_group_id?: string | null;
           area_m2?: number | null;
           color?: string | null;
           created_at?: string;
@@ -863,6 +943,13 @@ export type Database = {
           venue_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'features_access_group_id_fkey';
+            columns: ['access_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'access_groups';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'features_created_by_fkey';
             columns: ['created_by'];
@@ -1492,6 +1579,7 @@ export type Database = {
       };
       nav_edges: {
         Row: {
+          access_group_id: string | null;
           close_time: string | null;
           created_at: string;
           floor_id: string;
@@ -1507,6 +1595,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          access_group_id?: string | null;
           close_time?: string | null;
           created_at?: string;
           floor_id: string;
@@ -1521,6 +1610,7 @@ export type Database = {
           venue_id: string;
         };
         Update: {
+          access_group_id?: string | null;
           close_time?: string | null;
           created_at?: string;
           floor_id?: string;
@@ -1535,6 +1625,13 @@ export type Database = {
           venue_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'nav_edges_access_group_id_fkey';
+            columns: ['access_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'access_groups';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'nav_edges_floor_id_fkey';
             columns: ['floor_id'];

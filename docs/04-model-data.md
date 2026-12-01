@@ -355,6 +355,7 @@ create table public.nav_edges (
   one_way boolean not null default false,   -- hanya from → to (migrasi 0079)
   open_time time(0),                        -- jam buka harian, zona venue; bersama close_time
   close_time time(0),                       -- lebih awal dari open_time = melewati tengah malam
+  access_group_id uuid references public.access_groups (id) on delete restrict, -- jalur terbatas (0080)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint nav_edges_not_loop check (from_node_id <> to_node_id)
@@ -385,6 +386,7 @@ create table public.connectors (
   name text not null,
   direction public.escalator_direction,
   is_accessible boolean not null,
+  access_group_id uuid references public.access_groups (id) on delete restrict, -- konektor terbatas (0080)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint connectors_direction_only_escalator check ((kind = 'escalator') = (direction is not null))
@@ -395,6 +397,24 @@ create table public.connector_stops (
   floor_id uuid not null references public.floors (id) on delete cascade,
   node_id uuid not null references public.nav_nodes (id) on delete cascade,
   primary key (connector_id, floor_id)
+);
+
+-- Jalur terbatas (migrasi 0080, T-557). `features.access_group_id` juga ada, hanya untuk koridor
+-- dan pintu. Elemen bertanda tidak masuk snapshot publik; graf per kelompok di bucket privat
+-- `restricted-graphs/{venue}/v{n}/{kelompok}.json`, dibaca hanya oleh anggotanya.
+create table public.access_groups (
+  id uuid primary key default gen_random_uuid(),
+  venue_id uuid not null references public.venues (id) on delete cascade,
+  name text not null check (length(btrim(name)) between 1 and 60), -- unik per venue
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.access_group_members (
+  group_id uuid not null references public.access_groups (id) on delete cascade,
+  user_id uuid not null references public.profiles (user_id) on delete cascade, -- wajib punya akses venue
+  created_at timestamptz not null default now(),
+  primary key (group_id, user_id)
 );
 
 create table public.closures (

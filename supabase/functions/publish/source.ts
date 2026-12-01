@@ -67,6 +67,7 @@ function toFeature(r: Row): SourceFeature {
     height: numOrNull(r.height_m),
     color: strOrNull(r.color),
     facilityTypeId: strOrNull(r.facility_type_id),
+    accessGroupId: strOrNull(r.access_group_id),
     subtype: (strOrNull(props.subtype) ?? null) as SourceFeature['subtype'],
     model: modelOf(props),
   };
@@ -183,7 +184,7 @@ export async function readSource(
     ),
     rest.select<Row>(
       'features',
-      `select=id,floor_id,kind,geom,name,height_m,color,unit_code,unit_status,facility_type_id,props&${byVenue}&order=id`,
+      `select=id,floor_id,kind,geom,name,height_m,color,unit_code,unit_status,facility_type_id,access_group_id,props&${byVenue}&order=id`,
     ),
     rest.select<Row>(
       'facility_types',
@@ -204,11 +205,11 @@ export async function readSource(
     rest.select<Row>('nav_nodes', `select=id,floor_id,geom,role,feature_id&${byVenue}&order=id`),
     rest.select<Row>(
       'nav_edges',
-      `select=id,floor_id,from_node_id,to_node_id,length_m,is_accessible,one_way,open_time,close_time&${byVenue}&order=id`,
+      `select=id,floor_id,from_node_id,to_node_id,length_m,is_accessible,one_way,open_time,close_time,access_group_id&${byVenue}&order=id`,
     ),
     rest.select<Row>(
       'connectors',
-      `select=id,kind,name,direction,is_accessible,connector_stops(floor_id,node_id)&${byVenue}&order=id`,
+      `select=id,kind,name,direction,is_accessible,access_group_id,connector_stops(floor_id,node_id)&${byVenue}&order=id`,
     ),
     rest.select<Row>(
       'instruction_templates',
@@ -315,6 +316,7 @@ export async function readSource(
           typeof e.open_time === 'string' && typeof e.close_time === 'string'
             ? { open: e.open_time.slice(0, 5), close: e.close_time.slice(0, 5) }
             : null,
+        accessGroupId: strOrNull(e.access_group_id),
       })),
       connectors: connectors.map((c) => ({
         id: str(c.id),
@@ -327,6 +329,7 @@ export async function readSource(
           floorId: str(s.floor_id),
           nodeId: str(s.node_id),
         })),
+        accessGroupId: strOrNull(c.access_group_id),
       })),
     },
     instructionTemplates: templates.map((t) => ({
