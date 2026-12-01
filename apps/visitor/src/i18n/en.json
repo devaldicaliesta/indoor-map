@@ -162,6 +162,8 @@
     "preferences": "Connector preferences",
     "preferEscalator": "Prefer escalators",
     "avoidStairs": "Avoid stairs",
+    "staffRoute": "Staff route",
+    "staffRouteHint": "Uses your group's restricted paths. Turn off to see the public route.",
     "distance": "{{distance}} m",
     "duration_one": "about {{count}} min",
     "duration_other": "about {{count}} min",
@@ -202,6 +204,11 @@
     "loading": "Loading map…",
     "unavailable": "Map unavailable.",
     "locationMissing": "Location not found on the map."
+  },
+  "staff": {
+    "signIn": "Sign in as staff",
+    "title": "Sign in as staff",
+    "description": "Staff with a PanduArah account from this organisation get routes through their group's restricted paths."
   },
   "private": {
     "title": "Private map",
