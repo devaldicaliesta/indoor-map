@@ -40,10 +40,24 @@ function checkedName(input: string): string {
   return result.name;
 }
 
+/** Kelompok beserta jumlah anggotanya (halaman Kelompok akses). */
+export interface AccessGroupWithMembers extends AccessGroup {
+  memberCount: number;
+}
+
+/** Akun aktif yang boleh menjadi anggota kelompok di venue ini (punya akses ke venue). */
+export interface AccessGroupCandidate {
+  userId: string;
+  fullName: string;
+  email: string;
+}
+
 /** Kelompok akses jalur terbatas dan anggotanya; graf terbatas untuk pengguna yang login. */
 export interface AccessGroupsRepository {
-  /** Kelompok venue, urut nama. */
-  list(venueId: VenueId): Promise<AccessGroup[]>;
+  /** Kelompok venue beserta jumlah anggota, urut nama. */
+  list(venueId: VenueId): Promise<AccessGroupWithMembers[]>;
+  /** Calon anggota: akun aktif dengan akses ke venue, urut nama. */
+  candidates(venueId: VenueId): Promise<AccessGroupCandidate[]>;
   create(venueId: VenueId, name: string): Promise<AccessGroup>;
   rename(id: AccessGroupId, name: string): Promise<AccessGroup>;
   /** Ditolak server bila kelompok masih menandai jalur, konektor, atau area. */
@@ -84,11 +98,28 @@ export function createAccessGroupsRepository(db: Db): AccessGroupsRepository {
     async list(venueId) {
       const { data, error } = await db
         .from('access_groups')
-        .select(COLUMNS)
+        .select(`${COLUMNS}, access_group_members(count)`)
         .eq('venue_id', venueId)
         .order('name');
       if (error) throw toDataError(error);
-      return data.map(mapRow);
+      return data.map((row) => ({
+        ...mapRow(row),
+        memberCount: row.access_group_members[0]?.count ?? 0,
+      }));
+    },
+
+    async candidates(venueId) {
+      const [profiles, members] = await Promise.all([
+        db.from('profiles').select('user_id, full_name, email, all_venues').eq('is_active', true),
+        db.from('venue_members').select('user_id').eq('venue_id', venueId),
+      ]);
+      if (profiles.error) throw toDataError(profiles.error);
+      if (members.error) throw toDataError(members.error);
+      const inVenue = new Set(members.data.map((m) => m.user_id));
+      return profiles.data
+        .filter((p) => p.all_venues || inVenue.has(p.user_id))
+        .map((p) => ({ userId: p.user_id, fullName: p.full_name, email: p.email }))
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'id'));
     },
 
     async create(venueId, name) {
