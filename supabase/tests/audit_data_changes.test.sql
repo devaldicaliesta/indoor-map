@@ -182,7 +182,7 @@ select is(
 select is(
   (select count(*)::int from pg_trigger where tgname like '%\_audit' and not tgisinternal
      and tgfoid = 'app.audit_row_change'::regproc),
-  27, 'Semua tabel modul yang bisa diubah memiliki trigger audit');
+  29, 'Semua tabel modul yang bisa diubah memiliki trigger audit');
 
 insert into public.audit_events (action) values ('login');
 select is(

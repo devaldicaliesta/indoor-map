@@ -6,6 +6,7 @@ import {
   activeClosures,
   closuresOnRoute,
   edgesClosedByHours,
+  preferencePenalties,
   type Restrictions,
   type RouteClosure,
   type RouteOptions,
@@ -38,6 +39,7 @@ function attempt(
   from: RoutePoint,
   to: RoutePoint,
   restrictions: Restrictions | null,
+  penalties: Float64Array | null,
 ): Attempt {
   const none = { arcs: [], nodes: [] };
   const allowEdge = (edge: number) => !restrictions?.edges[edge];
@@ -48,6 +50,7 @@ function attempt(
 
   const search = aStar(graph, start.entries, end.entries, {
     ...(restrictions ? { blockedArcs: restrictions.arcs } : {}),
+    ...(penalties ? { arcPenalties: penalties } : {}),
   });
   const direct = directCost(graph, start, end);
   if (direct !== null && (!search || direct <= search.cost)) {
@@ -63,7 +66,7 @@ function attempt(
 }
 
 /**
- * Rute terpendek dari `from` ke `to`. Tujuan berupa beberapa node (titik masuk sebuah lokasi)
+ * Rute terpendek dari `from` ke `to` (preferensi konektor ikut dihitung sebagai penalti). Tujuan berupa beberapa node (titik masuk sebuah lokasi)
  * otomatis diarahkan ke yang terdekat. Bila gagal, alasannya dibuat spesifik:
  * `accessible_blocked` bila rute ada tanpa mode aksesibel, `closed` bila rute ada tanpa
  * penutupan (beserta penutupan yang menghalangi), `outside_hours` bila rute ada di luar jam
@@ -78,11 +81,20 @@ export function findRoute(
   const accessible = options.accessible ?? false;
   const closures = activeClosures(options.closures ?? [], options.now);
   const hours = edgesClosedByHours(graph, options.openAt);
+  // Rute aksesibel sudah dibatasi ke konektor aksesibel; preferensi tidak berlaku di sana.
+  const penalties = accessible ? null : preferencePenalties(graph, options.preferences);
   const run = (
     onlyAccessible: boolean,
     active: readonly RouteClosure[],
     closedByHours: ReadonlySet<string> = hours,
-  ) => attempt(graph, from, to, restrictionsFor(graph, onlyAccessible, active, closedByHours));
+  ) =>
+    attempt(
+      graph,
+      from,
+      to,
+      restrictionsFor(graph, onlyAccessible, active, closedByHours),
+      penalties,
+    );
   const blocking = (free: Attempt) =>
     free.result.ok ? closuresOnRoute(graph, free.arcs, free.nodes, closures) : [];
 

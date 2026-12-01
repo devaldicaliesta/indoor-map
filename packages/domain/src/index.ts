@@ -1,3 +1,4 @@
+export * from './access-group';
 export * from './aliases';
 export * from './analytics';
 export * from './area';
@@ -63,6 +64,7 @@ export * from './pictograms';
 export * from './preview-message';
 export * from './profile';
 export * from './qr';
+export * from './restricted-graph';
 export * from './safety';
 export * from './scan-import';
 export * from './search';

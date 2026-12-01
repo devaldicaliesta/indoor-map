@@ -12,11 +12,12 @@ export function useRoutePlan(): RoutePlan | null {
   const closures = useExploreStore((s) => s.closures);
   const stops = useExploreStore((s) => s.stops);
   const hoursAt = useExploreStore((s) => s.hoursAt);
+  const preferences = useExploreStore((s) => s.preferences);
   return useMemo(
     () =>
       origin && destination && !choosing
-        ? route(origin, destination, accessible, closures, stops, hoursAt)
+        ? route(origin, destination, accessible, closures, stops, hoursAt, preferences)
         : null,
-    [route, origin, destination, accessible, choosing, closures, stops, hoursAt],
+    [route, origin, destination, accessible, choosing, closures, stops, hoursAt, preferences],
   );
 }

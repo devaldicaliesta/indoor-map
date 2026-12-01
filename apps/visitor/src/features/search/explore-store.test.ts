@@ -134,6 +134,19 @@ describe('rute', () => {
     expect(store.getState()).toMatchObject({ destination: null, activeStep: null });
   });
 
+  it('preferensi konektor menghitung ulang rute dan kembali ke daftar langkah', () => {
+    const store = createExploreStore({ origin: { kind: 'origin_point', code: '3fa9c1d2e4b5' } });
+    store.getState().requestRoute(location);
+    const seq = store.getState().routeSeq;
+    store.getState().showStep(1);
+    store.getState().setPreferences({ avoidStairs: true });
+    expect(store.getState()).toMatchObject({
+      preferences: { avoidStairs: true },
+      activeStep: null,
+      routeSeq: seq + 1,
+    });
+  });
+
   it('tukar asal dan tujuan', () => {
     const store = createExploreStore({ origin: { kind: 'location', locationId: 'l1' } });
     store.getState().requestRoute({ kind: 'unit', id: 'u2' });

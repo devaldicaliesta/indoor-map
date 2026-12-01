@@ -1,5 +1,6 @@
 import { edgesClosedAt } from '@indoor/domain';
 import { ARC_ACCESSIBLE, ARC_CONNECTOR } from './arcs';
+import { type ConnectorPreferences, connectorPenalty } from './costs';
 import type { RouteGraph } from './graph';
 
 /**
@@ -29,6 +30,29 @@ export interface RouteOptions {
    * dari `now` karena pemanggil bisa menyaring penutupan sendiri. Tanpa ini jam buka diabaikan.
    */
   openAt?: { at: Date | number; timeZone: string };
+  /**
+   * Preferensi konektor (utamakan eskalator, hindari tangga): penalti, bukan larangan. Diabaikan
+   * pada rute aksesibel.
+   */
+  preferences?: ConnectorPreferences;
+}
+
+/** Penalti preferensi per arc konektor; `null` bila tidak ada preferensi yang aktif. */
+export function preferencePenalties(
+  graph: RouteGraph,
+  preferences: ConnectorPreferences | undefined,
+): Float64Array | null {
+  if (!preferences?.preferEscalator && !preferences?.avoidStairs) return null;
+  const penalties = new Float64Array(graph.arcTo.length);
+  for (let a = 0; a < penalties.length; a++) {
+    if (!((graph.arcFlags[a] ?? 0) & ARC_CONNECTOR)) continue;
+    const kind = graph.connectorKinds[graph.arcSource[a] ?? 0] ?? 'stairs';
+    const floors = Math.abs(
+      (graph.level[graph.arcTo[a] ?? 0] ?? 0) - (graph.level[graph.arcFrom[a] ?? 0] ?? 0),
+    );
+    penalties[a] = connectorPenalty(kind, floors, preferences);
+  }
+  return penalties;
 }
 
 /** Id edge berjam yang tutup pada `openAt`; kosong tanpa `openAt`. */

@@ -12,6 +12,7 @@ import {
 } from '@indoor/domain';
 import {
   buildRouteGraph,
+  type ConnectorPreferences,
   type RouteClosure,
   type RouteGraph,
   type RoutePlace,
@@ -48,6 +49,7 @@ export interface ExploreData {
     closures: readonly RouteClosure[],
     stops?: readonly ExploreTarget[],
     hoursAt?: number | null,
+    preferences?: ConnectorPreferences,
   ): RoutePlan | null;
   nearest(
     origin: RoutePlace,
@@ -55,10 +57,12 @@ export interface ExploreData {
     accessible: boolean,
     closures: readonly RouteClosure[],
     hoursAt?: number | null,
+    preferences?: ConnectorPreferences,
   ): ExploreTarget | null | undefined;
 }
 
 const NO_STOPS: readonly ExploreTarget[] = [];
+const NO_PREFERENCES: ConnectorPreferences = {};
 
 function routeCache(snapshot: Snapshot | null): Pick<ExploreData, 'route' | 'nearest'> {
   let graph: RouteGraph | null = null;
@@ -67,9 +71,17 @@ function routeCache(snapshot: Snapshot | null): Pick<ExploreData, 'route' | 'nea
   const openAt = (hoursAt: number | null | undefined) =>
     snapshot && hoursAt != null ? { at: hoursAt, timeZone: snapshot.venue.timezone } : undefined;
   return {
-    route: (origin, destination, accessible, closures, stops = NO_STOPS, hoursAt = null) => {
+    route: (
+      origin,
+      destination,
+      accessible,
+      closures,
+      stops = NO_STOPS,
+      hoursAt = null,
+      preferences = NO_PREFERENCES,
+    ) => {
       if (!snapshot) return null;
-      const key = [origin, destination, accessible, closures, stops, hoursAt];
+      const key = [origin, destination, accessible, closures, stops, hoursAt, preferences];
       if (last && key.every((part, i) => part === last?.key[i])) return last.plan;
       graph ??= buildRouteGraph(snapshot);
       const plan = visitorRoute(graph, snapshot, origin, destination, {
@@ -77,17 +89,26 @@ function routeCache(snapshot: Snapshot | null): Pick<ExploreData, 'route' | 'nea
         closures,
         stops,
         openAt: openAt(hoursAt),
+        preferences,
       });
       last = { key, plan };
       return plan;
     },
-    nearest: (origin, candidates, accessible, closures, hoursAt = null) => {
+    nearest: (
+      origin,
+      candidates,
+      accessible,
+      closures,
+      hoursAt = null,
+      preferences = NO_PREFERENCES,
+    ) => {
       if (!snapshot) return undefined;
       graph ??= buildRouteGraph(snapshot);
       return nearestTarget(graph, snapshot, origin, candidates, {
         accessible,
         closures,
         openAt: openAt(hoursAt),
+        preferences,
       });
     },
   };

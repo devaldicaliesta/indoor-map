@@ -1,6 +1,6 @@
 import type { SnapshotLanguage } from '@indoor/domain';
 import type { LngLat } from '@indoor/map-core';
-import type { RoutePlace, RoutePlan } from '@indoor/routing';
+import type { ConnectorPreferences, RoutePlace, RoutePlan } from '@indoor/routing';
 import { create } from 'zustand';
 import { useEditorStore } from '../store/editor-store';
 
@@ -23,6 +23,8 @@ interface TestRouteState {
   from: RoutePlace | null;
   to: RoutePlace | null;
   accessible: boolean;
+  /** Preferensi konektor seperti di Visitor (utamakan eskalator, hindari tangga). */
+  preferences: ConnectorPreferences;
   language: SnapshotLanguage;
   /** Ujung yang sedang dipilih lewat klik peta. */
   picking: RouteEndName | null;
@@ -46,6 +48,7 @@ interface TestRouteState {
   setPlace(end: RouteEndName, place: RoutePlace | null): void;
   swap(): void;
   setAccessible(accessible: boolean): void;
+  setPreferences(preferences: ConnectorPreferences): void;
   setLanguage(language: SnapshotLanguage): void;
   startPicking(end: RouteEndName): void;
   stopPicking(): void;
@@ -70,6 +73,7 @@ export const useTestRouteStore = create<TestRouteState>()((set, get) => ({
   venueId: null,
   open: false,
   accessible: false,
+  preferences: {},
   language: 'id',
   version: 0,
   shownVersion: null,
@@ -87,6 +91,9 @@ export const useTestRouteStore = create<TestRouteState>()((set, get) => ({
   },
   setAccessible(accessible) {
     set((s) => ({ accessible, version: s.version + 1, activeStep: null }));
+  },
+  setPreferences(preferences) {
+    set((s) => ({ preferences, version: s.version + 1, activeStep: null }));
   },
   setLanguage(language) {
     set({ language });
