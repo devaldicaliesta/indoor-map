@@ -1,4 +1,4 @@
-import type { InfoPoint, InfoPointInput, VenueId } from '@indoor/domain';
+import type { InfoPoint, InfoPointHeartbeatStatus, InfoPointInput, VenueId } from '@indoor/domain';
 import type { Tables } from '../database.types';
 import { toDataError } from '../errors';
 import { geometryToColumn, positionFromColumn } from '../geometry';
@@ -30,7 +30,29 @@ export interface InfoPointsRepository {
   create(venueId: VenueId, input: InfoPointInput): Promise<InfoPoint>;
   update(id: string, input: InfoPointInput): Promise<InfoPoint>;
   remove(id: string): Promise<void>;
+  /** Kode pairing sekali pakai (10 menit) untuk satu Info Point; kode lama dibatalkan. */
+  createPairingCode(infoPointId: string): Promise<{ code: string; expiresAt: string }>;
+  /** Perangkat menukar kode pairing dengan token perangkat (tanpa login). */
+  pair(code: string): Promise<{ venueId: VenueId; infoPointCode: string; token: string }>;
+  /** Laporan berkala perangkat (tanpa login); hanya perangkat bertoken yang tercatat. */
+  heartbeat(
+    venueId: VenueId,
+    code: string,
+    token: string | null,
+    loadedVersion: number | null,
+  ): Promise<{ status: InfoPointHeartbeatStatus; reloadRequestedAt: string | null }>;
+  /** Token perangkat Info Point ini tidak berlaku lagi. */
+  revokeDevice(infoPointId: string): Promise<void>;
+  /** Satu Info Point, atau semua di venue bila `infoPointId` kosong, memuat ulang. */
+  requestReload(venueId: VenueId, infoPointId?: string): Promise<number>;
 }
+
+const HEARTBEAT_STATUSES: readonly InfoPointHeartbeatStatus[] = [
+  'paired',
+  'pairing_required',
+  'open',
+  'unknown',
+];
 
 const COLUMNS =
   'id, code, name, floor_id, geom, heading_deg, node_id, default_mode, force_2d, default_language, idle_seconds, playlist_enabled, playlist_slide_seconds, playlist_event_ids';
@@ -76,6 +98,48 @@ function toRow(input: InfoPointInput) {
 
 export function createInfoPointsRepository(db: Db): InfoPointsRepository {
   return {
+    async createPairingCode(infoPointId) {
+      const { data, error } = await db
+        .rpc('create_info_point_pairing_code', { p_info_point_id: infoPointId })
+        .single();
+      if (error) throw toDataError(error);
+      return { code: data.code, expiresAt: data.expires_at };
+    },
+    async pair(code) {
+      const { data, error } = await db.rpc('pair_info_point', { p_code: code }).single();
+      if (error) throw toDataError(error);
+      return {
+        venueId: data.venue_id as VenueId,
+        infoPointCode: data.info_point_code,
+        token: data.token,
+      };
+    },
+    async heartbeat(venueId, code, token, loadedVersion) {
+      const { data, error } = await db
+        .rpc('info_point_heartbeat', {
+          p_venue_id: venueId,
+          p_code: code,
+          // Tanpa token: nilai kosong agar fungsi dengan empat parameter tetap terpilih.
+          p_token: token ?? '',
+          p_loaded_version: loadedVersion ?? 0,
+        })
+        .single();
+      if (error) throw toDataError(error);
+      const status = HEARTBEAT_STATUSES.find((s) => s === data.status) ?? 'unknown';
+      return { status, reloadRequestedAt: data.reload_requested_at };
+    },
+    async revokeDevice(infoPointId) {
+      const { error } = await db.rpc('revoke_info_point_device', { p_info_point_id: infoPointId });
+      if (error) throw toDataError(error);
+    },
+    async requestReload(venueId, infoPointId) {
+      const { data, error } = await db.rpc('request_info_point_reload', {
+        p_venue_id: venueId,
+        ...(infoPointId ? { p_info_point_id: infoPointId } : {}),
+      });
+      if (error) throw toDataError(error);
+      return data;
+    },
     async list(venueId) {
       const rows = await fetchAllPages((from, to) =>
         db

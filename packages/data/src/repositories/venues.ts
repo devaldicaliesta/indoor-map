@@ -21,7 +21,7 @@ import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
 const COLUMNS =
-  'id, name, address, center, logo_path, timezone, venue_type, default_building_id, slug, is_private, created_at, updated_at';
+  'id, name, address, center, logo_path, timezone, venue_type, default_building_id, slug, is_private, info_point_pairing_required, created_at, updated_at';
 const ASSETS_BUCKET = 'public-assets';
 const SNAPSHOTS_BUCKET = 'snapshots';
 const PRIVATE_SNAPSHOTS_BUCKET = 'private-snapshots';
@@ -53,6 +53,7 @@ export function mapVenueRow(row: VenueRow): Venue {
       : null,
     slug: row.slug ? VenueSlugSchema.parse(row.slug) : null,
     isPrivate: row.is_private,
+    infoPointPairingRequired: row.info_point_pairing_required,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

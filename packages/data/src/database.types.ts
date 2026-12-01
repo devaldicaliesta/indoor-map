@@ -1154,6 +1154,73 @@ export type Database = {
           },
         ];
       };
+      info_point_devices: {
+        Row: {
+          info_point_id: string;
+          paired_at: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          info_point_id: string;
+          paired_at?: string;
+          token_hash: string;
+        };
+        Update: {
+          info_point_id?: string;
+          paired_at?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'info_point_devices_info_point_id_fkey';
+            columns: ['info_point_id'];
+            isOneToOne: true;
+            referencedRelation: 'info_points';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      info_point_pairing_codes: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          info_point_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at: string;
+          info_point_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          info_point_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'info_point_pairing_codes_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'info_point_pairing_codes_info_point_id_fkey';
+            columns: ['info_point_id'];
+            isOneToOne: false;
+            referencedRelation: 'info_points';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       info_points: {
         Row: {
           code: string;
@@ -1170,9 +1237,11 @@ export type Database = {
           loaded_version: number | null;
           name: string;
           node_id: string | null;
+          paired_at: string | null;
           playlist_enabled: boolean;
           playlist_event_ids: string[];
           playlist_slide_seconds: number;
+          reload_requested_at: string | null;
           updated_at: string;
           venue_id: string;
         };
@@ -1192,9 +1261,11 @@ export type Database = {
           loaded_version?: number | null;
           name: string;
           node_id?: string | null;
+          paired_at?: string | null;
           playlist_enabled?: boolean;
           playlist_event_ids?: string[];
           playlist_slide_seconds?: number;
+          reload_requested_at?: string | null;
           updated_at?: string;
           venue_id: string;
         };
@@ -1213,9 +1284,11 @@ export type Database = {
           loaded_version?: number | null;
           name?: string;
           node_id?: string | null;
+          paired_at?: string | null;
           playlist_enabled?: boolean;
           playlist_event_ids?: string[];
           playlist_slide_seconds?: number;
+          reload_requested_at?: string | null;
           updated_at?: string;
           venue_id?: string;
         };
@@ -2130,6 +2203,7 @@ export type Database = {
           created_at: string;
           default_building_id: string | null;
           id: string;
+          info_point_pairing_required: boolean;
           is_private: boolean;
           logo_path: string | null;
           name: string;
@@ -2145,6 +2219,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          info_point_pairing_required?: boolean;
           is_private?: boolean;
           logo_path?: string | null;
           name: string;
@@ -2159,6 +2234,7 @@ export type Database = {
           created_at?: string;
           default_building_id?: string | null;
           id?: string;
+          info_point_pairing_required?: boolean;
           is_private?: boolean;
           logo_path?: string | null;
           name?: string;
@@ -2353,6 +2429,13 @@ export type Database = {
         Args: { p_name: string; p_scopes: string[]; p_venue_ids?: string[] };
         Returns: Json;
       };
+      create_info_point_pairing_code: {
+        Args: { p_info_point_id: string };
+        Returns: {
+          code: string;
+          expires_at: string;
+        }[];
+      };
       create_webhook: {
         Args: { p_events: string[]; p_name: string; p_url: string; p_venue_ids?: string[] };
         Returns: Json;
@@ -2445,6 +2528,13 @@ export type Database = {
         Args: { p_location_type_id: string; p_rows: Json; p_venue_id: string };
         Returns: number;
       };
+      info_point_heartbeat: {
+        Args: { p_code: string; p_loaded_version: number; p_token: string; p_venue_id: string };
+        Returns: {
+          reload_requested_at: string;
+          status: string;
+        }[];
+      };
       license_checkin_claim: {
         Args: { p_manual: boolean };
         Returns: {
@@ -2533,6 +2623,14 @@ export type Database = {
         }[];
       };
       notification_unsubscribe: { Args: { p_apply: boolean; p_token: string }; Returns: string };
+      pair_info_point: {
+        Args: { p_code: string };
+        Returns: {
+          info_point_code: string;
+          token: string;
+          venue_id: string;
+        }[];
+      };
       ping_webhook: { Args: { p_id: string }; Returns: string };
       public_visitor_url: { Args: Record<PropertyKey, never>; Returns: string };
       publish_abort: { Args: { p_publication_id: string }; Returns: undefined };
@@ -2548,7 +2646,12 @@ export type Database = {
       redeliver_webhook: { Args: { p_delivery_id: string }; Returns: undefined };
       release_edit_lock: { Args: { p_floor_id: string }; Returns: undefined };
       remove_field_definition: { Args: { p_id: string }; Returns: undefined };
+      request_info_point_reload: {
+        Args: { p_info_point_id?: string; p_venue_id: string };
+        Returns: number;
+      };
       revoke_api_key: { Args: { p_id: string }; Returns: undefined };
+      revoke_info_point_device: { Args: { p_info_point_id: string }; Returns: undefined };
       rotate_webhook_secret: { Args: { p_id: string }; Returns: string };
       save_connector: {
         Args: {

@@ -30,6 +30,8 @@ export interface Venue extends VenueSummary {
   /** Alamat pendek Visitor `/v/<slug>` (T-613); diisi provisioning trial atau vendor. */
   slug: VenueSlug | null;
   isPrivate: boolean;
+  /** Info Point venue ini hanya terbuka di perangkat yang sudah di-pairing (T-561). */
+  infoPointPairingRequired: boolean;
   createdAt: string;
   updatedAt: string;
 }
