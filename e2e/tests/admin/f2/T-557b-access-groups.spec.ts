@@ -80,7 +80,7 @@ test.describe('T-557b Jalur terbatas di Admin', () => {
       .click();
     const remove = page.getByRole('dialog', { name: 'Hapus kelompok Staf Gedung?' });
     await remove.getByRole('button', { name: 'Hapus kelompok' }).click();
-    await expect(remove.getByText(/masih menandai jalur/)).toBeVisible();
+    await expect(remove.getByRole('alert')).toContainText('Staf Gedung masih menandai jalur');
     await page.screenshot({ path: shot('04-hapus-ditolak') });
     expect(await superAdmin.accessGroups.list(venue.id)).toHaveLength(1);
   });
