@@ -4,9 +4,11 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(30);
 
-insert into public.venues (id, name) values
-  ('a5610000-0000-4000-8000-000000000001', 'Venue Perangkat'),
-  ('a5610000-0000-4000-8000-000000000002', 'Venue Lain');
+-- Venue uji mewakili instalasi lama (pairing tidak wajib); venue baru memakai bawaan.
+insert into public.venues (id, name, info_point_pairing_required) values
+  ('a5610000-0000-4000-8000-000000000001', 'Venue Perangkat', false),
+  ('a5610000-0000-4000-8000-000000000002', 'Venue Lain', false);
+insert into public.venues (id, name) values ('a5610000-0000-4000-8000-000000000003', 'Venue Baru');
 insert into auth.users (id, email) values
   ('e5610000-0000-4000-8000-000000000001', 'super@perangkat.test'),
   ('e5610000-0000-4000-8000-000000000002', 'admin@perangkat.test'),
@@ -52,8 +54,8 @@ grant all on codes, tokens to authenticated, anon;
 
 select is(
   (select info_point_pairing_required from public.venues
-   where id = 'a5610000-0000-4000-8000-000000000001'),
-  false, 'pengaturan wajib pairing bawaan mati (kiosk lama tidak terkunci)');
+   where id = 'a5610000-0000-4000-8000-000000000003'),
+  true, 'venue baru mewajibkan pairing (T-561b); venue lama diisi mati oleh migrasi 0081');
 
 -- Kode pairing: hanya Admin/Super Admin venue itu.
 set local role authenticated;

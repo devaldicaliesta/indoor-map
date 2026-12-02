@@ -99,6 +99,9 @@ export async function insertVenue(
       name,
       timezone: sample.venue.timezone,
       center: point(center) as unknown as string,
+      // Venue uji mewakili instalasi yang sudah ada: Info Point terbuka tanpa pairing (T-561);
+      // spec pairing menyalakannya sendiri.
+      info_point_pairing_required: false,
     })
     .select('id')
     .single();

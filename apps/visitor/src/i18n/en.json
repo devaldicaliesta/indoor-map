@@ -60,7 +60,7 @@
   },
   "pairing": {
     "title": "Pair this device",
-    "description": "This screen is not registered as an official Info Point yet. Enter the pairing code from Admin (Info Point → Pair device). The code is valid for 10 minutes and can be used once.",
+    "description": "This screen is not registered as an official Info Point yet. Enter the pairing code from Admin (Origin points → Info Point → Pair device). The code is valid for 10 minutes and can be used once.",
     "code": "Pairing code",
     "submit": "Pair",
     "submitting": "Pairing…",

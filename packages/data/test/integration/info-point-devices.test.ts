@@ -52,7 +52,12 @@ describe.runIf(url && anonKey && serviceKey)('perangkat Info Point (T-561a)', ()
       timezone: 'Asia/Jakarta',
     });
     venueId = venue.id;
-    expect(venue.infoPointPairingRequired).toBe(false);
+    // Venue baru mewajibkan pairing; test pertama memakai venue tanpa kewajiban (instalasi lama).
+    expect(venue.infoPointPairingRequired).toBe(true);
+    await expect(editor.venues.setInfoPointPairingRequired(venueId, false)).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+    await admin.venues.setInfoPointPairingRequired(venueId, false);
     const building = await admin.buildings.create(venueId, {
       name: 'Gedung',
       code: 'GP',
@@ -99,13 +104,10 @@ describe.runIf(url && anonKey && serviceKey)('perangkat Info Point (T-561a)', ()
     });
 
     expect(await status(paired.token)).toBe('paired');
-    const { data } = await service
-      .from('info_points')
-      .select('loaded_version, last_heartbeat_at, paired_at')
-      .eq('id', infoPointId)
-      .single();
-    expect(data?.loaded_version).toBe(3);
-    expect(data?.paired_at).not.toBeNull();
+    const [listed] = await admin.infoPoints.listDevices(venueId);
+    expect(listed).toMatchObject({ infoPointId, loadedVersion: 3 });
+    expect(listed?.pairedAt).not.toBeNull();
+    expect(listed?.lastHeartbeatAt).not.toBeNull();
     expect(await status(null)).toBe('open');
   });
 
@@ -126,7 +128,7 @@ describe.runIf(url && anonKey && serviceKey)('perangkat Info Point (T-561a)', ()
 
     await admin.infoPoints.revokeDevice(infoPointId);
     expect(await status(token)).toBe('open');
-    await service.from('venues').update({ info_point_pairing_required: true }).eq('id', venueId);
+    await admin.venues.setInfoPointPairingRequired(venueId, true);
     expect(await status(token)).toBe('pairing_required');
     expect((await device.infoPoints.heartbeat(venueId, 'TIDAK-ADA', null, 3)).status).toBe(
       'unknown',

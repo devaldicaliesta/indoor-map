@@ -60,7 +60,7 @@
   },
   "pairing": {
     "title": "Pairing perangkat",
-    "description": "Layar ini belum terdaftar sebagai Info Point resmi. Masukkan kode pairing dari Admin (Info Point → Pairing perangkat). Kode berlaku 10 menit dan hanya sekali pakai.",
+    "description": "Layar ini belum terdaftar sebagai Info Point resmi. Masukkan kode pairing dari Admin (Titik Asal → Info Point → Pairing perangkat). Kode berlaku 10 menit dan hanya sekali pakai.",
     "code": "Kode pairing",
     "submit": "Pasangkan",
     "submitting": "Memasangkan…",

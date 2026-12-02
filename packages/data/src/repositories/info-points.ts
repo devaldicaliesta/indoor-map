@@ -45,6 +45,15 @@ export interface InfoPointsRepository {
   revokeDevice(infoPointId: string): Promise<void>;
   /** Satu Info Point, atau semua di venue bila `infoPointId` kosong, memuat ulang. */
   requestReload(venueId: VenueId, infoPointId?: string): Promise<number>;
+  /** Keadaan perangkat setiap Info Point venue, untuk status online/offline di Admin. */
+  listDevices(venueId: VenueId): Promise<InfoPointDevice[]>;
+}
+
+export interface InfoPointDevice {
+  infoPointId: string;
+  pairedAt: string | null;
+  lastHeartbeatAt: string | null;
+  loadedVersion: number | null;
 }
 
 const HEARTBEAT_STATUSES: readonly InfoPointHeartbeatStatus[] = [
@@ -127,6 +136,20 @@ export function createInfoPointsRepository(db: Db): InfoPointsRepository {
       if (error) throw toDataError(error);
       const status = HEARTBEAT_STATUSES.find((s) => s === data.status) ?? 'unknown';
       return { status, reloadRequestedAt: data.reload_requested_at };
+    },
+    async listDevices(venueId) {
+      const { data, error } = await db
+        .from('info_points')
+        .select('id, paired_at, last_heartbeat_at, loaded_version')
+        .eq('venue_id', venueId)
+        .order('id');
+      if (error) throw toDataError(error);
+      return data.map((row) => ({
+        infoPointId: row.id,
+        pairedAt: row.paired_at,
+        lastHeartbeatAt: row.last_heartbeat_at,
+        loadedVersion: row.loaded_version,
+      }));
     },
     async revokeDevice(infoPointId) {
       const { error } = await db.rpc('revoke_info_point_device', { p_info_point_id: infoPointId });

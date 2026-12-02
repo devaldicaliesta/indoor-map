@@ -87,6 +87,8 @@ export interface VenuesRepository {
   removeLogo(id: VenueId): Promise<Venue>;
   logoUrl(path: string): string;
   setPrivacy(id: VenueId, isPrivate: boolean): Promise<void>;
+  /** "Wajib pairing" Info Point venue ini (Admin/Super Admin; RLS `venues_update`). */
+  setInfoPointPairingRequired(id: VenueId, required: boolean): Promise<void>;
 }
 
 export function createVenuesRepository(db: Db): VenuesRepository {
@@ -232,6 +234,16 @@ export function createVenuesRepository(db: Db): VenuesRepository {
         body: { venueId: id, mode: 'privacy', isPrivate },
       });
       if (error) throw await fromFunctionError(error);
+    },
+
+    async setInfoPointPairingRequired(id, required) {
+      const { data, error } = await db
+        .from('venues')
+        .update({ info_point_pairing_required: required })
+        .eq('id', id)
+        .select('id');
+      if (error) throw toDataError(error);
+      if (!data[0]) throw await zeroRowsError(() => isVisible(id));
     },
   };
 }
