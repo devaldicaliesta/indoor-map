@@ -66,7 +66,8 @@ test.describe('T-407 Info Point di Admin', () => {
       await expect(row).toContainText('15°');
       await expect(row).toContainText('2D (dipaksa) · ID · idle 90 s');
       await expect(row.getByText('Tidak menempel ke jalur')).toHaveCount(0);
-      await row.getByRole('button', { name: 'Salin URL Info Point' }).click();
+      await row.getByRole('button', { name: 'Aksi lain Layar Lobi E2E' }).click();
+      await page.getByRole('menuitem', { name: 'Salin URL Info Point' }).click();
       const url = await page.evaluate(() => navigator.clipboard.readText());
       expect(url).toBe(`${env.visitorUrl}/ip/IP-E2E?venue=${venueId}`);
 

@@ -29,8 +29,14 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
     await new AdminShell(page).selectVenue(fullVenue.name);
     await page.goto('/origin-points?tab=info-points');
     const row = page.getByRole('row').filter({ hasText: name });
+    // Aksi perangkat ada di menu "Aksi lain" baris itu; menu ditutup lagi dengan Escape.
+    const menuItem = async (label: string) => {
+      await row.getByRole('button', { name: `Aksi lain ${name}` }).click();
+      return page.getByRole('menuitem', { name: label });
+    };
     await expect(row).toContainText('Belum di-pairing');
-    await expect(row.getByRole('button', { name: 'Muat ulang' })).toBeDisabled();
+    await expect(await menuItem('Muat ulang perangkat')).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
 
     // Venue contoh tidak mewajibkan pairing (instalasi lama); Admin menyalakannya.
     const required = page.getByRole('checkbox', { name: /Wajib pairing/ });
@@ -44,7 +50,7 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
       .toBe('t');
 
     // TC-DEV-01: kode dari dialog Admin dipakai di perangkat.
-    await row.getByRole('button', { name: 'Pairing perangkat' }).click();
+    await (await menuItem('Pairing perangkat…')).click();
     const dialog = page.getByRole('dialog', { name: `Pairing perangkat ${name}` });
     const output = dialog.getByRole('status', { name: 'Kode pairing' });
     await expect(output).toHaveText(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
@@ -65,14 +71,16 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
     // Status Online beserta versi peta yang dimuat, terbaca tanpa muat ulang halaman Admin.
     await expect(row).toContainText('Online', { timeout: 45_000 });
     await expect(row).toContainText(/peta v\d+/, { timeout: 45_000 });
-    await expect(row.getByRole('button', { name: 'Muat ulang' })).toBeEnabled();
-    await page.screenshot({ path: shot('02-perangkat-online') });
 
     // TC-DEV-03: muat ulang dari Admin sampai ke perangkat.
     await device.evaluate(() => {
       (window as unknown as { beforeReload?: boolean }).beforeReload = true;
     });
-    await row.getByRole('button', { name: 'Muat ulang' }).click();
+    const reload = await menuItem('Muat ulang perangkat');
+    await expect(reload).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('menu')).toHaveCSS('opacity', '1');
+    await page.screenshot({ path: shot('02-perangkat-online') });
+    await reload.click();
     await expect(page.getByText(`Permintaan muat ulang dikirim ke ${name}`)).toBeVisible();
     await expect
       .poll(
@@ -94,7 +102,7 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
     await page.screenshot({ path: shot('03-perangkat-offline') });
 
     // Cabut perangkat: kembali "Belum di-pairing".
-    await row.getByRole('button', { name: 'Cabut perangkat' }).click();
+    await (await menuItem('Cabut perangkat…')).click();
     const revoke = page.getByRole('dialog', { name: `Cabut perangkat ${name}?` });
     await revoke.getByRole('button', { name: 'Cabut perangkat' }).click();
     await expect(revoke).toHaveCount(0);
@@ -126,8 +134,10 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
     await page.goto('/origin-points?tab=info-points');
     const row = page.getByRole('row').filter({ hasText: name });
     await expect(row.getByRole('button', { name: 'Ubah' })).toBeVisible();
-    await expect(row.getByRole('button', { name: 'Pairing perangkat' })).toHaveCount(0);
-    await expect(row.getByRole('button', { name: 'Cabut perangkat' })).toHaveCount(0);
+    await row.getByRole('button', { name: `Aksi lain ${name}` }).click();
+    await expect(page.getByRole('menuitem', { name: 'Salin URL Info Point' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /perangkat/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('checkbox', { name: /Wajib pairing/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Muat ulang semua Info Point' })).toHaveCount(0);
   });
