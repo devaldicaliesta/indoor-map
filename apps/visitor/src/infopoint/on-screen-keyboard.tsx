@@ -15,10 +15,13 @@ export function OnScreenKeyboard({
   onInput,
   onBackspace,
   onEnter,
+  enterLabel,
 }: {
   onInput: (text: string) => void;
   onBackspace: () => void;
   onEnter: () => void;
+  /** Teks tombol Enter; bawaan "Cari". */
+  enterLabel?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -54,7 +57,7 @@ export function OnScreenKeyboard({
         </button>
         <button type="button" className={cn(key, 'gap-2 bg-signal px-6')} onClick={onEnter}>
           <CornerDownLeftIcon aria-hidden="true" strokeWidth={1.75} className="size-6" />
-          {t('infoPoint.search')}
+          {enterLabel ?? t('infoPoint.search')}
         </button>
       </div>
     </fieldset>

@@ -25,13 +25,18 @@ import { useTableState } from '../../hooks/use-table-state';
 import { FormNotice } from '../auth/auth-layout';
 import { floorLabel } from '../closures/closure-model';
 import { useVenueFloors } from '../editor/connectors/queries';
+import { useNow } from '../editor/graph/graph-status';
 import { useInfoPoints } from '../editor/test-route/queries';
 import { useFeature } from '../license/queries';
 import { QuotaNotice, useQuotaBlock } from '../license/quota-notice';
 import { floorFilter, PATH_FILTER, pathState } from '../origin-points/point-filters';
 import { usePublicVisitorUrl } from '../origin-points/queries';
+import { DeviceControls } from './device-controls';
+import { useInfoPointDevices, useVenueSettings } from './device-queries';
+import { DeviceStatus, deviceStatusOf } from './device-status';
 import { InfoPointDialog, type InfoPointDialogTarget } from './info-point-dialog';
 import { useRemoveInfoPoint } from './queries';
+import { InfoPointRowMenu } from './row-menu';
 
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 
@@ -39,6 +44,17 @@ const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const MODES = { '2d': '2D', '3d': '3D', paksa2d: '2D (dipaksa)' } as const;
 const modeOf = (point: InfoPoint): keyof typeof MODES =>
   point.force2d ? 'paksa2d' : point.defaultMode;
+
+const DEVICE_FILTER: FilterDef = {
+  kind: 'multi',
+  key: 'perangkat',
+  label: 'Perangkat',
+  options: [
+    { value: 'online', label: 'Online' },
+    { value: 'offline', label: 'Offline' },
+    { value: 'unpaired', label: 'Belum di-pairing' },
+  ],
+};
 
 const MODE_FILTER: FilterDef = {
   kind: 'multi',
@@ -49,7 +65,14 @@ const MODE_FILTER: FilterDef = {
 
 export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
   const canEdit = useCan('origin_point.edit');
+  const canDevice = useCan('info_point.device');
   const points = useInfoPoints(venue.id);
+  const devices = useInfoPointDevices(venue.id);
+  const timezone = useVenueSettings(venue.id).data?.timezone ?? 'Asia/Jakarta';
+  // Status dihitung ulang tanpa menunggu baca ulang, agar offline tampil tepat waktu.
+  const now = useNow(15_000);
+  const deviceOf = (point: InfoPoint) =>
+    devices.data?.find((device) => device.infoPointId === point.id);
   const places = useVenueFloors(venue.id).data;
   const publicUrl = usePublicVisitorUrl();
   const remove = useRemoveInfoPoint(venue.id);
@@ -57,7 +80,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
   const quota = useQuotaBlock('infoPoints');
   const [dialog, setDialog] = useState<InfoPointDialogTarget>(null);
   const [removing, setRemoving] = useState<InfoPoint | null>(null);
-  const filters = [floorFilter(places, points.data), MODE_FILTER, PATH_FILTER];
+  const filters = [floorFilter(places, points.data), DEVICE_FILTER, MODE_FILTER, PATH_FILTER];
   const table = useTableState({ filters });
 
   const ready = points.data && places && !publicUrl.isPending;
@@ -66,6 +89,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
         text: (point) => [point.name, point.code],
         filters: {
           lantai: (point, values) => values.includes(point.floorId),
+          perangkat: (point, values) => values.includes(deviceStatusOf(deviceOf(point), now)),
           mode: (point, values) => values.includes(modeOf(point)),
           jalur: (point, values) => values.includes(pathState(point)),
         },
@@ -98,6 +122,11 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
       cell: (point) => (places ? floorLabel(places, point.floorId) : ''),
     },
     {
+      id: 'device',
+      header: 'Perangkat',
+      cell: (point) => <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />,
+    },
+    {
       id: 'heading',
       header: 'Arah hadap',
       className: 'font-mono tabular-nums',
@@ -115,50 +144,31 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
       id: 'actions',
       header: 'Aksi',
       className: 'text-right',
-      cell: (point) => {
-        const link = urlOf(point);
-        return (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!link}
-              onClick={() =>
-                link &&
-                void navigator.clipboard
-                  .writeText(link)
-                  .then(() => toast.success('URL Info Point disalin'))
-                  .catch(() => toast.error(`Salin manual: ${link}`))
-              }
-            >
-              Salin URL Info Point
+      cell: (point) => (
+        <div className="flex items-center justify-end gap-1">
+          {canEdit ? (
+            <Button size="sm" onClick={() => setDialog({ point })}>
+              Ubah
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!link}
-              onClick={() => link && window.open(link, '_blank', 'noopener')}
-            >
-              Preview
-            </Button>
-            {canEdit ? (
-              <>
-                <Button size="sm" onClick={() => setDialog({ point })}>
-                  Ubah
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setRemoving(point)}>
-                  Hapus
-                </Button>
-              </>
-            ) : null}
-          </div>
-        );
-      },
+          ) : null}
+          <InfoPointRowMenu
+            venueId={venue.id}
+            point={point}
+            link={urlOf(point)}
+            paired={Boolean(deviceOf(point)?.pairedAt)}
+            canDevice={canDevice}
+            onRemove={canEdit ? () => setRemoving(point) : null}
+          />
+        </div>
+      ),
     },
   ];
 
   return (
     <div className="grid gap-4">
+      {canDevice ? (
+        <DeviceControls venueId={venue.id} hasPoints={(points.data?.length ?? 0) > 0} />
+      ) : null}
       {publicUrl.isPending || base ? null : (
         <FormNotice tone="error">
           URL Info Point belum bisa dibuat karena URL publik Visitor belum diisi di Pengaturan →

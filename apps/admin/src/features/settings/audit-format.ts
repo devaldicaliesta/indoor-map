@@ -20,6 +20,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   license_changed: 'Lisensi berubah',
   settings_changed: 'Pengaturan diubah',
   edit_lock_taken_over: 'Kunci edit diambil alih',
+  info_point_paired: 'Perangkat Info Point di-pairing',
+  info_point_unpaired: 'Perangkat Info Point dicabut',
+  info_point_reload: 'Info Point dimuat ulang',
   user_data_exported: 'Data akun diekspor',
   user_data_deleted: 'Akun dihapus',
   audit_purged: 'Log audit dibersihkan',
@@ -97,6 +100,7 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
 const FIELD_LABELS: Record<string, string> = {
   name: 'nama',
   access_group_id: 'kelompok akses',
+  info_point_pairing_required: 'wajib pairing Info Point',
   code: 'kode',
   unit_code: 'kode unit',
   description: 'deskripsi',
@@ -276,6 +280,10 @@ function describeDetails(event: AuditEvent): string {
     case 'api_closure_created':
     case 'api_closure_ended':
       return [details.api_key, details.reason].filter(Boolean).join(' · ');
+    case 'info_point_paired':
+    case 'info_point_unpaired':
+    case 'info_point_reload':
+      return [details.label, details.code].filter(Boolean).join(' · ');
     case 'data_created':
     case 'data_updated':
     case 'data_deleted': {

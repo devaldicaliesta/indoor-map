@@ -49,7 +49,7 @@ export {
   floorPlanProblemMessage,
 } from './repositories/floor-plans';
 export type { FloorsRepository } from './repositories/floors';
-export type { InfoPointsRepository } from './repositories/info-points';
+export type { InfoPointDevice, InfoPointsRepository } from './repositories/info-points';
 export type { InstructionTemplatesRepository } from './repositories/instruction-templates';
 export type {
   ApiKeyInput,

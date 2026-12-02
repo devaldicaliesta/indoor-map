@@ -58,6 +58,16 @@
     "trialEndedTitle": "This map's trial has ended",
     "trialEndedDescription": "This venue's digital map came from a PanduArah trial that has finished. Ask the nearest staff member for directions."
   },
+  "pairing": {
+    "title": "Pair this device",
+    "description": "This screen is not registered as an official Info Point yet. Enter the pairing code from Admin (Origin points → Info Point → Pair device). The code is valid for 10 minutes and can be used once.",
+    "code": "Pairing code",
+    "submit": "Pair",
+    "submitting": "Pairing…",
+    "invalid": "The pairing code has 8 letters and digits.",
+    "rejected": "The pairing code is wrong or has expired. Ask Admin for a new code.",
+    "failed": "Pairing failed. Check the connection, then try again."
+  },
   "infoPoint": {
     "notFoundTitle": "Info Point not found",
     "notFoundDescription": "This screen is not registered in the published map. Contact the building management.",

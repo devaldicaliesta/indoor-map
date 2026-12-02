@@ -156,6 +156,7 @@ describe('licenseAllows (masa tenggang: Admin hanya-baca)', () => {
       'closure.manage',
       'event.edit',
       'origin_point.edit',
+      'info_point.device',
       'publish.publish',
       'publish.rollback',
       'settings.edit',
@@ -172,5 +173,13 @@ describe('licenseAllows (masa tenggang: Admin hanya-baca)', () => {
     ] as const) {
       expect(licenseAllows(action, false)).toBe(true);
     }
+  });
+
+  it('perangkat Info Point hanya Super Admin dan Admin (TC-SEC-77)', () => {
+    expect(
+      (['super_admin', 'admin', 'editor', 'operator', 'viewer'] as const).filter((role) =>
+        can(role, 'info_point.device'),
+      ),
+    ).toEqual(['super_admin', 'admin']);
   });
 });
