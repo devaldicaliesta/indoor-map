@@ -31,12 +31,12 @@ import { useFeature } from '../license/queries';
 import { QuotaNotice, useQuotaBlock } from '../license/quota-notice';
 import { floorFilter, PATH_FILTER, pathState } from '../origin-points/point-filters';
 import { usePublicVisitorUrl } from '../origin-points/queries';
-import { DeviceActions } from './device-actions';
 import { DeviceControls } from './device-controls';
 import { useInfoPointDevices, useVenueSettings } from './device-queries';
 import { DeviceStatus, deviceStatusOf } from './device-status';
 import { InfoPointDialog, type InfoPointDialogTarget } from './info-point-dialog';
 import { useRemoveInfoPoint } from './queries';
+import { InfoPointRowMenu } from './row-menu';
 
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 
@@ -124,18 +124,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
     {
       id: 'device',
       header: 'Perangkat',
-      cell: (point) => (
-        <div className="grid justify-items-start gap-2">
-          <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />
-          {canDevice ? (
-            <DeviceActions
-              venueId={venue.id}
-              point={point}
-              paired={Boolean(deviceOf(point)?.pairedAt)}
-            />
-          ) : null}
-        </div>
-      ),
+      cell: (point) => <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />,
     },
     {
       id: 'heading',
@@ -155,45 +144,23 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
       id: 'actions',
       header: 'Aksi',
       className: 'text-right',
-      cell: (point) => {
-        const link = urlOf(point);
-        return (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!link}
-              onClick={() =>
-                link &&
-                void navigator.clipboard
-                  .writeText(link)
-                  .then(() => toast.success('URL Info Point disalin'))
-                  .catch(() => toast.error(`Salin manual: ${link}`))
-              }
-            >
-              Salin URL Info Point
+      cell: (point) => (
+        <div className="flex items-center justify-end gap-1">
+          {canEdit ? (
+            <Button size="sm" onClick={() => setDialog({ point })}>
+              Ubah
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!link}
-              onClick={() => link && window.open(link, '_blank', 'noopener')}
-            >
-              Preview
-            </Button>
-            {canEdit ? (
-              <>
-                <Button size="sm" onClick={() => setDialog({ point })}>
-                  Ubah
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setRemoving(point)}>
-                  Hapus
-                </Button>
-              </>
-            ) : null}
-          </div>
-        );
-      },
+          ) : null}
+          <InfoPointRowMenu
+            venueId={venue.id}
+            point={point}
+            link={urlOf(point)}
+            paired={Boolean(deviceOf(point)?.pairedAt)}
+            canDevice={canDevice}
+            onRemove={canEdit ? () => setRemoving(point) : null}
+          />
+        </div>
+      ),
     },
   ];
 
