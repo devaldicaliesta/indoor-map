@@ -100,6 +100,7 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
 const FIELD_LABELS: Record<string, string> = {
   name: 'nama',
   access_group_id: 'kelompok akses',
+  info_point_pairing_required: 'wajib pairing Info Point',
   code: 'kode',
   unit_code: 'kode unit',
   description: 'deskripsi',

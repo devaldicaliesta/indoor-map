@@ -8,20 +8,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@indoor/ui';
-import { useEffect } from 'react';
 import { FormNotice } from '../auth/auth-layout';
-import { useCreatePairingCode } from './device-queries';
+import type { useCreatePairingCode } from './device-queries';
 
 const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 
 /**
- * Kode pairing sekali pakai untuk satu Info Point. Membuka dialog langsung membuat kode; kode
- * sebelumnya yang belum dipakai otomatis batal.
+ * Kode pairing sekali pakai untuk satu Info Point; kode sebelumnya yang belum dipakai otomatis
+ * batal. Kode dibuat oleh tombol pembuka, bukan saat dialog dipasang: dua permintaan serentak
+ * bisa saling membatalkan sehingga kode yang tampil sudah tidak berlaku.
  */
-export function PairingDialog({ point, onClose }: { point: InfoPoint; onClose: () => void }) {
-  const create = useCreatePairingCode();
-  const { mutate } = create;
-  useEffect(() => mutate(point.id), [mutate, point.id]);
+export function PairingDialog({
+  point,
+  create,
+  onClose,
+}: {
+  point: InfoPoint;
+  create: ReturnType<typeof useCreatePairingCode>;
+  onClose: () => void;
+}) {
   const code = create.data?.code;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -37,7 +42,7 @@ export function PairingDialog({ point, onClose }: { point: InfoPoint; onClose: (
           <div className="grid justify-items-start gap-1">
             <output
               aria-label="Kode pairing"
-              className="font-bold font-mono text-4xl tracking-[0.2em]"
+              className="font-bold font-mono text-2xl tracking-[0.2em]"
             >
               {code.slice(0, 4)}-{code.slice(4)}
             </output>

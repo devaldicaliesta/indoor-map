@@ -38,6 +38,11 @@ const UI_CHECKS: { action: AdminAction; path: string; control: (page: Page) => L
     control: (p) => p.getByRole('button', { name: 'Tambah titik asal' }),
   },
   {
+    action: 'info_point.device',
+    path: '/origin-points?tab=info-points',
+    control: (p) => p.getByRole('checkbox', { name: /Wajib pairing/ }),
+  },
+  {
     action: 'publish.publish',
     path: '/publish',
     control: (p) => p.getByRole('button', { name: /Terbitkan/ }),

@@ -124,7 +124,18 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
     {
       id: 'device',
       header: 'Perangkat',
-      cell: (point) => <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />,
+      cell: (point) => (
+        <div className="grid justify-items-start gap-2">
+          <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />
+          {canDevice ? (
+            <DeviceActions
+              venueId={venue.id}
+              point={point}
+              paired={Boolean(deviceOf(point)?.pairedAt)}
+            />
+          ) : null}
+        </div>
+      ),
     },
     {
       id: 'heading',
@@ -170,13 +181,6 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
             >
               Preview
             </Button>
-            {canDevice ? (
-              <DeviceActions
-                venueId={venue.id}
-                point={point}
-                paired={Boolean(deviceOf(point)?.pairedAt)}
-              />
-            ) : null}
             {canEdit ? (
               <>
                 <Button size="sm" onClick={() => setDialog({ point })}>

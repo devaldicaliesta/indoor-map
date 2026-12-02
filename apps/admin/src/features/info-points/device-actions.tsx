@@ -11,7 +11,7 @@ import {
 } from '@indoor/ui';
 import { useState } from 'react';
 import { FormNotice } from '../auth/auth-layout';
-import { useReloadInfoPoints, useRevokeDevice } from './device-queries';
+import { useCreatePairingCode, useReloadInfoPoints, useRevokeDevice } from './device-queries';
 import { PairingDialog } from './pairing-dialog';
 
 /** Aksi perangkat satu Info Point: pairing, muat ulang, dan cabut (Admin/Super Admin). */
@@ -27,9 +27,17 @@ export function DeviceActions({
   const [open, setOpen] = useState<'pairing' | 'revoke' | null>(null);
   const reload = useReloadInfoPoints(venueId);
   const revoke = useRevokeDevice(venueId);
+  const create = useCreatePairingCode();
   return (
-    <>
-      <Button size="sm" onClick={() => setOpen('pairing')}>
+    <div className="flex flex-wrap gap-1">
+      <Button
+        size="sm"
+        onClick={() => {
+          create.reset();
+          create.mutate(point.id);
+          setOpen('pairing');
+        }}
+      >
         Pairing perangkat
       </Button>
       <Button
@@ -57,7 +65,9 @@ export function DeviceActions({
       >
         Cabut perangkat
       </Button>
-      {open === 'pairing' ? <PairingDialog point={point} onClose={() => setOpen(null)} /> : null}
+      {open === 'pairing' ? (
+        <PairingDialog point={point} create={create} onClose={() => setOpen(null)} />
+      ) : null}
       <Dialog open={open === 'revoke'} onOpenChange={(next) => (next ? null : setOpen(null))}>
         <DialogContent>
           <DialogHeader>
@@ -89,6 +99,6 @@ export function DeviceActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
