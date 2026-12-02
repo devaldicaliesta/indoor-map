@@ -25,11 +25,16 @@ import { useTableState } from '../../hooks/use-table-state';
 import { FormNotice } from '../auth/auth-layout';
 import { floorLabel } from '../closures/closure-model';
 import { useVenueFloors } from '../editor/connectors/queries';
+import { useNow } from '../editor/graph/graph-status';
 import { useInfoPoints } from '../editor/test-route/queries';
 import { useFeature } from '../license/queries';
 import { QuotaNotice, useQuotaBlock } from '../license/quota-notice';
 import { floorFilter, PATH_FILTER, pathState } from '../origin-points/point-filters';
 import { usePublicVisitorUrl } from '../origin-points/queries';
+import { DeviceActions } from './device-actions';
+import { DeviceControls } from './device-controls';
+import { useInfoPointDevices, useVenueSettings } from './device-queries';
+import { DeviceStatus, deviceStatusOf } from './device-status';
 import { InfoPointDialog, type InfoPointDialogTarget } from './info-point-dialog';
 import { useRemoveInfoPoint } from './queries';
 
@@ -40,6 +45,17 @@ const MODES = { '2d': '2D', '3d': '3D', paksa2d: '2D (dipaksa)' } as const;
 const modeOf = (point: InfoPoint): keyof typeof MODES =>
   point.force2d ? 'paksa2d' : point.defaultMode;
 
+const DEVICE_FILTER: FilterDef = {
+  kind: 'multi',
+  key: 'perangkat',
+  label: 'Perangkat',
+  options: [
+    { value: 'online', label: 'Online' },
+    { value: 'offline', label: 'Offline' },
+    { value: 'unpaired', label: 'Belum di-pairing' },
+  ],
+};
+
 const MODE_FILTER: FilterDef = {
   kind: 'multi',
   key: 'mode',
@@ -49,7 +65,14 @@ const MODE_FILTER: FilterDef = {
 
 export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
   const canEdit = useCan('origin_point.edit');
+  const canDevice = useCan('info_point.device');
   const points = useInfoPoints(venue.id);
+  const devices = useInfoPointDevices(venue.id);
+  const timezone = useVenueSettings(venue.id).data?.timezone ?? 'Asia/Jakarta';
+  // Status dihitung ulang tanpa menunggu baca ulang, agar offline tampil tepat waktu.
+  const now = useNow(15_000);
+  const deviceOf = (point: InfoPoint) =>
+    devices.data?.find((device) => device.infoPointId === point.id);
   const places = useVenueFloors(venue.id).data;
   const publicUrl = usePublicVisitorUrl();
   const remove = useRemoveInfoPoint(venue.id);
@@ -57,7 +80,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
   const quota = useQuotaBlock('infoPoints');
   const [dialog, setDialog] = useState<InfoPointDialogTarget>(null);
   const [removing, setRemoving] = useState<InfoPoint | null>(null);
-  const filters = [floorFilter(places, points.data), MODE_FILTER, PATH_FILTER];
+  const filters = [floorFilter(places, points.data), DEVICE_FILTER, MODE_FILTER, PATH_FILTER];
   const table = useTableState({ filters });
 
   const ready = points.data && places && !publicUrl.isPending;
@@ -66,6 +89,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
         text: (point) => [point.name, point.code],
         filters: {
           lantai: (point, values) => values.includes(point.floorId),
+          perangkat: (point, values) => values.includes(deviceStatusOf(deviceOf(point), now)),
           mode: (point, values) => values.includes(modeOf(point)),
           jalur: (point, values) => values.includes(pathState(point)),
         },
@@ -96,6 +120,22 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
       id: 'floor',
       header: 'Gedung dan lantai',
       cell: (point) => (places ? floorLabel(places, point.floorId) : ''),
+    },
+    {
+      id: 'device',
+      header: 'Perangkat',
+      cell: (point) => (
+        <div className="grid justify-items-start gap-2">
+          <DeviceStatus device={deviceOf(point)} now={now} timezone={timezone} />
+          {canDevice ? (
+            <DeviceActions
+              venueId={venue.id}
+              point={point}
+              paired={Boolean(deviceOf(point)?.pairedAt)}
+            />
+          ) : null}
+        </div>
+      ),
     },
     {
       id: 'heading',
@@ -159,6 +199,9 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
 
   return (
     <div className="grid gap-4">
+      {canDevice ? (
+        <DeviceControls venueId={venue.id} hasPoints={(points.data?.length ?? 0) > 0} />
+      ) : null}
       {publicUrl.isPending || base ? null : (
         <FormNotice tone="error">
           URL Info Point belum bisa dibuat karena URL publik Visitor belum diisi di Pengaturan →

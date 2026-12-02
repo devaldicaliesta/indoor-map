@@ -16,6 +16,7 @@ const row = {
   default_building_id: null,
   slug: 'demo',
   is_private: true,
+  info_point_pairing_required: false,
   created_at: '2026-09-29T08:00:00+00:00',
   updated_at: '2026-09-29T08:00:00+00:00',
 };
@@ -29,6 +30,7 @@ describe('venue', () => {
       defaultBuildingId: null,
       slug: 'demo',
       isPrivate: true,
+      infoPointPairingRequired: false,
     });
   });
 

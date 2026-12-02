@@ -111,10 +111,13 @@ $$;
 -- Trigger venues_on_created menambah Area Luar, display_settings,
 -- tipe lokasi "Lokasi", dan 15 template instruksi.
 -- ---------------------------------------------------------------------
-insert into public.venues (id, name, address, center, timezone, venue_type)
+-- Info Point contoh terbuka tanpa pairing agar bisa dicoba langsung di pengembangan lokal.
+insert into public.venues (
+  id, name, address, center, timezone, venue_type, info_point_pairing_required
+)
 values (
   '10000000-0000-4000-8000-000000000001', 'Venue Contoh', 'Jl. Contoh No. 1, Jakarta',
-  'SRID=4326;POINT(106.8272 -6.1754)'::geometry, 'Asia/Jakarta', 'custom'
+  'SRID=4326;POINT(106.8272 -6.1754)'::geometry, 'Asia/Jakarta', 'custom', false
 );
 
 insert into public.buildings (id, venue_id, name, code, footprint)

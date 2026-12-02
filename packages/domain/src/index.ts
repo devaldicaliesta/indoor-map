@@ -40,6 +40,7 @@ export * from './ids';
 export * from './image';
 export * from './import-rows';
 export * from './info-point';
+export * from './info-point-device';
 export * from './info-point-view';
 export * from './instruction-defaults';
 export * from './instruction-labels';

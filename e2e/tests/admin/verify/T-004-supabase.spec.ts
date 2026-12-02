@@ -52,12 +52,13 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     // Sengaja terbuka untuk anon: license_status (T-402a) dan eula_status (T-602) dibaca halaman
     // aktivasi sebelum login, isinya hanya keadaan lisensi/EULA; notification_unsubscribe (T-598)
     // dipanggil dari tautan email tanpa login dan hanya mematikan satu jenis email milik pemegang
-    // token acak 192 bit.
+    // token acak 192 bit. pair_info_point dan info_point_heartbeat (T-561) dipanggil perangkat
+    // Info Point tanpa login: kode pairing sekali pakai dan token perangkat acak 256 bit.
     record(
       'TC-SEC-45b',
       'tidak ada fungsi public (RPC) yang bisa dipanggil anon selain yang disengaja',
       sql(
-        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe')",
+        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat')",
       ).length === 0,
     );
     record(
