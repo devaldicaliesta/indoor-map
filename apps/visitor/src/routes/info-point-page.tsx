@@ -44,6 +44,18 @@ function useInfoPointSurface() {
   }, []);
 }
 
+/** Kontras tinggi dan huruf besar (token di `[data-a11y]`) selama mode aksesibilitas aktif. */
+function useAccessibleSurface(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    root.dataset.a11y = 'on';
+    return () => {
+      delete root.dataset.a11y;
+    };
+  }, [on]);
+}
+
 /** Layar penuh pada sentuhan pertama (browser hanya mengizinkannya setelah interaksi). */
 function useFullscreenOnTouch() {
   useEffect(() => {
@@ -105,6 +117,8 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
   // Setiap sesi pengunjung baru (setelah idle) memasang ulang Visitor dari awal.
   const [session, setSession] = useState(0);
   const [attract, setAttract] = useState(false);
+  const [accessible, setAccessible] = useState(false);
+  useAccessibleSurface(accessible);
   const [entry, setEntry] = useState<Pick<DeepLink, 'to' | 'eventId'>>({});
   const playlist = view?.infoPoint.playlist ?? null;
   const listings = usePlaylistListings(view?.snapshot ?? null, playlist);
@@ -118,6 +132,7 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
     // Versi baru hanya dipasang di sini, saat tidak ada yang memakai layar.
     applyUpdate();
     setEntry({});
+    setAccessible(false);
     setSession((s) => s + 1);
     if (playlist) setAttract(true);
   });
@@ -181,7 +196,7 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
     );
   }
   return (
-    <InfoPointModeContext.Provider value={{ code }}>
+    <InfoPointModeContext.Provider value={{ code, accessible, setAccessible }}>
       <div
         data-info-point-code={code}
         data-session={session}

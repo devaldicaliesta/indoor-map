@@ -1,0 +1,34 @@
+import { BrandSymbol } from '@indoor/ui';
+import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+export function MapArea({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-label={t('map.label')} className="h-full w-full bg-canvas">
+      {children}
+    </section>
+  );
+}
+
+/** Logo venue; nama venue selalu tertulis di dekatnya, jadi gambarnya dekoratif. */
+export function Logo({ url, className }: { url: string; className: string }) {
+  // Berkas logo bisa sudah diganti di draft sebelum publish berikutnya; tanda bawaan dipakai.
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return <img src={url} alt="" className={className} onError={() => setFailed(true)} />;
+}
+
+export function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {logoUrl ? (
+        <Logo key={logoUrl} url={logoUrl} className="h-8 w-auto max-w-28 shrink-0 object-contain" />
+      ) : (
+        // Venue tanpa logo memakai ikon bawaan PanduArah; nama venue tetap yang dibacakan.
+        <BrandSymbol label="" className="h-7" />
+      )}
+      <h1 className="truncate font-bold">{name}</h1>
+    </div>
+  );
+}

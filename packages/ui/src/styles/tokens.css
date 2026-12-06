@@ -66,6 +66,27 @@
 }
 
 /*
+ * Mode aksesibilitas Info Point: teks dan garis hitam di atas putih (kontras 21:1) dan huruf
+ * 24 px. Target sentuh tetap 60 px agar keyboard layar muat di sepertiga bawah layar potret.
+ */
+[data-surface="info-point"][data-a11y="on"] {
+  --ink: #000000;
+  --ink-muted: #24282e;
+  --line: #000000;
+  --canvas: #ffffff;
+  --body-size: 24px;
+  /* Skala teks ikut membesar; judul (xl ke atas) sudah besar. */
+  --text-xs: 18px;
+  --text-xs--line-height: 24px;
+  --text-sm: 20px;
+  --text-sm--line-height: 28px;
+  --text-base: 24px;
+  --text-base--line-height: 32px;
+  --text-lg: 28px;
+  --text-lg--line-height: 36px;
+}
+
+/*
  * Landing vendor (apps/landing) saja: palet logo PanduArah menjadi palet situs — kuning logo
  * untuk aksi utama, biru logo untuk hero dan aksen — dalam mode terang dan gelap. Admin dan
  * Visitor tidak memakai atribut ini, jadi aturan "warna logo hanya untuk logo" tetap berlaku di sana.

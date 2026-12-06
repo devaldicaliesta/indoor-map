@@ -69,6 +69,7 @@
     "failed": "Pairing failed. Check the connection, then try again."
   },
   "infoPoint": {
+    "accessibility": "Accessibility mode",
     "notFoundTitle": "Info Point not found",
     "notFoundDescription": "This screen is not registered in the published map. Contact the building management.",
     "keyboard": "On-screen keyboard",
@@ -308,7 +309,9 @@
       "searchTitle": "Search places",
       "searchBody": "Tap the search box and type on the on-screen keyboard.",
       "routeTitle": "Route and continue on your phone",
-      "routeBody": "Open a place and choose Directions to here. Scan the Continue on your phone QR code to take the same route to your phone."
+      "routeBody": "Open a place and choose Directions to here. Scan the Continue on your phone QR code to take the same route to your phone.",
+      "accessibilityTitle": "Accessibility mode",
+      "accessibilityBody": "High contrast and large text; on a portrait screen every button moves to the bottom so it can be reached from a wheelchair. Returns to normal when the screen is idle."
     }
   },
   "analytics": {
