@@ -7,11 +7,14 @@ export function BuildingPicker({
   buildings,
   value,
   onChange,
+  compact = false,
   className,
 }: {
   buildings: readonly SnapshotBuilding[];
   value: string | null;
   onChange: (buildingId: string) => void;
+  /** Kolom kontrol sempit: tombol menampilkan kode gedung, daftar tetap nama lengkap. */
+  compact?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -19,7 +22,11 @@ export function BuildingPicker({
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger aria-label={t('map.building')} className={className}>
-        <SelectValue />
+        {compact ? (
+          <SelectValue>{buildings.find((b) => b.id === value)?.code}</SelectValue>
+        ) : (
+          <SelectValue />
+        )}
       </SelectTrigger>
       <SelectContent>
         {buildings.map((building) => (

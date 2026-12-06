@@ -68,7 +68,7 @@ export function venueTour(t: TFunction, venueName: string, showSheet: ShowSheet)
 export function infoPointTour(t: TFunction): TourDefinition {
   return {
     id: 'info-point',
-    version: 1,
+    version: 2,
     steps: [
       { title: t('tour.infoPoint.introTitle'), description: t('tour.infoPoint.introBody') },
       {
@@ -95,6 +95,12 @@ export function infoPointTour(t: TFunction): TourDefinition {
         title: t('tour.venue.languageTitle'),
         description: t('tour.venue.languageBody'),
         side: 'bottom',
+      },
+      {
+        target: 'visitor-accessibility',
+        title: t('tour.infoPoint.accessibilityTitle'),
+        description: t('tour.infoPoint.accessibilityBody'),
+        side: 'top',
       },
     ],
   };
