@@ -69,6 +69,7 @@
     "failed": "Pairing gagal. Periksa koneksi, lalu coba lagi."
   },
   "infoPoint": {
+    "accessibility": "Mode aksesibilitas",
     "notFoundTitle": "Info Point tidak ditemukan",
     "notFoundDescription": "Layar ini belum terdaftar di peta yang terbit. Hubungi pengelola gedung.",
     "keyboard": "Keyboard di layar",
@@ -308,7 +309,9 @@
       "searchTitle": "Cari tempat",
       "searchBody": "Ketuk kolom cari lalu ketik dengan keyboard di layar.",
       "routeTitle": "Rute dan lanjutkan di HP",
-      "routeBody": "Buka tempat lalu pilih Rute ke sini. Pindai QR Lanjutkan di HP untuk membawa rute yang sama ke ponsel Anda."
+      "routeBody": "Buka tempat lalu pilih Rute ke sini. Pindai QR Lanjutkan di HP untuk membawa rute yang sama ke ponsel Anda.",
+      "accessibilityTitle": "Mode aksesibilitas",
+      "accessibilityBody": "Kontras tinggi dan huruf besar; di layar tegak semua tombol turun ke bagian bawah agar terjangkau dari kursi roda. Kembali normal saat layar tidak dipakai."
     }
   },
   "analytics": {

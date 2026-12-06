@@ -25,7 +25,7 @@ import {
   setMapLabel,
   setViewMode,
 } from '@indoor/map-core';
-import { FloorSwitcher, type MapControlLabels, MapControls } from '@indoor/ui';
+import { cn, FloorSwitcher, type MapControlLabels, MapControls } from '@indoor/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery } from '../../app/use-media-query';
@@ -49,6 +49,7 @@ import {
 import { useExploreMap } from './explore-map';
 import { categoryIconSpecs, facilityIconSpecs } from './facility-icons';
 import { LABEL_FONT } from './label-font';
+import { useLoweredMap } from './lowered-map';
 import { markMapFailed, useMapAvailable } from './map-support';
 import { MapUnavailable } from './map-unavailable';
 import { useCrowdMap } from './use-crowd-map';
@@ -140,12 +141,22 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   const inset = isDesktop
     ? { top: MAP_GAP_PX, bottom: MAP_GAP_PX }
     : { top: MOBILE_HEADER_PX + MAP_GAP_PX, bottom: PEEK_HEIGHT_PX + MAP_GAP_PX };
-  const padding: CameraPadding = {
-    top: inset.top + PICKER_PX + MAP_GAP_PX,
-    bottom: inset.bottom + MAP_GAP_PX,
-    left: MAP_GAP_PX,
-    right: CONTROLS_PX + 2 * MAP_GAP_PX,
-  };
+  const [map, setMap] = useState<MapInstance | null>(null);
+  // Mode aksesibilitas Info Point (potret): panel dan kolom kontrol di sepertiga bawah layar.
+  const { lowered, top: loweredTop } = useLoweredMap(map);
+  const padding: CameraPadding = lowered
+    ? {
+        top: MAP_GAP_PX + PICKER_PX + MAP_GAP_PX,
+        bottom: window.innerHeight - loweredTop + MAP_GAP_PX,
+        left: MAP_GAP_PX,
+        right: MAP_GAP_PX,
+      }
+    : {
+        top: inset.top + PICKER_PX + MAP_GAP_PX,
+        bottom: inset.bottom + MAP_GAP_PX,
+        left: MAP_GAP_PX,
+        right: CONTROLS_PX + 2 * MAP_GAP_PX,
+      };
   const paddingRef = useRef(padding);
   paddingRef.current = padding;
   // Sheet setengah di HP menutup separuh bawah peta: kolom kontrol naik di atasnya agar tombol
@@ -156,8 +167,8 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     halfSheet && !isDesktop && infoPoint === null
       ? snapHeight('half', window.innerHeight) + MAP_GAP_PX
       : inset.bottom;
+  const controlsTop = lowered ? loweredTop + MAP_GAP_PX : inset.top;
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const [map, setMap] = useState<MapInstance | null>(null);
   const { link, routeSnapshot, store } = useExplore();
   const initialView = useMemo(
     () => (link && linkedMapView(snapshot, link)) ?? initialMapView(snapshot),
@@ -298,6 +309,19 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     people: t('map.people'),
   };
 
+  const buildingPicker = (
+    <BuildingPicker
+      buildings={snapshot.buildings}
+      value={view.buildingId}
+      onChange={changeBuilding}
+      compact={lowered}
+      className={cn(
+        'max-w-full bg-surface font-bold shadow-float',
+        lowered ? 'w-[calc(2*var(--control-height))]' : 'w-48',
+      )}
+    />
+  );
+
   return (
     <div className="relative h-full w-full">
       <div
@@ -309,18 +333,16 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
         data-people={people ? 'on' : 'off'}
         data-event-marks={eventMarks}
       />
-      <div className="absolute left-3 max-w-[calc(100%-6rem)]" style={{ top: inset.top }}>
-        <BuildingPicker
-          buildings={snapshot.buildings}
-          value={view.buildingId}
-          onChange={changeBuilding}
-          className="w-48 max-w-full bg-surface font-bold shadow-float"
-        />
-      </div>
+      {lowered ? null : (
+        <div className="absolute left-3 max-w-[calc(100%-6rem)]" style={{ top: inset.top }}>
+          {buildingPicker}
+        </div>
+      )}
       <div
         className="pointer-events-none absolute right-3 flex flex-col items-end justify-between gap-3"
-        style={{ top: inset.top, bottom: controlsBottom }}
+        style={{ top: controlsTop, bottom: controlsBottom }}
       >
+        {lowered ? <div className="pointer-events-auto shrink-0">{buildingPicker}</div> : null}
         <div
           className="pointer-events-auto min-h-0 overflow-y-auto rounded-sm"
           data-tour="visitor-floors"
@@ -348,7 +370,8 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
             onResetNorth={() => map?.easeTo({ bearing: 0 })}
             onResetView={resetView}
             people={people}
-            onPeopleChange={setPeople}
+            // Kolom kontrol di sepertiga bawah sempit; orang mini hanya hiasan.
+            {...(lowered ? {} : { onPeopleChange: setPeople })}
           />
         </div>
       </div>
