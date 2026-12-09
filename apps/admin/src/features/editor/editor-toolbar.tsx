@@ -118,6 +118,7 @@ export function EditorToolbar({
               aria-label={label}
               aria-keyshortcuts={TOOL_SHORTCUTS[value]}
               aria-pressed={tool === value}
+              data-tour={`editor-tool-${value}`}
               disabled={!toolAllowed(value, access)}
               onClick={() => setTool(value)}
               className={cn(
@@ -167,6 +168,7 @@ export function EditorToolbar({
                 type="button"
                 aria-label="Scan denah"
                 aria-pressed={scanOpen}
+                data-tour="editor-scan"
                 onClick={() => setScanOpen(!scanOpen)}
                 className={cn(
                   buttonClass,

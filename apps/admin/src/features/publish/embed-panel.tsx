@@ -167,6 +167,7 @@ export function EmbedPanel({
 }) {
   return (
     <section
+      data-tour="publish-embed"
       aria-labelledby="embed-title"
       className="grid max-w-3xl gap-4 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

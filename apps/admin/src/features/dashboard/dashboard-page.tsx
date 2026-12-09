@@ -16,7 +16,6 @@ import { useVenueTimezone } from '../closures/queries';
 import { LOCATION_STATUS_LABELS, LOCATION_STATUS_TONE } from '../locations/labels';
 import { LOCATION_FILTER, UNLINKED_FILTER } from '../locations/location-table';
 import { useDashboardFindings, useVenueDashboard } from './queries';
-import { DASHBOARD_TOUR } from './tour';
 
 const number = new Intl.NumberFormat('id-ID');
 
@@ -306,7 +305,7 @@ export function DashboardPage() {
   return (
     <ModuleRoute module="dashboard">
       {(access) => (
-        <ModulePage module="dashboard" access={access} tour={DASHBOARD_TOUR}>
+        <ModulePage module="dashboard" access={access}>
           {venue ? (
             <Dashboard key={venue.id} venueId={venue.id} />
           ) : (

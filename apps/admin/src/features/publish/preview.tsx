@@ -117,6 +117,7 @@ export function Preview({
   const size = FRAMES[device];
   return (
     <section
+      data-tour="publish-preview"
       aria-labelledby="preview-title"
       className="grid gap-4 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

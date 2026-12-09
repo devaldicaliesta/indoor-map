@@ -4,10 +4,13 @@ import type { ReactNode } from 'react';
 export function AuthLayout({
   title,
   description,
+  action,
   children,
 }: {
   title: string;
   description: string;
+  /** Tombol di samping judul, misalnya Tur halaman. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -19,7 +22,10 @@ export function AuthLayout({
         </div>
         <section className="grid gap-4 rounded-lg border border-line bg-surface p-6">
           <div className="grid gap-1">
-            <h1 className="font-bold text-lg">{title}</h1>
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="font-bold text-lg">{title}</h1>
+              {action}
+            </div>
             <p className="text-ink-muted">{description}</p>
           </div>
           {children}

@@ -31,7 +31,7 @@ export function TargetPicker({
   const picked = options.find((o) => targetKey(o.target) === value);
 
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-wrap items-end gap-2" data-tour="closures-picker">
       <div className="grid gap-1">
         <label htmlFor="closure-target" className="font-bold text-sm">
           Konektor atau area

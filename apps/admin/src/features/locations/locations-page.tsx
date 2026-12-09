@@ -5,7 +5,6 @@ import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { useSelectedVenue } from '../../app/venue-store';
 import { LocationTypesPanel } from '../location-types/location-types-panel';
 import { LocationsPanel } from './locations-panel';
-import { LOCATIONS_TOUR } from './tour';
 
 function LocationsModule({ venueId }: { venueId: VenueId }) {
   const [params, setParams] = useSearchParams();
@@ -33,7 +32,7 @@ export function LocationsPage() {
   return (
     <ModuleRoute module="locations">
       {(access) => (
-        <ModulePage module="locations" access={access} tour={LOCATIONS_TOUR}>
+        <ModulePage module="locations" access={access}>
           {venue ? (
             <LocationsModule key={venue.id} venueId={venue.id} />
           ) : (

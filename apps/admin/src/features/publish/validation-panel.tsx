@@ -88,6 +88,7 @@ export function ValidationPanel({
   const warnings = findings?.filter((f) => f.severity === 'warning') ?? [];
   return (
     <section
+      data-tour="publish-validation"
       aria-labelledby="validation-title"
       className="grid max-w-3xl gap-4 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

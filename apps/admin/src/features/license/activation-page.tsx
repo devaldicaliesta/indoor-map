@@ -15,6 +15,7 @@ import {
 import { type FormEvent, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useCurrentProfile } from '../../app/auth/current-profile';
+import { AdminTourButton } from '../../app/tour';
 import { AuthLayout, FormNotice } from '../auth/auth-layout';
 import { EulaConsent } from './eula-consent';
 import { FirstAdminForm } from './first-admin-form';
@@ -25,6 +26,7 @@ import {
   useLicenseStatus,
   useStartTrial,
 } from './queries';
+import { ACTIVATION_TOUR } from './tour';
 import { VendorEmail } from './vendor-email';
 
 const STATE_NOTICE: Record<Exclude<LicenseState, 'active'>, string> = {
@@ -39,7 +41,7 @@ const STATE_NOTICE: Record<Exclude<LicenseState, 'active'>, string> = {
 
 function InstanceId({ value }: { value: string }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid gap-1" data-tour="activation-instance">
       <span className="font-bold text-sm">ID instalasi</span>
       <div className="flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded-sm bg-canvas px-2 py-1 font-mono text-sm">
@@ -267,6 +269,7 @@ export function ActivationPage() {
     <AuthLayout
       title={state === 'active' ? 'Pasang lisensi baru' : 'Aktivasi instalasi'}
       description="Mulai trial, masukkan kunci lisensi dari vendor, atau unggah berkas lisensi bila server ini tidak bisa menghubungi vendor."
+      action={<AdminTourButton tour={ACTIVATION_TOUR} />}
     >
       {state === 'active' ? (
         <FormNotice tone="info">
@@ -284,7 +287,7 @@ export function ActivationPage() {
       ) : null}
       {canInstall ? (
         <Tabs defaultValue={state === 'missing' ? 'trial' : 'online'}>
-          <TabsList>
+          <TabsList data-tour="activation-tabs">
             {isTrial && state === 'active' ? null : (
               <TabsTrigger value="trial">Mulai trial</TabsTrigger>
             )}

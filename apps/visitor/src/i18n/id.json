@@ -285,6 +285,14 @@
     "progress": "{{current}} dari {{total}}",
     "button": "Cara pakai peta",
     "infoPointButton": "Cara pakai",
+    "home": {
+      "introTitle": "Selamat datang di {{name}}",
+      "introBody": "Peta ini menunjukkan tempat dan rute di dalam gedung. Tur singkat ini menjelaskan cara membukanya.",
+      "openTitle": "Buka peta venue",
+      "openBody": "Pindai QR titik asal di dinding atau papan gedung: peta terbuka di posisi Anda, menghadap arah yang benar. Tautan dari pengelola gedung juga membuka peta venue.",
+      "replayTitle": "Ulangi tur",
+      "replayBody": "Tur ini tidak muncul otomatis lagi. Buka kapan saja lewat tombol ini."
+    },
     "venue": {
       "introTitle": "Selamat datang",
       "introBody": "Peta ini membantu Anda menemukan tempat dan rute di {{name}}. Tur singkat ini menunjukkan caranya.",

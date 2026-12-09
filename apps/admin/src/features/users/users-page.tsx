@@ -89,6 +89,7 @@ function PermissionsCell({ profile }: { profile: Profile }) {
         size="sm"
         variant="ghost"
         aria-label={`Atur hak akses ${profile.fullName}`}
+        data-tour="users-permissions"
         disabled={!profile.isActive}
         onClick={() => setOpen(true)}
       >

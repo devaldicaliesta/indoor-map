@@ -110,6 +110,7 @@ export function VersionHistory({ venueId, timezone }: { venueId: VenueId; timezo
 
   return (
     <section
+      data-tour="publish-history"
       aria-labelledby="history-title"
       className="grid gap-3 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

@@ -52,24 +52,26 @@ test.describe('T-599 Tur halaman Admin (Lokasi)', () => {
     await page.screenshot({ path: shot('01-admin-tur-mulai-sendiri') });
 
     // TC-TUR-09: keyboard (panah, Tab, Esc) dan kontras AA.
-    await page.keyboard.press('ArrowRight');
+    await tour.press('ArrowRight');
     await expect(tour.title).toHaveText('Lokasi dan tipe lokasi');
-    await page.keyboard.press('ArrowRight');
+    await tour.press('ArrowRight');
     await expect(tour.title).toHaveText('Cari dan saring');
-    await page.keyboard.press('ArrowLeft');
+    await tour.press('ArrowLeft');
     await expect(tour.title).toHaveText('Lokasi dan tipe lokasi');
     await expect(tour.next).toBeFocused();
-    const reachable: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    // Fokus "Lanjut" dipasang driver.js satu frame setelah langkah tampil, jadi Tab diulang
+    // sampai ketiga tombol tercapai; elemen di luar popover tetap membuat test gagal.
+    const reachable = new Set<string>();
+    for (let i = 0; i < 6 && reachable.size < 3; i++) {
       await page.keyboard.press('Tab');
-      reachable.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
+      reachable.add(await page.evaluate(() => document.activeElement?.textContent ?? ''));
     }
-    expect(new Set(reachable)).toEqual(new Set(['Lewati', 'Kembali', 'Lanjut']));
+    expect(reachable).toEqual(new Set(['Lewati', 'Kembali', 'Lanjut']));
     for (const text of [tour.title, tour.description, tour.progress, tour.skip, tour.previous]) {
       expect(await contrastOn(text, tour.root)).toBeGreaterThanOrEqual(4.5);
     }
     expect(await contrastOn(tour.next, tour.next)).toBeGreaterThanOrEqual(4.5);
-    await page.keyboard.press('ArrowRight');
+    await tour.press('ArrowRight');
     await page.screenshot({ path: shot('02-admin-langkah-cari-saring') });
 
     // Dilewati (Esc): status tersimpan di server untuk akun ini.

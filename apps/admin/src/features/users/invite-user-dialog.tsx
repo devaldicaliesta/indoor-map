@@ -53,7 +53,7 @@ export function InviteUserDialog({ roles }: { roles: readonly AppRole[] }) {
     >
       <QuotaNotice message={userQuota} />
       <DialogTrigger asChild>
-        <Button variant="primary" disabled={userQuota !== null}>
+        <Button variant="primary" data-tour="users-invite" disabled={userQuota !== null}>
           Tambah pengguna
         </Button>
       </DialogTrigger>

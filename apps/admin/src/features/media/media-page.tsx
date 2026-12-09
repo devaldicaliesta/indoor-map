@@ -35,7 +35,6 @@ import { useTableState } from '../../hooks/use-table-state';
 import { FormNotice } from '../auth/auth-layout';
 import { useVenueTimezone } from '../closures/queries';
 import { useMediaAssets, useMediaMutations, useMediaPreviews } from './queries';
-import { MEDIA_TOUR } from './tour';
 
 const FILTERS: FilterDef[] = [
   {
@@ -292,7 +291,7 @@ export function MediaPage() {
   return (
     <ModuleRoute module="media">
       {(access) => (
-        <ModulePage module="media" access={access} tour={MEDIA_TOUR}>
+        <ModulePage module="media" access={access}>
           {venue ? (
             <MediaLibrary key={venue.id} venueId={venue.id} />
           ) : (
