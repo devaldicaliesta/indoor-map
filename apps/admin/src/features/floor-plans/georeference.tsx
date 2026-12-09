@@ -8,11 +8,13 @@ import { Link, useParams } from 'react-router';
 import { useCan } from '../../app/auth/can';
 import { data } from '../../app/data-client';
 import { ModuleRoute } from '../../app/module-route';
+import { AdminTourButton } from '../../app/tour';
 import { ReferenceFloorPicker } from '../editor/reference-layer';
 import { useFloors } from '../venues/floors/queries';
 import { GeoreferenceMap } from './georeference-map';
 import { GeoreferencePanel } from './georeference-panel';
 import { type FloorPlanVersion, useFloorPlans } from './queries';
+import { GEOREFERENCE_TOUR } from './tour';
 import { useGeoreference } from './use-georeference';
 
 function usePlanContext(floorId: FloorId) {
@@ -94,6 +96,11 @@ function GeoreferenceScreen({ floorId, canEdit }: { floorId: FloorId; canEdit: b
         <span className="text-ink-muted">{title}</span>
         {!canEdit ? <Badge>Mode baca</Badge> : null}
         <div className="ml-auto flex items-center gap-3">
+          {/* Tur menunggu denah tampil: langkahnya menunjuk peta dan panel pengaturan. */}
+          <AdminTourButton
+            tour={GEOREFERENCE_TOUR}
+            autoStart={Boolean(state.placement && ctx.plan)}
+          />
           {canEdit ? (
             <span className="text-ink-muted text-sm" aria-live="polite">
               {save.isPending ? 'Menyimpan…' : state.dirty ? 'Belum disimpan' : 'Tersimpan'}
@@ -102,6 +109,7 @@ function GeoreferenceScreen({ floorId, canEdit }: { floorId: FloorId; canEdit: b
           {canEdit ? (
             <Button
               variant="primary"
+              data-tour="georef-save"
               disabled={!state.dirty || save.isPending || !state.placement}
               onClick={onSave}
             >
@@ -125,7 +133,7 @@ function GeoreferenceScreen({ floorId, canEdit }: { floorId: FloorId; canEdit: b
         <Skeleton className="m-4" />
       ) : (
         <div className="grid min-h-0 grid-cols-[1fr_20rem]">
-          <div className="relative min-h-0">
+          <div className="relative min-h-0" data-tour="georef-map">
             <GeoreferenceMap
               plan={ctx.plan}
               footprint={ctx.building?.footprint ?? null}
@@ -144,7 +152,7 @@ function GeoreferenceScreen({ floorId, canEdit }: { floorId: FloorId; canEdit: b
             aria-label="Pengaturan denah"
             className="overflow-y-auto border-line border-l p-(--panel-padding)"
           >
-            <div className="mb-4 border-line border-b pb-4">
+            <div className="mb-4 border-line border-b pb-4" data-tour="georef-reference">
               <ReferenceFloorPicker
                 floors={siblings.data ?? []}
                 currentFloorId={floorId}

@@ -66,7 +66,11 @@ function Calibration({
   const realM = parseDecimal(real);
   const measured = measure.step === 'measured' ? distanceM(measure.a, measure.b) : null;
   return (
-    <section aria-label="Kalibrasi skala" className="grid gap-2 border-line border-t pt-4">
+    <section
+      aria-label="Kalibrasi skala"
+      className="grid gap-2 border-line border-t pt-4"
+      data-tour="georef-calibration"
+    >
       <h2 className="font-bold">Kalibrasi skala</h2>
       {measure.step === 'idle' ? (
         <>
@@ -157,7 +161,7 @@ export function GeoreferencePanel({
   }
   return (
     <div className="grid content-start gap-4">
-      <div className="grid gap-1">
+      <div className="grid gap-1" data-tour="georef-opacity">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="georef-opacity">Opasitas denah</Label>
           <output htmlFor="georef-opacity" className="font-mono tabular-nums">
@@ -183,7 +187,7 @@ export function GeoreferencePanel({
         disabled={!canEdit}
         onCommit={(deg) => onChange(rotatePlacement(placement, deg))}
       />
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+      <div className="grid grid-cols-[1fr_auto] items-end gap-2" data-tour="georef-size">
         <div className="grid gap-2">
           <NumberField
             id="georef-width"

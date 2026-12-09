@@ -192,6 +192,7 @@ export function InfoPointsPanel({ venue }: { venue: VenueSummary }) {
               <QuotaNotice message={blocked} />
               <Button
                 variant="primary"
+                data-tour="info-points-add"
                 disabled={blocked !== null}
                 onClick={() => setDialog({ point: null })}
               >

@@ -174,7 +174,12 @@ export function BuildingsPanel({ venue }: { venue: Venue }) {
           <Badge variant="signal">Default</Badge>
         ) : (
           <Can action="venue.edit">
-            <Button size="sm" variant="ghost" onClick={() => setDefault.mutate(row.building.id)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              data-tour="buildings-default"
+              onClick={() => setDefault.mutate(row.building.id)}
+            >
               Jadikan default
             </Button>
           </Can>
@@ -190,7 +195,11 @@ export function BuildingsPanel({ venue }: { venue: Venue }) {
         return (
           <Can action="venue.edit">
             <div className="flex justify-end gap-2">
-              <Button size="sm" onClick={() => setOpen({ kind: 'floors', building })}>
+              <Button
+                size="sm"
+                data-tour="buildings-floors"
+                onClick={() => setOpen({ kind: 'floors', building })}
+              >
                 Lantai
               </Button>
               <Button size="sm" onClick={() => setOpen({ kind: 'form', building })}>
@@ -232,6 +241,7 @@ export function BuildingsPanel({ venue }: { venue: Venue }) {
             <QuotaNotice message={buildingQuota} />
             <Button
               variant="primary"
+              data-tour="buildings-add"
               disabled={buildingQuota !== null}
               onClick={() => setOpen({ kind: 'form', building: null })}
             >

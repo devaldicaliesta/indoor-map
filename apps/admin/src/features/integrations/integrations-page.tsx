@@ -4,7 +4,6 @@ import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { ApiKeysPanel } from './api-keys-panel';
 import { DELIVERY_TABLE_PREFIX, DeliveriesPanel } from './deliveries-panel';
 import { copy } from './shared';
-import { INTEGRATIONS_TOUR } from './tour';
 import { WebhooksPanel } from './webhooks-panel';
 
 const TABS = ['keys', 'webhooks', 'log'] as const;
@@ -78,7 +77,7 @@ export function IntegrationsPage() {
   return (
     <ModuleRoute module="integrations">
       {(access) => (
-        <ModulePage module="integrations" access={access} tour={INTEGRATIONS_TOUR}>
+        <ModulePage module="integrations" access={access}>
           <IntegrationsModule />
         </ModulePage>
       )}

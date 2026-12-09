@@ -112,7 +112,7 @@ export function LastBackup({
 export function BackupHistory({ backups }: { backups: BackupRun[] }) {
   if (backups.length === 0) return null;
   return (
-    <section className="grid max-w-3xl gap-2">
+    <section className="grid max-w-3xl gap-2" data-tour="health-backups">
       <h2 className="font-bold text-lg">Riwayat backup</h2>
       <Table aria-label="Riwayat backup">
         <TableHeader>

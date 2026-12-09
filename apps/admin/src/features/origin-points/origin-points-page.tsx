@@ -186,12 +186,18 @@ function Origins({ venue }: { venue: VenueSummary }) {
           <>
             <Button
               variant="secondary"
+              data-tour="origin-boards"
               disabled={!url || !points.data?.length}
               onClick={() => setBoard({ kind: 'floor' })}
             >
               Cetak papan massal
             </Button>
-            <Button variant="secondary" disabled={!url} onClick={() => setStickers(true)}>
+            <Button
+              variant="secondary"
+              data-tour="origin-stickers"
+              disabled={!url}
+              onClick={() => setStickers(true)}
+            >
               Stiker QR lokasi
             </Button>
             {canEdit ? (
@@ -199,6 +205,7 @@ function Origins({ venue }: { venue: VenueSummary }) {
                 <QuotaNotice message={originQuota} />
                 <Button
                   variant="primary"
+                  data-tour="origin-add"
                   disabled={!url || originQuota !== null}
                   onClick={() => setDialog({ point: null })}
                 >
@@ -292,7 +299,7 @@ export function OriginPointsPage() {
               value={tab}
               onValueChange={(value) => setParams(value === 'info-points' ? { tab: value } : {})}
             >
-              <TabsList>
+              <TabsList data-tour="origin-tabs">
                 <TabsTrigger value="origins">QR titik asal</TabsTrigger>
                 <TabsTrigger value="info-points">Info Point</TabsTrigger>
               </TabsList>

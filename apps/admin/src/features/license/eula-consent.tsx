@@ -35,7 +35,7 @@ export function EulaConsent({
   onAcceptedChange: (accepted: boolean) => void;
 }) {
   return (
-    <section className="grid gap-2" aria-labelledby="eula-title">
+    <section className="grid gap-2" aria-labelledby="eula-title" data-tour="activation-eula">
       <h2 id="eula-title" className="font-bold text-sm">
         Perjanjian Lisensi Pengguna Akhir (EULA) versi {EULA_VERSION}
       </h2>

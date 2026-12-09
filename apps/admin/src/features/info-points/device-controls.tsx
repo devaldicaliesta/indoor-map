@@ -14,7 +14,7 @@ export function DeviceControls({ venueId, hasPoints }: { venueId: VenueId; hasPo
   const [pending, setPending] = useState<boolean | null>(null);
   const required = pending ?? venue.data?.infoPointPairingRequired ?? false;
   return (
-    <div className="grid gap-3 rounded-md border border-line p-4">
+    <div className="grid gap-3 rounded-md border border-line p-4" data-tour="info-points-pairing">
       <label className="flex cursor-pointer items-start gap-2">
         <input
           type="checkbox"

@@ -285,6 +285,14 @@
     "progress": "{{current}} of {{total}}",
     "button": "How to use the map",
     "infoPointButton": "How to use",
+    "home": {
+      "introTitle": "Welcome to {{name}}",
+      "introBody": "This map shows places and routes inside buildings. This short tour shows how to open it.",
+      "openTitle": "Open a venue map",
+      "openBody": "Scan a starting-point QR code on a wall or sign in the building: the map opens where you stand, facing the right way. A link from the building management also opens the venue map.",
+      "replayTitle": "Replay the tour",
+      "replayBody": "This tour will not open by itself again. Open it any time with this button."
+    },
     "venue": {
       "introTitle": "Welcome",
       "introBody": "This map helps you find places and routes in {{name}}. This short tour shows you how.",

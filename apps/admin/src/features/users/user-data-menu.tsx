@@ -57,7 +57,12 @@ export function UserDataMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" aria-label={`Aksi data akun ${profile.fullName}`}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={`Aksi data akun ${profile.fullName}`}
+            data-tour="users-data-menu"
+          >
             <MoreHorizontalIcon strokeWidth={1.75} />
           </Button>
         </DropdownMenuTrigger>

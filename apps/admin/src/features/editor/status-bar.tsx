@@ -11,6 +11,7 @@ function SnapToggle() {
     <button
       type="button"
       aria-pressed={enabled}
+      data-tour="editor-snap"
       title="Menempel ke vertex, tepi, dan sudut siku. Tahan Alt untuk mematikan sementara."
       onClick={() => setEnabled(!enabled)}
       className="cursor-pointer rounded-sm px-1.5 py-0.5 hover:bg-canvas aria-pressed:text-ink"

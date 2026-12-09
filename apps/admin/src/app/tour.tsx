@@ -45,7 +45,10 @@ function useTourStore(enabled: boolean): TourSeenStore {
     // Status yang gagal dibaca dianggap sudah dilihat: lebih baik tur tidak muncul daripada
     // muncul di setiap halaman.
     seen: (key) => (seen.error ? true : seen.data?.includes(key)),
-    markSeen: (key) => mark.mutate(key),
+    // Tanpa akun (Aktivasi instalasi baru) tidak ada tempat menyimpan status.
+    markSeen: (key) => {
+      if (enabled) mark.mutate(key);
+    },
   };
 }
 

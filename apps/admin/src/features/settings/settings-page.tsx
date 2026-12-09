@@ -24,13 +24,31 @@ export function SettingsPage() {
         <ModulePage module="settings" access={access}>
           <Tabs value={tab} onValueChange={(value) => setParams({ tab: value }, { replace: true })}>
             <TabsList>
-              <TabsTrigger value="facility-types">Jenis fasilitas</TabsTrigger>
-              <TabsTrigger value="display">Tampilan</TabsTrigger>
-              <TabsTrigger value="branding">Branding</TabsTrigger>
-              <TabsTrigger value="instructions">Instruksi</TabsTrigger>
-              <TabsTrigger value="access-groups">Kelompok akses</TabsTrigger>
-              {system ? <TabsTrigger value="system">Sistem</TabsTrigger> : null}
-              {system ? <TabsTrigger value="audit">Catatan</TabsTrigger> : null}
+              <TabsTrigger value="facility-types" data-tour="settings-tab-facility-types">
+                Jenis fasilitas
+              </TabsTrigger>
+              <TabsTrigger value="display" data-tour="settings-tab-display">
+                Tampilan
+              </TabsTrigger>
+              <TabsTrigger value="branding" data-tour="settings-tab-branding">
+                Branding
+              </TabsTrigger>
+              <TabsTrigger value="instructions" data-tour="settings-tab-instructions">
+                Instruksi
+              </TabsTrigger>
+              <TabsTrigger value="access-groups" data-tour="settings-tab-access-groups">
+                Kelompok akses
+              </TabsTrigger>
+              {system ? (
+                <TabsTrigger value="system" data-tour="settings-tab-system">
+                  Sistem
+                </TabsTrigger>
+              ) : null}
+              {system ? (
+                <TabsTrigger value="audit" data-tour="settings-tab-audit">
+                  Catatan
+                </TabsTrigger>
+              ) : null}
             </TabsList>
             <TabsContent value="facility-types">
               {venue ? (

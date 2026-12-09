@@ -201,7 +201,7 @@ export function VenuesPage() {
               setParams(value === 'venues' ? { tab: value } : {}, { replace: true })
             }
           >
-            <TabsList>
+            <TabsList data-tour="venues-tabs">
               <TabsTrigger value="buildings">Gedung</TabsTrigger>
               <TabsTrigger value="venues">Semua venue</TabsTrigger>
             </TabsList>

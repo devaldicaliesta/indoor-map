@@ -24,7 +24,7 @@ export function RoleSelect({
       onValueChange={(v) => onChange(v as AppRole)}
       disabled={disabled ?? false}
     >
-      <SelectTrigger aria-label={label} id={id} className="w-40">
+      <SelectTrigger aria-label={label} id={id} className="w-40" data-tour="users-role">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
