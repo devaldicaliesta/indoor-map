@@ -44,6 +44,18 @@ export class TourPopover {
     this.skip = this.root.locator('.indoor-tour-skip');
   }
 
+  /**
+   * Pindah langkah dengan tombol panah. driver.js (sejak 1.14) mengabaikan tombol yang ditekan
+   * selama transisi langkah, jadi tombol diulang hanya bila langkahnya belum berubah.
+   */
+  async press(key: 'ArrowRight' | 'ArrowLeft') {
+    const before = (await this.progress.textContent()) ?? '';
+    await expect(async () => {
+      await this.page.keyboard.press(key);
+      await expect(this.progress).not.toHaveText(before, { timeout: 1_000 });
+    }).toPass({ timeout: 5_000 });
+  }
+
   /** Judul setiap langkah dari awal sampai akhir, lalu tur ditutup lewat "Selesai". */
   async walkTitles(): Promise<string[]> {
     await expect(this.root).toBeVisible();
