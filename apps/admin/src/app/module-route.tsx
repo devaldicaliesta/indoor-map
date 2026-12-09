@@ -7,6 +7,10 @@ import {
 import { Badge, EmptyState } from '@indoor/ui';
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
+import { MODULE_TERMS } from '../features/help/glossary';
+import { HelpLink } from '../features/help/help-link';
+import { helpSlugFor } from '../features/help/slugs';
+import { TermHint } from '../features/help/term-hint';
 import { useCurrentProfile } from './auth/current-profile';
 import { MODULE_NAV } from './navigation';
 import { MODULE_TOURS } from './page-tours';
@@ -55,10 +59,12 @@ export function ModulePage({
   children: ReactNode;
 }) {
   const { venue } = useSelectedVenue();
+  const term = MODULE_TERMS[module];
   return (
     <div className="grid gap-4 p-(--panel-padding)">
       <div className="flex items-baseline gap-3">
         <h1 className="font-bold text-xl">{MODULE_NAV[module].label}</h1>
+        {term ? <TermHint term={term} /> : null}
         {venue && !INSTALLATION_MODULES.has(module) ? (
           <span className="text-ink-muted">{venue.name}</span>
         ) : null}
@@ -67,6 +73,7 @@ export function ModulePage({
         ) : null}
         {/* Tur halaman: mulai sendiri pertama kali, diulang lewat tombol "Tur halaman". */}
         <div className="ml-auto flex gap-2">
+          <HelpLink slug={helpSlugFor(module)} />
           <AdminTourButton tour={MODULE_TOURS[module]} />
           {actions}
         </div>

@@ -19,6 +19,7 @@ import { useSelectedVenue } from '../../app/venue-store';
 import { ClosureDialog } from '../closures/closure-dialog';
 import { useFloorPlans } from '../floor-plans/queries';
 import { ScanPanel } from '../floor-plans/scan/scan-panel';
+import { HelpLink } from '../help/help-link';
 import { useDisplaySettings } from '../settings/display/queries';
 import { useBuildings, useOutdoorLayer } from '../venues/buildings/queries';
 import { useFloors } from '../venues/floors/queries';
@@ -198,6 +199,7 @@ function Editor({
           validation={<ValidationSummary issues={validation.issues} />}
           actions={
             <>
+              <HelpLink slug="map-editor" />
               <EditorTourButton ready={session.ready && !session.error} />
               <PrintExport
                 venueName={selection.venueName}

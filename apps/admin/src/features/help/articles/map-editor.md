@@ -1,0 +1,44 @@
+# Editor Peta
+
+Editor Peta adalah tempat menggambar peta setiap lantai: unit, koridor, dinding, pintu, fasilitas,
+serta graf jalur yang dipakai untuk menghitung rute. Setiap perubahan tersimpan otomatis sebagai
+**draft**; pengunjung baru melihatnya setelah [Publish](/help/publish).
+
+## Memilih lantai
+
+Pilih gedung (atau Area Luar) dan lantai di bilah atas. Satu lantai hanya bisa disunting satu
+orang dalam satu waktu; orang lain melihat lantai itu dalam mode baca sampai kunci dilepas.
+Tampilkan **lantai acuan** sebagai bayangan agar tangga, lift, dan dinding antarlantai sejajar.
+
+## Alat gambar
+
+- **Pilih (V)**: klik fitur untuk memilih dan mengubah bentuknya. Shift+klik memilih beberapa
+  fitur untuk digeser, diputar, atau dihapus bersama.
+- **Poligon (P)**: unit, koridor, dan area.
+- **Garis (L)**: dinding.
+- **Titik (T)**: pintu dan fasilitas.
+- **Jalur (J)**: garis yang dilalui rute pengunjung.
+- **Konektor (K)**: penghubung antarlantai, yaitu lift, eskalator, tangga, dan pintu gedung.
+
+Esc membatalkan gambar yang belum selesai, Ctrl+Z mengurungkan. Titik menempel (snap) ke vertex,
+tepi, dan sudut siku fitur lain; tahan Alt untuk mematikannya sementara.
+
+## Scan denah
+
+**Scan denah** mendeteksi dinding dan ruang dari gambar denah lantai, lalu Anda memilih hasil
+yang dimasukkan sebagai fitur. Periksa dan rapikan hasilnya sebelum publish.
+
+## Properti
+
+Pilih satu fitur untuk mengisi jenis, kode unit, tinggi 3D, dan [lokasi](/help/locations) yang
+ditautkan. Kode unit yang ganda menjadi temuan validasi.
+
+## Memeriksa sebelum publish
+
+- Tab **Titik masuk** menunjukkan unit yang pintunya belum terhubung ke jalur.
+- Tab **Uji rute** menghitung rute antara dua tempat seperti di Visitor.
+- Temuan validasi geometri tampil di bilah bawah; klik untuk menuju fiturnya.
+- **Export** menyiapkan peta lantai untuk dicetak.
+
+> Menggambar peta butuh izin Peta, dan menggambar jalur butuh izin Rute. Role Viewer dan
+> Operator hanya bisa melihat.

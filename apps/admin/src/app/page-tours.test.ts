@@ -1,5 +1,6 @@
 import { ADMIN_MODULES } from '@indoor/domain';
 import { describe, expect, it } from 'vitest';
+import { ONBOARDING_TOUR } from '../features/help/tour';
 import routerSource from '../router.tsx?raw';
 import { MODULE_NAV } from './navigation';
 import { MODULE_TOURS, PAGE_TOURS, ROUTES_WITHOUT_TOUR } from './page-tours';
@@ -28,7 +29,12 @@ function tourTargetsInSource() {
   return (target: string) => exact.has(target) || prefixes.some((p) => target.startsWith(p));
 }
 
-const allTours = [...Object.values(MODULE_TOURS), ...Object.values(PAGE_TOURS)];
+const allTours = [
+  ...Object.values(MODULE_TOURS),
+  ...Object.values(PAGE_TOURS),
+  // Tur pengenalan dipasang di kerangka Admin, bukan di satu rute.
+  ONBOARDING_TOUR,
+];
 const normalize = (path: string) => path.replace(/^\//, '');
 
 describe('registri tur Admin', () => {

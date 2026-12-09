@@ -1068,6 +1068,15 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 
 ### T-596 · Bantuan dan dokumentasi pengguna
 
+> **Dipecah (2026-12-09)** karena terlalu besar untuk satu sesi:
+> - **T-596a · Bantuan di Admin:** tur pengenalan lintas halaman (langkah 1), tooltip istilah dan
+>   tautan "Bantuan" per halaman (langkah 2), halaman Bantuan dari Markdown yang ikut rilis
+>   (langkah 3), TC-OPS-16.
+> - **T-596b · Manual PDF:** manual Admin (dari artikel Bantuan yang sama) dan manual teknisi
+>   instalasi, ikut paket rilis (langkah 4). Bergantung pada T-596a.
+>
+> Kriteria "Selesai jika" di bawah sudah terpenuhi oleh T-596a; T-596b menambah manual PDF.
+
 - **Untuk:** `20-F2-fase-2.md` §2.11
 - **Bergantung pada:** T-599 (mesin tur)
 - **Langkah:**
@@ -1079,8 +1088,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   4. Manual PDF untuk Admin dan untuk teknisi instalasi.
 - **Verifikasi:** TC-OPS-16; bukti `e2e/evidence/T-596/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Setiap menu Admin punya artikel bantuan
-  - [ ] Tur bisa dilewati dan diulang
+  - [x] Setiap menu Admin punya artikel bantuan
+  - [x] Tur bisa dilewati dan diulang
 
 ### T-597 · Monitoring server di Admin
 
