@@ -57,7 +57,12 @@ async function withoutInternet(context: BrowserContext) {
   return blocked;
 }
 
-async function signedIn(browser: Browser, email: string, { autoTours = false } = {}) {
+/** `start`: halaman yang dibuka sebelum masuk; setelah masuk Admin kembali ke sana. */
+async function signedIn(
+  browser: Browser,
+  email: string,
+  { autoTours = false, start = '/login' } = {},
+) {
   const context = await browser.newContext({
     baseURL: env.adminUrl,
     viewport: { width: 1440, height: 900 },
@@ -65,9 +70,8 @@ async function signedIn(browser: Browser, email: string, { autoTours = false } =
   });
   if (autoTours) await enableAutoTours(context);
   const page = await context.newPage();
-  const login = new LoginPage(page);
-  await login.goto();
-  await login.signIn(email, env.password);
+  await page.goto(start);
+  await new LoginPage(page).signIn(email, env.password);
   await expect(page).not.toHaveURL(/\/login/);
   return { context, page, tour: new TourPopover(page) };
 }
@@ -96,8 +100,12 @@ test.describe('T-596 Bantuan dan tur pengenalan', () => {
     }
     await page.screenshot({ path: shot('01-artikel-kesehatan-sistem') });
 
-    // Tautan di dalam artikel dan daftar isi tetap bekerja tanpa internet.
-    await page.goto('/help');
+    // Menu Bantuan di sidebar, tautan di dalam artikel, dan daftar isi bekerja tanpa internet.
+    await page
+      .getByRole('complementary')
+      .getByRole('link', { name: 'Bantuan', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/help$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Mulai cepat' })).toBeVisible();
     await page.getByRole('article').getByRole('link', { name: 'Publish' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Publish' })).toBeVisible();
@@ -120,7 +128,12 @@ test.describe('T-596 Bantuan dan tur pengenalan', () => {
     browser,
   }) => {
     resetTourProgress(EDITOR, { onboarding: 'unseen' });
-    const { context, page, tour } = await signedIn(browser, EDITOR, { autoTours: true });
+    // Beranda Editor adalah Editor Peta, yang mengunci lantai seed dan mengganggu spec paralel.
+    const { context, page, tour } = await signedIn(browser, EDITOR, {
+      autoTours: true,
+      start: '/help',
+    });
+    await expect(page).toHaveURL(/\/help$/);
 
     await expect(tour.title).toHaveText(WELCOME, { timeout: 15_000 });
     await page.screenshot({ path: shot('04-tur-pengenalan') });
@@ -129,24 +142,18 @@ test.describe('T-596 Bantuan dan tur pengenalan', () => {
       .poll(() => tourProgress(EDITOR, { withOnboarding: true }))
       .toContain(ONBOARDING_TOUR_KEY);
 
-    // Tur halaman baru mulai setelah tur pengenalan selesai; lewati agar tidak mengganggu.
-    await expect(tour.root).toBeVisible({ timeout: 15_000 });
-    await expect(tour.title).not.toHaveText(WELCOME);
-    await tour.skip.click();
-
-    // Masuk lagi: tidak ada tur yang tampil sendiri.
-    await page.reload();
-    const sidebar = page.getByRole('complementary');
-    await expect(sidebar.getByRole('navigation', { name: 'Menu utama' })).toBeVisible();
-    await page.waitForTimeout(1_500);
-    await expect(tour.root).toHaveCount(0);
-
-    // Halaman Bantuan membawa turnya sendiri; tur pengenalan diulang lewat tombolnya.
-    await sidebar.getByRole('link', { name: 'Bantuan', exact: true }).click();
-    await expect(page).toHaveURL(/\/help$/);
+    // Tur halaman Bantuan baru mulai setelah tur pengenalan selesai.
     await expect(tour.title).toHaveText('Bantuan', { timeout: 15_000 });
     await expect(tour.progress).toContainText('1 dari');
     await tour.skip.click();
+
+    // Muat ulang: tidak ada tur yang tampil sendiri.
+    await page.reload();
+    await expect(page.getByRole('navigation', { name: 'Menu utama' })).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(tour.root).toHaveCount(0);
+
+    // Tur pengenalan diulang lewat tombolnya, lalu dilewati.
     await page.getByRole('button', { name: 'Tur pengenalan' }).click();
     await expect(tour.title).toHaveText(WELCOME);
     await tour.skip.click();
