@@ -37,7 +37,7 @@ function PublishButton({ venueId, onBlocked }: { venueId: VenueId; onBlocked: ()
   };
   return (
     <>
-      <Button variant="primary" onClick={() => setOpen(true)}>
+      <Button variant="primary" data-tour="publish-button" onClick={() => setOpen(true)}>
         Terbitkan
       </Button>
       {open ? (
@@ -89,6 +89,7 @@ function ActiveVersion({ venueId }: { venueId: VenueId }) {
   const { version, publishedAt, publisherName } = active.data;
   return (
     <section
+      data-tour="publish-active"
       aria-labelledby="active-version"
       className="grid max-w-xl gap-2 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

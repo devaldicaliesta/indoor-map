@@ -28,6 +28,7 @@ import { EditorCanvas, type PlanBackground } from './editor-canvas';
 import { EditorSidebar } from './editor-sidebar';
 import { EditorToolbar } from './editor-toolbar';
 import { EditorTopbar, OUTDOOR } from './editor-topbar';
+import { EditorTourButton } from './editor-tour-button';
 import { LockBanner } from './lock/lock-banner';
 import { useEditLock } from './lock/use-edit-lock';
 import { PrintExport } from './print-export';
@@ -196,12 +197,15 @@ function Editor({
           onRetry={session.retry}
           validation={<ValidationSummary issues={validation.issues} />}
           actions={
-            <PrintExport
-              venueName={selection.venueName}
-              placeName={building?.name ?? selection.outdoorName}
-              floorName={floor.name}
-              display={display}
-            />
+            <>
+              <EditorTourButton ready={session.ready && !session.error} />
+              <PrintExport
+                venueName={selection.venueName}
+                placeName={building?.name ?? selection.outdoorName}
+                floorName={floor.name}
+                display={display}
+              />
+            </>
           }
           reference={
             building ? (
@@ -258,7 +262,11 @@ function Editor({
           ) : null}
           {canEdit ? <ScanPanel floorId={floor.id} onImport={session.importScan} /> : null}
         </div>
-        <aside aria-label="Properti" className="min-h-0 overflow-y-auto border-line border-l">
+        <aside
+          aria-label="Properti"
+          className="min-h-0 overflow-y-auto border-line border-l"
+          data-tour="editor-properties"
+        >
           <PropertiesPanel
             session={session}
             canEdit={canEdit}

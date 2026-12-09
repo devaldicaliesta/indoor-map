@@ -80,6 +80,7 @@ export function ChangeSummary({
   const total = changes ? CHANGE_GROUPS.reduce((sum, g) => sum + changeCount(changes[g]), 0) : 0;
   return (
     <section
+      data-tour="publish-changes"
       aria-labelledby="changes-title"
       className="grid max-w-3xl gap-4 rounded-md border border-line bg-surface p-(--panel-padding)"
     >

@@ -44,6 +44,7 @@ function CheckInButton() {
   return (
     <Button
       variant="primary"
+      data-tour="license-checkin"
       disabled={checkIn.isPending}
       onClick={() =>
         checkIn.mutate(undefined, {
@@ -93,7 +94,10 @@ function Summary({ details }: { details: LicenseDetails }) {
     ['Kontak vendor', <VendorEmail />],
   ];
   return (
-    <dl className="grid max-w-3xl grid-cols-[12rem_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4">
+    <dl
+      data-tour="license-summary"
+      className="grid max-w-3xl grid-cols-[12rem_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4"
+    >
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-ink-muted">{label}</dt>
@@ -191,7 +195,7 @@ function UsageTable({ usage, trial }: { usage: QuotaUsage[]; trial: boolean }) {
     filters: { status: (u, values) => values.includes(usageState(u)) },
   });
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl" data-tour="license-usage">
       <DataTable
         label="Kuota lisensi"
         columns={usageColumns(trial)}
@@ -294,7 +298,7 @@ export function LicensePage() {
           access={access}
           actions={
             <>
-              <Button asChild>
+              <Button asChild data-tour="license-install">
                 <Link to="/aktivasi">Pasang lisensi baru</Link>
               </Button>
               <CheckInButton />

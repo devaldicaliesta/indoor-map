@@ -39,7 +39,11 @@ export function LicenseHistory() {
   if (history.isPending) return <Skeleton className="h-32 max-w-3xl" />;
   if (history.error) return <FormNotice tone="error">{history.error.message}</FormNotice>;
   return (
-    <section aria-labelledby="license-history" className="grid max-w-3xl gap-2">
+    <section
+      data-tour="license-history"
+      aria-labelledby="license-history"
+      className="grid max-w-3xl gap-2"
+    >
       <h2 id="license-history" className="font-bold">
         Riwayat lisensi
       </h2>

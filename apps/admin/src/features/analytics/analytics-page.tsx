@@ -88,7 +88,7 @@ function Sparkbars({ trend, kind }: { trend: AnalyticsTrendDay[]; kind: Analytic
 
 function Totals({ summary }: { summary: AnalyticsSummary }) {
   return (
-    <ul className="grid grid-cols-4 gap-3">
+    <ul className="grid grid-cols-4 gap-3" data-tour="analytics-totals">
       {ANALYTICS_KINDS.map((kind) => (
         <li key={kind}>
           <section
@@ -201,7 +201,7 @@ function Dashboard({ venue }: { venue: VenueSummary }) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="grid gap-1 text-sm">
+        <div className="grid gap-1 text-sm" data-tour="analytics-range">
           <span id="analytics-range" className="font-bold">
             Periode
           </span>
@@ -221,7 +221,7 @@ function Dashboard({ venue }: { venue: VenueSummary }) {
         <p className="pb-2 text-ink-muted text-sm">
           {from} s.d. {to} ({timezone})
         </p>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2" data-tour="analytics-export">
           <Button
             disabled={!facts.data}
             onClick={() =>
@@ -256,7 +256,7 @@ function Dashboard({ venue }: { venue: VenueSummary }) {
         <>
           <Totals summary={summary} />
           <TrendTable summary={summary} />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3" data-tour="analytics-ranked">
             {sections.map((section, i) => (
               <Ranked
                 key={section.title}

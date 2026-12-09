@@ -85,6 +85,7 @@ export function EditorTopbar({
         <div
           role="radiogroup"
           aria-label="Lantai"
+          data-tour="editor-floors"
           className="flex overflow-hidden rounded-sm border border-line"
         >
           {/* Urutan bawah → atas, seperti membaca denah potongan gedung dari kiri. */}
@@ -106,8 +107,10 @@ export function EditorTopbar({
           ))}
         </div>
       ) : null}
-      <div className="w-56">{reference}</div>
-      <div className="ml-auto flex items-center gap-3">
+      <div className="w-56" data-tour="editor-reference">
+        {reference}
+      </div>
+      <div className="ml-auto flex items-center gap-3" data-tour="editor-draft">
         {actions}
         {validation}
         <SaveIndicator onRetry={onRetry} />

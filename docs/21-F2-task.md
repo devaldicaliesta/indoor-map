@@ -1195,12 +1195,12 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   repository `packages/data` untuk status tur Admin, `e2e/`
 - **Verifikasi:** TC-TUR-01 s.d. 11, TC-SEC-73; bukti `e2e/evidence/T-599/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Setiap menu Admin dan setiap halaman Visitor/Info Point punya tur (dijaga test)
-  - [ ] Tur bisa dilewati, diulang, dan tidak tampil lagi setelah selesai, termasuk dari perangkat
+  - [x] Setiap menu Admin dan setiap halaman Visitor/Info Point punya tur (dijaga test)
+  - [x] Tur bisa dilewati, diulang, dan tidak tampil lagi setelah selesai, termasuk dari perangkat
     lain untuk akun Admin yang sama
-  - [ ] Langkah tur Admin berbeda per role: Viewer tidak ditunjukkan tombol tulis
-  - [ ] driver.js tidak termuat di Visitor sebelum tur dimulai (diperiksa di tab Network/bundle)
-  - [ ] Tampilan tur lulus pemeriksaan kontras dan keyboard
+  - [x] Langkah tur Admin berbeda per role: Viewer tidak ditunjukkan tombol tulis
+  - [x] driver.js tidak termuat di Visitor sebelum tur dimulai (diperiksa di tab Network/bundle)
+  - [x] Tampilan tur lulus pemeriksaan kontras dan keyboard
 - **Jangan:**
   - memakai intro.js atau pustaka tur berlisensi AGPL/berbayar;
   - memakai selektor kelas CSS sebagai target langkah;

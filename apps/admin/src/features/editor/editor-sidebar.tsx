@@ -44,7 +44,7 @@ export function EditorSidebar({
       }}
       className="h-full min-h-0 gap-0"
     >
-      <TabsList className="gap-3 px-3">
+      <TabsList className="gap-3 px-3" data-tour="editor-lists">
         <TabsTrigger value="features">Fitur</TabsTrigger>
         <TabsTrigger value="entrances">
           Titik masuk

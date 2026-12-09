@@ -49,7 +49,10 @@ function HealthBody({ health }: { health: SystemHealth }) {
           lalu <code className="font-mono">sudo /opt/panduarah/health-report.sh</code>.
         </FormNotice>
       )}
-      <dl className="grid max-w-3xl grid-cols-[12rem_1fr] gap-x-4 gap-y-3 rounded-md border border-line bg-surface p-4">
+      <dl
+        data-tour="health-checks"
+        className="grid max-w-3xl grid-cols-[12rem_1fr] gap-x-4 gap-y-3 rounded-md border border-line bg-surface p-4"
+      >
         {report ? (
           <>
             <Row label="Layanan">
@@ -93,7 +96,11 @@ function HealthModule({ access }: { access: ModuleAccess }) {
       module="system_health"
       access={access}
       actions={
-        <Button onClick={() => void health.refetch()} disabled={health.isFetching}>
+        <Button
+          data-tour="health-refresh"
+          onClick={() => void health.refetch()}
+          disabled={health.isFetching}
+        >
           <RefreshCwIcon strokeWidth={1.75} />
           Muat ulang
         </Button>

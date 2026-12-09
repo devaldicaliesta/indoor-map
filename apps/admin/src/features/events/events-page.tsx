@@ -176,7 +176,7 @@ function Events({ venue }: { venue: VenueSummary }) {
       {!allowed ? <FormNotice tone="error">{lockedFeatureMessage('events')}</FormNotice> : null}
       {editable ? (
         <div>
-          <Button variant="primary" onClick={() => setEditing('new')}>
+          <Button variant="primary" data-tour="events-add" onClick={() => setEditing('new')}>
             Tambah event
           </Button>
         </div>

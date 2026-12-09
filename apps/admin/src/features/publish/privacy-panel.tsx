@@ -34,6 +34,7 @@ export function PrivacyPanel({ venue }: { venue: Venue }) {
 
   return (
     <section
+      data-tour="publish-privacy"
       aria-labelledby="privacy-title"
       className="grid max-w-3xl gap-3 rounded-md border border-line bg-surface p-(--panel-padding)"
     >
