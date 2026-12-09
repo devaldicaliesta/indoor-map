@@ -32,7 +32,13 @@ function useScrollToHash(slug: string) {
   const { hash } = useLocation();
   // `slug` ikut agar pindah artikel dengan `#bagian` yang sama tetap menggulir.
   useEffect(() => {
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    let id = '';
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch {
+      // `#` yang rusak di alamat diabaikan, artikel tetap tampil.
+    }
+    const target = id ? document.getElementById(id) : null;
     if (target) {
       target.scrollIntoView();
       target.focus({ preventScroll: true });
