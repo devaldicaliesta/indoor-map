@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANALYTICS_DAILY_RETENTION_DAYS,
+  ANALYTICS_RAW_RETENTION_DAYS,
   AUDIT_RETENTION_DAYS,
   checkBasemapTileUrl,
   checkPublicVisitorUrl,
   escapeAttribution,
   isValidAuditRetentionDays,
   isValidPort,
+  isValidRetentionDays,
   isValidTimezone,
 } from '../src';
 
@@ -77,5 +80,23 @@ describe('isValidAuditRetentionDays', () => {
     expect(isValidAuditRetentionDays(3651)).toBe(false);
     expect(isValidAuditRetentionDays(90.5)).toBe(false);
     expect(isValidAuditRetentionDays(Number.NaN)).toBe(false);
+  });
+});
+
+describe('isValidRetentionDays (analitik)', () => {
+  it('bawaan sama dengan masa simpan lama: mentah 90 hari, ringkasan dua tahun', () => {
+    expect(ANALYTICS_RAW_RETENTION_DAYS.default).toBe(90);
+    expect(ANALYTICS_DAILY_RETENTION_DAYS.default).toBe(730);
+  });
+
+  it('mentah 7–365 hari, ringkasan 30–3650 hari, bilangan bulat', () => {
+    expect(isValidRetentionDays(7, ANALYTICS_RAW_RETENTION_DAYS)).toBe(true);
+    expect(isValidRetentionDays(365, ANALYTICS_RAW_RETENTION_DAYS)).toBe(true);
+    expect(isValidRetentionDays(6, ANALYTICS_RAW_RETENTION_DAYS)).toBe(false);
+    expect(isValidRetentionDays(366, ANALYTICS_RAW_RETENTION_DAYS)).toBe(false);
+    expect(isValidRetentionDays(30, ANALYTICS_DAILY_RETENTION_DAYS)).toBe(true);
+    expect(isValidRetentionDays(3650, ANALYTICS_DAILY_RETENTION_DAYS)).toBe(true);
+    expect(isValidRetentionDays(29, ANALYTICS_DAILY_RETENTION_DAYS)).toBe(false);
+    expect(isValidRetentionDays(100.5, ANALYTICS_DAILY_RETENTION_DAYS)).toBe(false);
   });
 });

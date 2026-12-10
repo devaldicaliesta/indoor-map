@@ -20,6 +20,10 @@ export interface SystemSettings {
   mfaRequiredRoles: AppRole[];
   analyticsEnabled: boolean;
   analyticsNotice: { id: string; en: string };
+  /** Masa simpan event analitik mentah dalam hari; setelah itu hanya ringkasan harian tersisa. */
+  analyticsRawRetentionDays: number;
+  /** Masa simpan ringkasan analitik harian dalam hari. */
+  analyticsDailyRetentionDays: number;
   updatedAt: string;
 }
 
@@ -80,8 +84,19 @@ export const PREFERRED_TIMEZONES = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayap
 /** Batas masa simpan log audit; sama dengan CHECK di database (migrasi 0057). */
 export const AUDIT_RETENTION_DAYS = { min: 30, max: 3650, default: 365 } as const;
 
+/** Batas masa simpan analitik; sama dengan CHECK di database (migrasi 0083). */
+export const ANALYTICS_RAW_RETENTION_DAYS = { min: 7, max: 365, default: 90 } as const;
+export const ANALYTICS_DAILY_RETENTION_DAYS = { min: 30, max: 3650, default: 730 } as const;
+
+export interface RetentionRange {
+  readonly min: number;
+  readonly max: number;
+}
+
+export function isValidRetentionDays(days: number, range: RetentionRange): boolean {
+  return Number.isInteger(days) && days >= range.min && days <= range.max;
+}
+
 export function isValidAuditRetentionDays(days: number): boolean {
-  return (
-    Number.isInteger(days) && days >= AUDIT_RETENTION_DAYS.min && days <= AUDIT_RETENTION_DAYS.max
-  );
+  return isValidRetentionDays(days, AUDIT_RETENTION_DAYS);
 }
