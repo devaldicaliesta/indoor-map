@@ -2,7 +2,7 @@ import type { AdminTour } from '../../app/tour';
 
 export const SYSTEM_HEALTH_TOUR: AdminTour = {
   id: 'system-health',
-  version: 2,
+  version: 1,
   steps: [
     {
       title: 'Kesehatan sistem',
