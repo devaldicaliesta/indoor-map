@@ -10,6 +10,8 @@ import { data } from '../../app/data-client';
 import { ModuleRoute } from '../../app/module-route';
 import { AdminTourButton } from '../../app/tour';
 import { ReferenceFloorPicker } from '../editor/reference-layer';
+import { HelpLink } from '../help/help-link';
+import { TermHint } from '../help/term-hint';
 import { useFloors } from '../venues/floors/queries';
 import { GeoreferenceMap } from './georeference-map';
 import { GeoreferencePanel } from './georeference-panel';
@@ -93,9 +95,11 @@ function GeoreferenceScreen({ floorId, canEdit }: { floorId: FloorId; canEdit: b
           </Link>
         </Button>
         <h1 className="font-bold">Tempatkan denah</h1>
+        <TermHint term="georeference" />
         <span className="text-ink-muted">{title}</span>
         {!canEdit ? <Badge>Mode baca</Badge> : null}
         <div className="ml-auto flex items-center gap-3">
+          <HelpLink slug="venues" section="georeferensi" />
           {/* Tur menunggu denah tampil: langkahnya menunjuk peta dan panel pengaturan. */}
           <AdminTourButton
             tour={GEOREFERENCE_TOUR}

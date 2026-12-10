@@ -4,7 +4,7 @@
 #
 # Kode diambil dari commit HEAD (git archive), kunci publik lisensi vendor ditanam di salinan itu,
 # lalu image web, functions, dan cad-converter dibangun dengan tag <versi>. Hasil di deploy/out/:
-#   panduarah-<versi>/              isi paket klien: compose.yml, skrip, migrasi (tanpa kode sumber)
+#   panduarah-<versi>/              isi paket klien: compose.yml, skrip, migrasi, manual PDF (tanpa kode sumber)
 #   panduarah-<versi>.tar.gz        arsip yang dikirim ke klien, beserta .sha256
 # --save        image (aplikasi dan Supabase) ikut di arsip sebagai images.tar: instalasi tanpa internet
 # --push <reg>  image aplikasi didorong ke registry privat vendor; server klien menariknya
@@ -172,6 +172,13 @@ check_package() {
   ! grep -qE '\b(git|pnpm|npm)\b' "$pkg"/*.sh || die "Skrip paket masih memanggil git/pnpm/npm."
 }
 
+# Manual dibuat dari salinan HEAD yang sama dengan image, jadi isinya sesuai versi yang dikirim.
+build_manuals() {
+  say "Membuat manual PDF"
+  node "$REPO_DIR/tools/manuals/src/cli.ts" --root "$src" --out "$pkg/manual" --version "$version" >/dev/null ||
+    die "Manual PDF gagal dibuat (butuh pnpm install dan Chromium Playwright, lihat deploy/README.md)."
+}
+
 archive_package() {
   say "Membuat arsip"
   tar -C "$OUT_DIR" -czf "$pkg.tar.gz" "panduarah-$version"
@@ -185,6 +192,7 @@ main() {
   build_images
   assert_image_key
   assemble_package
+  build_manuals
   collect_licenses
   check_package
   if [ -n "$registry" ]; then push_images; fi

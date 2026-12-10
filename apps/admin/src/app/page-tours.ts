@@ -5,6 +5,7 @@ import { DASHBOARD_TOUR } from '../features/dashboard/tour';
 import { EDITOR_TOUR } from '../features/editor/tour';
 import { EVENTS_TOUR } from '../features/events/tour';
 import { GEOREFERENCE_TOUR } from '../features/floor-plans/tour';
+import { HELP_TOUR } from '../features/help/tour';
 import { INTEGRATIONS_TOUR } from '../features/integrations/tour';
 import { ACTIVATION_TOUR, LICENSE_TOUR } from '../features/license/tour';
 import { LOCATIONS_TOUR } from '../features/locations/tour';
@@ -40,6 +41,7 @@ export const MODULE_TOURS: Record<AdminModule, AdminTour> = {
 export const PAGE_TOURS: Record<string, AdminTour> = {
   '/aktivasi': ACTIVATION_TOUR,
   'venues/floors/:floorId/plan': GEOREFERENCE_TOUR,
+  'help/:slug?': HELP_TOUR,
 };
 
 /** Rute tanpa tur beserta alasannya; test registri menolak rute lain yang tidak terdaftar. */

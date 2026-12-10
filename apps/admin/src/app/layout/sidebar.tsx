@@ -7,7 +7,13 @@ import {
   visibleModulesFor,
 } from '@indoor/domain';
 import { BrandLogo, BrandSymbol, cn, Tooltip, TooltipContent, TooltipTrigger } from '@indoor/ui';
-import { EyeIcon, LockIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
+import {
+  BookOpenIcon,
+  EyeIcon,
+  LockIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from 'lucide-react';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { NavLink, useMatch } from 'react-router';
 import { useFeature } from '../../features/license/queries';
@@ -83,6 +89,7 @@ function ModuleItem({
           collapsed={collapsed}
           readOnly={readOnly}
           locked={locked ? lockedFeatureMessage(feature) : null}
+          tour={module}
         />
       )}
     </FeatureItem>
@@ -94,6 +101,7 @@ function ModuleItem({
       collapsed={collapsed}
       readOnly={readOnly}
       locked={null}
+      tour={module}
     />
   );
 }
@@ -115,6 +123,7 @@ function ItemBody({
   collapsed,
   readOnly,
   locked,
+  tour,
 }: {
   path: string;
   label: string;
@@ -122,11 +131,17 @@ function ItemBody({
   collapsed: boolean;
   readOnly: boolean;
   locked: string | null;
+  tour: string;
 }) {
   const tooltip = locked ?? (readOnly ? `${label} (baca)` : label);
   return (
     <WithTooltip show={collapsed || locked !== null} label={tooltip}>
-      <NavItem path={path} collapsed={collapsed} aria-description={locked ?? undefined}>
+      <NavItem
+        path={path}
+        collapsed={collapsed}
+        aria-description={locked ?? undefined}
+        data-tour={`nav-${tour}`}
+      >
         <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>{label}</span>
         {locked ? (
@@ -178,7 +193,13 @@ export function Sidebar({ user }: { user: AdminUser }) {
           <ModuleItem key={module} module={module} access={access} collapsed={collapsed} />
         ))}
       </nav>
-      <div className="border-line border-t p-2">
+      <div className="grid gap-0.5 border-line border-t p-2">
+        <WithTooltip show={collapsed} label="Bantuan">
+          <NavItem path="/help" collapsed={collapsed} data-tour="nav-help">
+            <BookOpenIcon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>Bantuan</span>
+          </NavItem>
+        </WithTooltip>
         <WithTooltip show={collapsed} label={toggleLabel}>
           <button
             type="button"

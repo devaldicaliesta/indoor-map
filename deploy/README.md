@@ -28,7 +28,8 @@ itu tidak bisa diganti lalu di-build ulang di server klien.
 
 Dikerjakan di mesin vendor dengan checkout repo, Docker, dan kunci lisensi vendor
 (`license-cli keygen`, lihat `tools/license-cli/README.md`). Folder kunci tidak boleh berada di
-dalam repo.
+dalam repo. Manual PDF dibuat dengan Node dan Chromium Playwright dari checkout itu, jadi sekali
+per mesin jalankan `pnpm install` dan `pnpm --filter @indoor/e2e exec playwright install chromium`.
 
 ```sh
 git checkout <tag rilis>          # mis. v1.2.0; rilis selalu dibangun dari commit
@@ -51,7 +52,8 @@ Skrip ini:
    ditolak, karena kunci privatnya ada di repo. Repo sendiri tetap memakai kunci DEV untuk test;
 3. membangun image `panduarah/web`, `panduarah/functions`, dan `panduarah/cad-converter` bertag
    versi, lalu memeriksa bahwa image `functions` memakai kunci vendor;
-4. menyusun paket klien: mengambil pemberitahuan lisensi pihak ketiga dari setiap image
+4. menyusun paket klien: membuat manual PDF dari commit yang sama (`manual/`, lihat di bawah),
+   mengambil pemberitahuan lisensi pihak ketiga dari setiap image
    (`licenses/`) dan daftar paket OS per image untuk penawaran kode sumber GPL
    (`SUMBER-TERBUKA.md`), lalu menolak paket bila memuat kode sumber (`apps/`, `packages/`, …),
    kunci lisensi, `.env`, `build:` di compose, atau pemanggilan `git`/`pnpm`;
@@ -68,12 +70,18 @@ panduarah-<versi>/
   release.env          APP_VERSION, IMAGE_PREFIX, commit
   SUMBER-TERBUKA.md    komponen sumber terbuka, termasuk GPL, dan penawaran kode sumbernya
   licenses/            pemberitahuan pihak ketiga per app/image dan daftar paket OS per image
+  manual/              manual-admin.pdf (pengelola peta) dan manual-teknisi.pdf (instalasi)
   dev-hook-secret.sha256
   images.tar           (dengan --save)
   README.md
 ```
 
 Kirim arsip dan berkas `.sha256` ke klien.
+
+`manual-admin.pdf` disusun dari artikel Bantuan Admin (`apps/admin/src/features/help/articles/`),
+jadi isinya sama dengan halaman Bantuan di aplikasi. `manual-teknisi.pdf` disusun dari README ini
+tanpa bagian bertanda "(vendor)". Untuk memeriksa hasilnya tanpa membangun rilis:
+`node tools/manuals/src/cli.ts --out /tmp/manual`.
 
 Image yang dikirim memuat komponen GPL (PostGIS, paket OS Alpine/Debian; lihat
 `SUMBER-TERBUKA.md`). Vendor wajib bisa memenuhi penawaran kode sumber di dokumen itu selama

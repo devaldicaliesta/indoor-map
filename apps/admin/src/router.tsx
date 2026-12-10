@@ -95,6 +95,10 @@ export const router = createBrowserRouter([
       { path: 'integrations', element: <IntegrationsPage /> },
       { path: 'license', element: <LicensePage /> },
       { path: 'system-health', element: <SystemHealthPage /> },
+      {
+        path: 'help/:slug?',
+        lazy: async () => ({ Component: (await import('./features/help/help-page')).HelpPage }),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

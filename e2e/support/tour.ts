@@ -12,17 +12,31 @@ export async function enableAutoTours(context: BrowserContext) {
   });
 }
 
-/** Akun seed dianggap belum pernah melihat tur apa pun. */
-export function resetTourProgress(email: string) {
+export const ONBOARDING_TOUR_KEY = 'onboarding@1';
+
+/**
+ * Akun seed dianggap belum pernah melihat tur halaman. Tur pengenalan (T-596) dianggap sudah
+ * dilihat kecuali `onboarding: 'unseen'`, karena tur halaman menunggu tur pengenalan selesai.
+ */
+export function resetTourProgress(
+  email: string,
+  { onboarding = 'seen' }: { onboarding?: 'seen' | 'unseen' } = {},
+) {
   sql(`delete from public.tour_progress
        where user_id = (select user_id from public.profiles where email = '${email}')`);
+  if (onboarding === 'seen') {
+    sql(`insert into public.tour_progress (user_id, tour_key)
+         select user_id, '${ONBOARDING_TOUR_KEY}' from public.profiles where email = '${email}'`);
+  }
 }
 
-export function tourProgress(email: string): string[] {
+/** Kunci tur halaman yang sudah dilihat; tur pengenalan hanya ikut bila diminta. */
+export function tourProgress(email: string, { withOnboarding = false } = {}): string[] {
   const rows = sql(`select tour_key from public.tour_progress
        where user_id = (select user_id from public.profiles where email = '${email}')
        order by tour_key`);
-  return rows ? rows.split('\n') : [];
+  const keys = rows ? rows.split('\n') : [];
+  return withOnboarding ? keys : keys.filter((key) => key !== ONBOARDING_TOUR_KEY);
 }
 
 export class TourPopover {

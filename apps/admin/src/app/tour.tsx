@@ -4,10 +4,12 @@ import {
   type TourDefinition,
   type TourLabels,
   type TourSeenStore,
+  tourKey,
   useTour,
 } from '@indoor/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { ONBOARDING_TOUR } from '../features/help/tour';
 import { useLicenseReadOnly } from './auth/can';
 import { useCurrentProfile } from './auth/current-profile';
 import { data } from './data-client';
@@ -62,14 +64,24 @@ export function useAdminTour(tour: AdminTour, { autoStart = true } = {}) {
       profile !== null && canUser(profile, action) && licenseAllows(action, !readOnly),
     [profile, readOnly],
   );
+  // Tur halaman menunggu tur pengenalan selesai atau dilewati, agar saat pertama masuk tidak ada
+  // dua tur yang berebut layar.
+  const afterOnboarding =
+    tour.id === ONBOARDING_TOUR.id || store.seen(tourKey(ONBOARDING_TOUR)) === true;
   return useTour({
     tour,
     labels: LABELS,
     can: allows,
     store,
-    autoStart: autoStart && profile !== null,
+    autoStart: autoStart && profile !== null && afterOnboarding,
     autoStartByDefault: import.meta.env.VITE_TOUR_AUTOSTART !== 'off',
   });
+}
+
+/** Tur pengenalan mulai sendiri di halaman mana pun saat pengguna pertama kali masuk Admin. */
+export function OnboardingTour() {
+  useAdminTour(ONBOARDING_TOUR);
+  return null;
 }
 
 export function AdminTourButton({ tour, autoStart }: { tour: AdminTour; autoStart?: boolean }) {

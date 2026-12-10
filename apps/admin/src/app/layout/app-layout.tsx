@@ -8,6 +8,7 @@ import {
   HostedTrialNotice,
   useHostedTrial,
 } from '../../features/trial/hosted-trial';
+import { OnboardingTour } from '../tour';
 import { AccountMenu } from './account-menu';
 import { NarrowScreenNotice } from './narrow-screen-notice';
 import { Sidebar } from './sidebar';
@@ -27,6 +28,7 @@ export function AppLayout({ profile }: { profile: Profile }) {
       )}
     >
       <Sidebar user={profile} />
+      {trial?.locked ? null : <OnboardingTour />}
       <header className="flex h-14 min-w-0 items-center justify-between gap-4 border-line border-b bg-surface px-4">
         <VenuePicker />
         <AccountMenu profile={profile} />
