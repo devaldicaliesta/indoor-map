@@ -40,9 +40,18 @@ direkam Playwright dari server demo yang sudah diisi data demo:
 PELATIHAN_ADMIN_URL=https://demo-admin.panduarah.my.id \
 PELATIHAN_VISITOR_URL=https://demo.panduarah.my.id \
 PELATIHAN_PASSWORD=<password demo> \
+PELATIHAN_VENUE_ID=<id venue Bandara Demo Nusantara> \
 node tools/training-videos/src/cli.ts --out deploy/out/pelatihan
 ```
 
-Video Teknisi diputar dari log terminal sungguhan (`tools/training-videos/terminal/`).
+Perintah gagal bila ada video di luar 3–7 menit. Tambahkan `--cepat` untuk menguji naskah setelah
+tampilan berubah (jeda dipersingkat, durasi tidak diperiksa); `--modul modul-3-operator` merekam
+satu modul saja. Modul Operator membuat lalu mengakhiri satu penutupan lift dan membatalkan satu
+penutupan terjadwal; modul Editor menggambar satu poligon lalu membatalkannya. Jalankan
+`sudo ./demo.sh reset` sesudahnya bila ingin data demo bersih sebelum reset malam.
+
+Video Teknisi diputar dari log terminal sungguhan (`tools/training-videos/terminal/`), diambil
+dari server demo saat instalasi, backup, pemulihan, pembaruan, dan rollback; perbarui lognya bila
+keluaran skrip `deploy/` berubah.
 Rekam ulang setelah tampilan Admin berubah banyak (mis. tiap rilis MINOR). Video tidak disimpan di
 repo karena ukurannya; simpan di arsip rilis vendor bersama paket.
