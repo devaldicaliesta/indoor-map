@@ -25,6 +25,7 @@ export {
   WCAG_AA_TEXT,
   WCAG_AA_UI,
 } from './lib/contrast';
+export { isDemoMode } from './lib/demo-mode';
 export { cn } from './lib/utils';
 export { Pictogram, pictogramSvg } from './pictograms/pictogram';
 export { PICTOGRAM_SHAPES, type PictogramPart } from './pictograms/shapes';

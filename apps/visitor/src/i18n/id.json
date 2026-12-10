@@ -274,6 +274,9 @@
     "description": "Halaman tidak bisa ditampilkan. Muat ulang untuk mencoba lagi.",
     "reload": "Muat ulang"
   },
+  "demo": {
+    "badge": "Peta demo"
+  },
   "preview": {
     "badge": "Preview draft · belum dipublish"
   },
