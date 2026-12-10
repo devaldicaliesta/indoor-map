@@ -12,12 +12,11 @@ RUN npm install -g corepack && corepack enable
 # Skrip install tidak dibutuhkan untuk build (satu-satunya, CLI supabase, tidak dipakai di sini).
 RUN pnpm install --frozen-lockfile --ignore-scripts
 # Alamat API dan kunci anon baru diketahui di server klien (install.sh membangkitkannya), jadi
-# build memakai penanda yang diganti web-entrypoint.sh saat container mulai. Begitu pula banner
-# "Demo", yang hanya menyala di server demo vendor (PANDUARAH_DEMO=1, deploy/demo.sh).
+# build memakai penanda yang diganti web-entrypoint.sh saat container mulai. Penanda Demo
+# (__PANDUARAH_DEMO__) sudah tertulis di index.html Admin dan Visitor.
 ENV VITE_SUPABASE_URL=__PANDUARAH_API_URL__ \
     VITE_SUPABASE_ANON_KEY=__PANDUARAH_ANON_KEY__ \
-    VITE_CAD_CONVERTER_URL=__PANDUARAH_API_URL__/cad \
-    VITE_DEMO_MODE=__PANDUARAH_DEMO__
+    VITE_CAD_CONVERTER_URL=__PANDUARAH_API_URL__/cad
 RUN pnpm --filter @indoor/admin --filter @indoor/visitor build \
   && grep -rlq __PANDUARAH_API_URL__ apps/admin/dist \
   && grep -rlq __PANDUARAH_ANON_KEY__ apps/visitor/dist \

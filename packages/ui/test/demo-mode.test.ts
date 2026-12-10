@@ -11,8 +11,8 @@ describe('isDemoMode', () => {
     expect(isDemoMode(page('1') as never)).toBe(true);
   });
 
-  it('mati untuk 0, penanda build yang belum diisi, variabel Vite kosong, dan tanpa meta', () => {
-    for (const content of ['0', '__PANDUARAH_DEMO__', '%VITE_DEMO_MODE%', '', null]) {
+  it('mati untuk 0, penanda yang belum diisi (dev lokal), dan tanpa meta', () => {
+    for (const content of ['0', '__PANDUARAH_DEMO__', '', null]) {
       expect(isDemoMode(page(content) as never)).toBe(false);
     }
   });

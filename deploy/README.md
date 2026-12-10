@@ -368,6 +368,9 @@ docker compose --env-file .env logs -f functions
 docker compose --env-file .env restart web
 ```
 
+`demo.sh` hanya untuk server demo penjualan vendor (`docs/demo/README.md` di repo); jangan
+dijalankan di server klien.
+
 ## Bagian 3 · Server Windows (lewat VM Ubuntu)
 
 Paket instalasi berjalan di Linux. Di server Windows, PanduArah dipasang di dalam **VM Ubuntu

@@ -99,7 +99,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-599b · Tur panduan, semua halaman — tur setiap menu Admin dan beranda Visitor, Editor Peta saat menggambar, test registri · TC-TUR-10, 11 → `e2e/evidence/T-599/`
 - [x] T-601 · UU PDP — export dan hapus data akun, retensi, pemberitahuan privasi · TC-KOM-01, 02, 08 → `e2e/evidence/T-601/` (T-601a: TC-KOM-01, 02 bagian audit; T-601b: TC-KOM-08, 02 bagian analitik)
 - [ ] T-602 · Dokumen legal — EULA wajib disetujui saat aktivasi pertama · TC-KOM-03 → `e2e/evidence/T-602/`
-- [ ] T-605 · Demo penjualan — reset satu perintah, venue per industri bisa dipublish dan dirutekan (M) · TC-KOM-06 → `e2e/evidence/T-605/`
+- [x] T-605 · Demo penjualan — reset satu perintah, venue per industri bisa dipublish dan dirutekan (M) · TC-KOM-06 → `e2e/evidence/T-605/`
 
 **Alur gabungan F2.1** (`license/f2/F2.1-alur-gabungan.spec.ts`):
 1. Calon klien membuka landing page dan mengirim form trial (Mailpit menerima dua email).
