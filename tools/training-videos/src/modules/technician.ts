@@ -72,12 +72,12 @@ export function technicianModule(): TrainingModule {
         caption:
           'Arsip rilis dari vendor selalu disertai berkas .sha256. Periksa dulu agar arsip tidak rusak atau diubah.',
         act: (page) =>
-          run(page, 'sha256sum -c panduarah-2026.1.0-rc.1.tar.gz.sha256', 'sha256.log'),
+          run(page, 'sha256sum -c panduarah-2026.1.0-rc.1.tar.gz.sha256', 'sha256.txt'),
       },
       {
         caption:
           'Ekstrak ke /opt/panduarah lalu jalankan install.sh. Skrip menanyakan domain, mode HTTPS, dan database, lalu membuat .env berisi rahasia.',
-        act: (page) => run(page, 'sudo ./install.sh', 'install.log', 60),
+        act: (page) => run(page, 'sudo ./install.sh', 'install.txt', 60),
         holdMs: 12_000,
       },
       {
@@ -90,7 +90,7 @@ export function technicianModule(): TrainingModule {
           'Pemeriksaan harian: semua layanan harus Up. Bandingkan dengan halaman Kesehatan sistem di Admin.',
         act: async (page) => {
           await clear(page);
-          await run(page, 'sudo docker compose --env-file .env ps', 'ps.log', 150);
+          await run(page, 'sudo docker compose --env-file .env ps', 'ps.txt', 150);
         },
         holdMs: 12_000,
       },
@@ -114,7 +114,7 @@ export function technicianModule(): TrainingModule {
           'Backup otomatis setiap hari pukul 02.30 (disimpan 14 hari). Backup manual cukup dengan backup.sh.',
         act: async (page) => {
           await clear(page);
-          await run(page, 'sudo ./backup.sh', 'backup.log', 300);
+          await run(page, 'sudo ./backup.sh', 'backup.txt', 300);
         },
         holdMs: 10_000,
       },
@@ -126,7 +126,7 @@ export function technicianModule(): TrainingModule {
       {
         caption:
           'Pemulihan: restore.sh latest memakai backup terbaru. Semua data saat ini diganti isi backup, jadi pastikan pilihannya benar.',
-        act: (page) => run(page, 'sudo ./restore.sh latest --yes', 'restore.log', 70),
+        act: (page) => run(page, 'sudo ./restore.sh latest --yes', 'restore.txt', 70),
         holdMs: 9000,
       },
       {
@@ -134,7 +134,7 @@ export function technicianModule(): TrainingModule {
           'Pembaruan: baca catatan rilis (CHANGELOG.md), lalu jalankan upgrade.sh dengan arsip versi baru.',
         act: async (page) => {
           await clear(page);
-          await run(page, 'sudo ./upgrade.sh ~/panduarah-2026.1.0-rc.1.tar.gz', 'upgrade.log', 90);
+          await run(page, 'sudo ./upgrade.sh ~/panduarah-2026.1.0-rc.1.tar.gz', 'upgrade.txt', 90);
         },
         holdMs: 9000,
       },
@@ -148,7 +148,7 @@ export function technicianModule(): TrainingModule {
           'Ada masalah setelah pembaruan? rollback.sh memasang lagi versi sebelumnya beserta data dari backup sebelum pembaruan.',
         act: async (page) => {
           await clear(page);
-          await run(page, 'sudo ./rollback.sh --yes', 'rollback.log', 70);
+          await run(page, 'sudo ./rollback.sh --yes', 'rollback.txt', 70);
         },
         holdMs: 9000,
       },

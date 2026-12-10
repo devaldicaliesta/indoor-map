@@ -70,7 +70,7 @@ describe('modul', () => {
 
   it('log terminal Teknisi tersedia untuk setiap perintah yang diputar', () => {
     const source = readFileSync(join(import.meta.dirname, '../src/modules/technician.ts'), 'utf8');
-    const logs = [...source.matchAll(/'([a-z0-9-]+\.log)'/g)].map((m) => m[1]);
+    const logs = [...source.matchAll(/'([a-z0-9-]+\.txt)'/g)].map((m) => m[1]);
     expect(logs.length).toBeGreaterThanOrEqual(7);
     const files = readdirSync(join(import.meta.dirname, '../terminal'));
     for (const log of logs) expect(files, log).toContain(log);
