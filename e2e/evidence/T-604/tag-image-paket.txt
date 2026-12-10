@@ -1,0 +1,38 @@
+# git cat-file -p v2026.1.0-rc.1 (tag beranotasi di commit uji 8d055c95a27b)
+object 8d055c95a27b541016ef91ef8b1204bc87b00e57
+type commit
+tag v2026.1.0-rc.1
+tagger devaldi caliesta <devaldicaliesta@gmail.com> 1796880423 +0000
+
+
+# Label image
+panduarah/web:2026.1.0-rc.1 version=2026.1.0-rc.1 revision=8d055c95a27b
+panduarah/functions:2026.1.0-rc.1 version=2026.1.0-rc.1 revision=8d055c95a27b
+panduarah/cad-converter:2026.1.0-rc.1 version=2026.1.0-rc.1 revision=8d055c95a27b
+
+# Isi paket (tanpa images.tar, manual, licenses)
+panduarah-2026.1.0-rc.1/
+panduarah-2026.1.0-rc.1/compose.yml
+panduarah-2026.1.0-rc.1/demo.sh
+panduarah-2026.1.0-rc.1/release.env
+panduarah-2026.1.0-rc.1/SUMBER-TERBUKA.md
+panduarah-2026.1.0-rc.1/README.md
+panduarah-2026.1.0-rc.1/upgrade.sh
+panduarah-2026.1.0-rc.1/restore.sh
+panduarah-2026.1.0-rc.1/images.tar
+panduarah-2026.1.0-rc.1/health-report.sh
+panduarah-2026.1.0-rc.1/lib.sh
+panduarah-2026.1.0-rc.1/migrate.sh
+panduarah-2026.1.0-rc.1/backup.sh
+panduarah-2026.1.0-rc.1/dev-hook-secret.sha256
+panduarah-2026.1.0-rc.1/db/
+panduarah-2026.1.0-rc.1/db/pg_hba.conf
+panduarah-2026.1.0-rc.1/db/roles.sql
+panduarah-2026.1.0-rc.1/db/external-bootstrap.sql
+panduarah-2026.1.0-rc.1/db/external-check.sql
+panduarah-2026.1.0-rc.1/CHANGELOG.md
+panduarah-2026.1.0-rc.1/rollback.sh
+panduarah-2026.1.0-rc.1/install.sh
+
+1e9b816ffec8c30dc3172f0f89179ab10b6e7269e94b4c049038fd3a617d2d6e  panduarah-2026.1.0-rc.1.tar.gz
+1.2G	/tmp/t604rel/deploy/out/rilis-2026.1.0-rc.1/panduarah-2026.1.0-rc.1.tar.gz

@@ -36,7 +36,7 @@ say "Memasang $(basename "$archive")"
 docker cp "$archive" "$name:/opt/paket.tar.gz"
 started=$SECONDS
 docker exec "$name" sh -c "echo '127.0.0.1 $domains' >>/etc/hosts && mkdir -p /opt/rilis &&
-  tar xzf /opt/paket.tar.gz -C /opt/rilis && rm /opt/paket.tar.gz"
+  tar xzf /opt/paket.tar.gz -C /opt/rilis && rm /opt/paket.tar.gz && mkdir -p /etc/cron.d"
 # Tanpa terminal: install.sh membaca isian dari variabel lingkungan.
 docker exec -e ADMIN_DOMAIN=admin.panduarah.test -e VISITOR_DOMAIN=peta.panduarah.test \
   -e API_DOMAIN=api.panduarah.test -e TLS_MODE=internal -e LICENSE_VENDOR_URL= "$name" \
