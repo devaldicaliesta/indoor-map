@@ -1,7 +1,8 @@
 # Mulai cepat
 
 Empat langkah dari venue kosong sampai pengunjung bisa membuka peta di HP. Setiap langkah punya
-artikel sendiri; tur pengenalan di halaman ini menunjukkan menunya satu per satu.
+artikel sendiri. Tur pengenalan (tombol **Tur pengenalan** di halaman Bantuan) menunjukkan menunya
+satu per satu.
 
 ## 1. Buat venue, gedung, dan lantai
 

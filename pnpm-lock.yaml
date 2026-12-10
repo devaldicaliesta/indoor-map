@@ -218,6 +218,9 @@ catalogs:
     maplibre-gl:
       specifier: ^6.19.0
       version: 6.19.0
+    marked:
+      specifier: 18.4.1
+      version: 18.4.1
     pdfjs-dist:
       specifier: ^6.5.438
       version: 6.5.438
@@ -808,6 +811,30 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
+
+  tools/manuals:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.8
+      '@indoor/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.65.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      marked:
+        specifier: 'catalog:'
+        version: 18.4.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3694,6 +3721,11 @@ packages:
   maplibre-gl@6.19.0:
     resolution: {integrity: sha512-3bOrnfddggUYudLGJFsYFvqulUyvSxy4iQzd/uURI7ZhgYEZifdSrECujRSghaCpc+v/ZsFI0Y6ZsGSilEtE+w==}
     engines: {node: '>=16.14.0', npm: '>=8.1.0'}
+
+  marked@18.4.1:
+    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
+    engines: {node: '>= 20'}
+    hasBin: true
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -7232,6 +7264,8 @@ snapshots:
       - immer
       - react
       - use-sync-external-store
+
+  marked@18.4.1: {}
 
   math-intrinsics@1.1.0: {}
 
