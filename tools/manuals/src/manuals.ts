@@ -204,3 +204,52 @@ export function technicianManualHtml(readme: string, meta: ManualMeta): string {
   const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
   return document(meta, toc, `<section class="chapter">\n${html}</section>`);
 }
+
+const SHEET_STYLE = `
+@page { size: A4; margin: 12mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "IBM Plex Sans", "Noto Sans", "DejaVu Sans", sans-serif; color: #1a1a1a;
+  font-size: 9.5pt; line-height: 1.4; margin: 0; }
+header { display: flex; justify-content: space-between; align-items: baseline;
+  border-bottom: 1.2mm solid #ffc20e; padding-bottom: 1.5mm; margin-bottom: 3mm; }
+header .brand { font-weight: 700; letter-spacing: 0.04em; }
+header .meta { color: #444; font-size: 8.5pt; }
+h1 { font-size: 17pt; margin: 0 0 2mm; }
+h2 { font-size: 11.5pt; margin: 4mm 0 1.5mm; }
+p, ul, ol { margin: 1mm 0; }
+ul, ol { padding-left: 5mm; }
+li { margin: 0.6mm 0; }
+code { font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace; font-size: 8.5pt;
+  background: #f2f2f2; padding: 0 0.8mm; border-radius: 0.8mm; }
+table { border-collapse: collapse; width: 100%; margin: 1.5mm 0; }
+th, td { border: 0.3mm solid #bbb; padding: 1mm 1.5mm; text-align: left; vertical-align: top; }
+th { background: #f2f2f2; }
+a { color: #1a1a1a; }
+`;
+
+/** Lembar ringkas pelatihan (`docs/pelatihan/lembar-ringkas/`): satu halaman A4 tanpa sampul. */
+export function trainingSheetHtml(markdown: string, meta: Pick<ManualMeta, 'version' | 'date'>) {
+  const { html, headings } = renderMarkdown(markdown, null);
+  const title = headings.find((heading) => heading.depth === 1)?.title ?? 'Lembar ringkas';
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<style>${SHEET_STYLE}</style>
+</head>
+<body>
+<header><span class="brand">PanduArah</span><span class="meta">Versi ${escapeHtml(meta.version)} · ${escapeHtml(meta.date)}</span></header>
+${html}
+</body>
+</html>`;
+}
+
+/** Jumlah halaman PDF: objek `/Type /Page` (bukan `/Pages`, simpul pohon halaman). */
+export function pdfPageCount(pdf: Uint8Array): number {
+  return (
+    Buffer.from(pdf)
+      .toString('latin1')
+      .match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0
+  );
+}

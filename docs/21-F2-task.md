@@ -1348,7 +1348,7 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   3. Kuis atau daftar periksa kelulusan pelatihan untuk berita acara serah terima.
 - **Verifikasi:** TC-KOM-07; bukti `e2e/evidence/T-606/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Setiap peran punya modul, video, dan lembar ringkas
+  - [x] Setiap peran punya modul, video, dan lembar ringkas
 
 ### T-607 · Uji beban dan kapasitas server
 

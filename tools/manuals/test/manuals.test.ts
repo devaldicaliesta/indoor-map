@@ -8,7 +8,9 @@ import {
   adminManualHtml,
   headingId,
   helpLinkTarget,
+  pdfPageCount,
   technicianManualHtml,
+  trainingSheetHtml,
   withoutVendorSections,
 } from '../src/manuals';
 
@@ -132,5 +134,34 @@ describe('fungsi pembantu', () => {
     expect(helpLinkTarget('/help/publish')).toBe('#bab-publish');
     expect(helpLinkTarget('/help/venues#georeferensi')).toBe('#venues--georeferensi');
     expect(helpLinkTarget('https://contoh.id')).toBeNull();
+  });
+});
+
+describe('lembar ringkas pelatihan', () => {
+  const SHEETS = join(ROOT, 'docs/pelatihan/lembar-ringkas');
+
+  it('ada satu lembar untuk setiap peran pelatihan', () => {
+    expect(readdirSync(SHEETS).sort()).toEqual([
+      'admin.md',
+      'editor.md',
+      'operator.md',
+      'teknisi.md',
+    ]);
+  });
+
+  it('judul Markdown menjadi judul dokumen; HTML mentah tidak dipercaya', () => {
+    const html = trainingSheetHtml('# Lembar ringkas · Uji\n\n<script>x</script>\n', META);
+    expect(html).toContain('<title>Lembar ringkas · Uji</title>');
+    expect(html).toContain('Versi 1.0.0 · 10 Desember 2026');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('menghitung halaman PDF tanpa menghitung simpul /Pages', () => {
+    const pdf = (pages: number) =>
+      new TextEncoder().encode(
+        `<< /Type /Pages /Count ${pages} >>${' << /Type /Page /Parent 1 0 R >>'.repeat(pages)}`,
+      );
+    expect(pdfPageCount(pdf(1))).toBe(1);
+    expect(pdfPageCount(pdf(3))).toBe(3);
   });
 });

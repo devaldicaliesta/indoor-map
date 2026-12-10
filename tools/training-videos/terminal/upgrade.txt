@@ -1,0 +1,45 @@
+[1m==>[0m Memuat image dari images.tar
+[1m==>[0m Backup sebelum pembaruan
+[1m==>[0m Backup database ke /opt/demo/panduarah-1.0.0/backups/20261210-052806
+[1m==>[0m Backup Storage
+[1m==>[0m Backup selesai: /opt/demo/panduarah-1.0.0/backups/20261210-052806
+[1m==>[0m Menyimpan rilis 1.0.0 di releases/ untuk rollback
+[1m==>[0m Menjalankan versi 2026.1.0-rc.1
+ Container indoor-map-auth-1 Running 
+ Container indoor-map-rest-1 Running 
+ Container indoor-map-storage-1 Running 
+ Container indoor-map-db-1 Running 
+ Container indoor-map-cad-1 Recreate 
+ Container indoor-map-functions-1 Recreate 
+ Container indoor-map-functions-1 Recreated 
+ Container indoor-map-cad-1 Recreated 
+ Container indoor-map-web-1 Recreate 
+ Container indoor-map-web-1 Recreated 
+ Container indoor-map-cad-1 Starting 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-functions-1 Starting 
+ Container indoor-map-cad-1 Started 
+ Container indoor-map-functions-1 Started 
+ Container indoor-map-web-1 Starting 
+ Container indoor-map-web-1 Started 
+ Container indoor-map-db-1 Running 
+ Container indoor-map-auth-1 Running 
+ Container indoor-map-rest-1 Running 
+ Container indoor-map-storage-1 Running 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-auth-1 Waiting 
+ Container indoor-map-storage-1 Waiting 
+ Container indoor-map-auth-1 Healthy 
+ Container indoor-map-storage-1 Healthy 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-migrate-run-d71271c9425e Creating 
+ Container indoor-map-migrate-run-d71271c9425e Created 
+NOTICE:  schema "supabase_migrations" already exists, skipping
+NOTICE:  relation "schema_migrations" already exists, skipping
+0 migrasi baru diterapkan
+[1m==>[0m Health check lulus.
+[1m==>[0m Backup harian pukul 02.30 dan laporan kesehatan tiap 15 menit terjadwal (/etc/cron.d).
+[1m==>[0m Pembaruan 1.0.0 → 2026.1.0-rc.1 selesai. Backup sebelum pembaruan: /opt/demo/panduarah-1.0.0/backups/20261210-052806
