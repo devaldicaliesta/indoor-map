@@ -31,6 +31,11 @@ Dikerjakan di mesin vendor dengan checkout repo, Docker, dan kunci lisensi vendo
 dalam repo. Manual PDF dibuat dengan Node dan Chromium Playwright dari checkout itu, jadi sekali
 per mesin jalankan `pnpm install` dan `pnpm --filter @indoor/e2e exec playwright install chromium`.
 
+Rilis resmi untuk klien memakai `deploy/release.sh <TAHUN.MINOR.PATCH>`, yang menjalankan uji,
+`build-release.sh`, uji paket instalasi, tag, dan arsip rilis sekaligus; nomor versi, catatan
+rilis (`CHANGELOG.md`), dan kebijakan dukungan versi ada di `docs/rilis/README.md` di repo.
+`build-release.sh` langsung dipakai untuk build uji.
+
 ```sh
 git checkout <tag rilis>          # mis. v1.2.0; rilis selalu dibangun dari commit
 deploy/build-release.sh 1.2.0 --public-key ~/indoor-license-keys/license-public.b64 --save

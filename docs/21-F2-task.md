@@ -1317,8 +1317,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
      - arsip rilis.
 - **Verifikasi:** TC-KOM-05; bukti `e2e/evidence/T-604/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Satu rilis percobaan berjalan dari tag sampai arsip rilis lengkap dengan changelog
-  - [ ] Kebijakan dukungan versi tertulis di `docs/`
+  - [x] Satu rilis percobaan berjalan dari tag sampai arsip rilis lengkap dengan changelog
+  - [x] Kebijakan dukungan versi tertulis di `docs/`
 
 ### T-605 · Lingkungan demo penjualan
 

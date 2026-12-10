@@ -8,6 +8,7 @@ export * from './basemap';
 export * from './branding';
 export * from './building';
 export * from './bulk-edit';
+export * from './changelog';
 export * from './closure';
 export * from './connector';
 export * from './content-language';

@@ -1,0 +1,10 @@
+Versi: 2026.1.0-rc.1
+Tag: v2026.1.0-rc.1
+Commit: 8d055c95a27b541016ef91ef8b1204bc87b00e57
+Tag sebelumnya: —
+Dibuat: 2026-12-10T05:27:04+00:00
+Image: panduarah/{web,functions,cad-converter}:2026.1.0-rc.1
+Registry: — (hanya images.tar di arsip)
+pnpm check: lulus
+E2E: dilewati (--lewati-e2e; pastikan E2E commit 8d055c95a27b541016ef91ef8b1204bc87b00e57 hijau di CI)
+Uji paket instalasi: lulus (uji-paket.log)

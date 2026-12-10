@@ -23,6 +23,12 @@ export const SYSTEM_HEALTH_TOUR: AdminTour = {
       side: 'top',
     },
     {
+      target: 'health-release-notes',
+      title: 'Catatan rilis',
+      description: 'Perubahan di versi yang terpasang dan beberapa versi sebelumnya.',
+      side: 'top',
+    },
+    {
       target: 'health-refresh',
       title: 'Muat ulang',
       description: 'Baca lagi laporan terbaru dari server.',
