@@ -28,8 +28,11 @@ export function Brand({ name, logoUrl }: { name: string; logoUrl: string | null 
         // Venue tanpa logo memakai ikon bawaan PanduArah; nama venue tetap yang dibacakan.
         <BrandSymbol label="" className="h-7" />
       )}
-      <h1 className="truncate font-bold">{name}</h1>
-      <DemoBadge />
+      {/* Penanda demo di bawah nama agar nama venue tidak terpotong di panel sempit. */}
+      <div className="grid min-w-0 justify-items-start">
+        <h1 className="max-w-full truncate font-bold">{name}</h1>
+        <DemoBadge />
+      </div>
     </div>
   );
 }
