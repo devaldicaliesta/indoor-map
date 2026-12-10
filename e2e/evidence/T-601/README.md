@@ -28,4 +28,25 @@ Lapisan lain:
 | ID | Hasil |
 | --- | --- |
 | TC-KOM-01 | Lulus (I, E) |
-| TC-KOM-02 | Lulus untuk log audit (D); analitik menyusul T-601b |
+| TC-KOM-02 | Lulus untuk log audit (D) dan analitik (D, E; T-601b) |
+| TC-KOM-08 | Lulus (E; T-601b) |
+
+## T-601b · Analitik
+
+Spec: `e2e/tests/license/f2/T-601b-analytics-privacy.spec.ts`, proyek `license` (serial, karena
+pengaturan analitik berlaku untuk seluruh instalasi). Hasil: **2 lulus, diulang 3×** (Supabase
+lokal, 2026-12-10); regresi T-591, T-601a, dan T-010 lulus.
+
+| Gambar | Langkah |
+| --- | --- |
+| [07](07-pemberitahuan-privasi-en.png) | **TC-KOM-08** Analitik aktif, HP berbahasa Inggris: kotak "Privacy notice" dengan teks EN dari Pengaturan Sistem, tombol Decline/OK |
+| [08](08-pemberitahuan-privasi-id.png) | HP berbahasa Indonesia: "Pemberitahuan privasi" dengan teks ID, tombol Tolak/Oke |
+| [09](09-pengaturan-masa-simpan-analitik.png) | **TC-KOM-02** Pengaturan → Sistem → Analitik pengunjung: data mentah 3 hari ditolak ("Isi angka 7–365 hari"), 30/60 hari tersimpan dan tetap setelah muat ulang. Event mentah 31 hari dan ringkasan 61 hari lalu dihapus job `analytics-rollup`, yang lebih baru tetap (diperiksa di database) |
+
+Lapisan lain:
+- **D** `supabase/tests/analytics_retention.test.sql` (11): bawaan 90/730 hari (sama dengan
+  sebelum bisa diatur), Admin tidak bisa mengubah (RLS), batas 7–365 dan 30–3650 ditolak CHECK,
+  job pada waktu tertentu menghapus data mentah/ringkasan/penanda rollup lebih tua dari masa
+  simpan dan menyisakan yang baru, job tetap terjadwal.
+- **U** domain `isValidRetentionDays`, data pemetaan kolom, Admin `system-form-model` dan
+  `audit-format` (label "masa simpan analitik mentah/ringkasan" di Log audit).

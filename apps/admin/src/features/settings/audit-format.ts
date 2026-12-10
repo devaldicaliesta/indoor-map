@@ -164,6 +164,11 @@ const SETTING_FIELDS: Record<string, string> = {
   basemap_attribution: 'atribusi peta dasar',
   audit_retention_days: 'masa simpan log audit',
   mfa_required_roles: 'role wajib 2FA',
+  analytics_enabled: 'analitik pengunjung',
+  analytics_notice_id: 'pemberitahuan privasi (Indonesia)',
+  analytics_notice_en: 'pemberitahuan privasi (English)',
+  analytics_raw_retention_days: 'masa simpan analitik mentah',
+  analytics_daily_retention_days: 'masa simpan ringkasan analitik',
 };
 
 const LICENSE_SOURCES: Record<string, string> = {

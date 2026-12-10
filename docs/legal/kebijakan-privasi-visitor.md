@@ -1,9 +1,10 @@
 # Template kebijakan privasi Visitor dan Info Point
 
 Template untuk **klien** (pengelola gedung) sebagai pengendali data. Klien menerbitkannya di
-situsnya dan menautkannya dari halaman informasi peta. Bagian `{…}` diisi klien. Versi bahasa
-Inggris disiapkan bersama T-601b, saat pemberitahuan analitik masuk ke Visitor lewat i18n.
-**[tinjau]** Naskah final ditinjau konsultan hukum klien.
+situsnya dan menautkannya dari halaman informasi peta. Bagian `{…}` diisi klien; bagian
+`{Bila analitik diaktifkan: …}` dihapus bila analitik mati. Versi bahasa Inggris ada di bawah.
+Masa simpan analitik diisi sesuai Pengaturan → Sistem → Analitik pengunjung (bawaan: data mentah
+90 hari, ringkasan harian 730 hari). **[tinjau]** Naskah final ditinjau konsultan hukum klien.
 
 ---
 
@@ -22,16 +23,21 @@ Peta dan petunjuk arah di {alamat Visitor} dan layar Info Point di {Nama Gedung}
   rute berasal dari kode QR yang Anda pindai atau lokasi yang Anda pilih sendiri.
 - **Disimpan di perangkat Anda saja:** pilihan bahasa, status tur panduan, dan salinan peta
   agar bisa dibuka tanpa sinyal. Anda bisa menghapusnya lewat pengaturan peramban.
-- {Bila analitik diaktifkan, T-601b:} **Statistik pemakaian anonim**, misalnya lokasi yang
-  dicari dan rute yang dibuat, tanpa identitas perangkat. Statistik ini dipakai untuk memperbaiki
-  penunjuk arah di gedung dan disimpan {N} hari.
+- {Bila analitik diaktifkan:} **Statistik pemakaian anonim**: kata yang dicari, lokasi yang
+  dibuka, rute yang dibuat, sumber kunjungan (misalnya QR atau Info Point), bahasa, dan jenis
+  perangkat (HP, tablet, desktop). Statistik ini tidak memuat alamat IP, identitas perangkat,
+  atau sesi, sehingga tidak bisa dikaitkan dengan Anda. Statistik dipakai untuk memperbaiki
+  penunjuk arah di gedung. Catatan rinci disimpan {90} hari, ringkasan per hari {730} hari, lalu
+  dihapus otomatis. Pemberitahuan tampil saat pertama kali membuka peta di HP; Anda bisa menolak
+  di sana atau mematikannya kapan saja di menu Informasi peta.
 - Server kami mencatat log teknis (alamat IP dan waktu akses) untuk keamanan. Log disimpan
   paling lama {N} hari.
 
 ### Info Point
 
-Layar Info Point tidak menyimpan pencarian Anda. Layar kembali ke tampilan awal setelah
-beberapa saat tidak dipakai. Kode QR "Lanjutkan di HP" hanya memuat tujuan rute, bukan data
+Layar Info Point tidak menyimpan riwayat pencarian Anda di layar. Layar kembali ke tampilan awal
+setelah beberapa saat tidak dipakai. {Bila analitik diaktifkan:} Pencarian dan rute di layar ini
+ikut dihitung dalam statistik anonim di atas, karena perangkatnya milik gedung, bukan milik Anda. Kode QR "Lanjutkan di HP" hanya memuat tujuan rute, bukan data
 pribadi.
 
 ### Di mana data disimpan
@@ -49,3 +55,54 @@ dalam {3 × 24 jam **[tinjau]**}.
 ### Perubahan
 
 Perubahan kebijakan ini diumumkan di halaman ini dengan tanggal berlaku yang baru.
+
+---
+
+## Privacy policy for the {Building Name} map
+
+*Effective from {date}.*
+
+The map and directions at {Visitor address} and the Info Point screens at {Building Name} are
+operated by **{Organization Name}** ("we"). This policy explains what data is processed when you
+use the map.
+
+### Data we process
+
+- **No account or login.** We do not ask for your name, email, phone number, or other personal
+  data to use the map.
+- **No location tracking.** The map does not read GPS or your device position. A route starts
+  from the QR code you scan or a place you choose yourself.
+- **Stored on your device only:** your language choice, guided tour status, and a copy of the map
+  so it works without signal. You can remove them in your browser settings.
+- {If analytics is enabled:} **Anonymous usage statistics**: search terms, places opened, routes
+  created, visit source (for example a QR code or Info Point), language, and device type (phone,
+  tablet, desktop). These statistics contain no IP address, device identifier, or session, so they
+  cannot be linked to you. We use them to improve wayfinding in the building. Detailed records are
+  kept for {90} days and daily summaries for {730} days, then deleted automatically. A notice
+  appears the first time you open the map on your phone; you can decline there or turn it off at
+  any time in the Map information menu.
+- Our server keeps technical logs (IP address and access time) for security, for at most {N}
+  days.
+
+### Info Point
+
+The Info Point screen does not keep your search history on screen and returns to its start view
+after a short idle time. {If analytics is enabled:} Searches and routes on this screen are counted
+in the anonymous statistics above, because the device belongs to the building, not to you. The
+"Continue on your phone" QR code only contains the route destination, not personal data.
+
+### Where data is stored
+
+The map runs on servers owned by {Organization Name} in {server location}. The application
+provider (PanduArah) does not receive map usage data.
+
+### Your rights
+
+Under Law No. 27 of 2022 on Personal Data Protection, you may request information, a copy,
+correction, or deletion of your personal data, and you may object to processing. Contact
+{Data Protection Officer / service unit} at {email} or {phone}. We respond within
+{3 × 24 hours **[review]**}.
+
+### Changes
+
+Changes to this policy are announced on this page with a new effective date.

@@ -17,6 +17,8 @@ const base: SystemFormValues = {
   analyticsEnabled: true,
   analyticsNoticeId: ' Kami mencatat statistik. ',
   analyticsNoticeEn: 'We record statistics.',
+  analyticsRawRetentionDays: '90',
+  analyticsDailyRetentionDays: ' 730 ',
 };
 
 describe('validate', () => {
@@ -59,6 +61,8 @@ describe('toPatch', () => {
       mfaRequiredRoles: ['super_admin'],
       analyticsEnabled: true,
       analyticsNotice: { id: 'Kami mencatat statistik.', en: 'We record statistics.' },
+      analyticsRawRetentionDays: 90,
+      analyticsDailyRetentionDays: 730,
     });
   });
 });
@@ -71,6 +75,22 @@ describe('analitik', () => {
       analyticsNoticeId: 'Teks pemberitahuan wajib diisi.',
       analyticsNoticeEn: 'Paling banyak 500 karakter.',
     });
+  });
+
+  it('masa simpan mentah 7–365 hari dan ringkasan 30–3650 hari, bilangan bulat', () => {
+    const errors = validate({
+      ...base,
+      analyticsRawRetentionDays: '6',
+      analyticsDailyRetentionDays: '',
+    });
+    expect(errors.analyticsRawRetentionDays).toContain('7–365');
+    expect(errors.analyticsDailyRetentionDays).toContain('30–3650');
+    expect(
+      validate({ ...base, analyticsRawRetentionDays: '365', analyticsDailyRetentionDays: '30' }),
+    ).toEqual({});
+    expect(validate({ ...base, analyticsRawRetentionDays: '9.5' })).toHaveProperty(
+      'analyticsRawRetentionDays',
+    );
   });
 });
 

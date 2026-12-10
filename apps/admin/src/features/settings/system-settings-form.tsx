@@ -249,6 +249,30 @@ function Form({ settings, passwordIsSet }: { settings: SystemSettings; passwordI
             </Field>
           </div>
         ))}
+        <Field
+          id="analyticsRawRetentionDays"
+          label="Masa simpan data mentah (hari)"
+          hint="7–365 hari. Bawaan 90 hari. Setelah itu hanya ringkasan harian yang tersisa."
+          error={errors.analyticsRawRetentionDays}
+        >
+          <Input
+            {...input('analyticsRawRetentionDays')}
+            inputMode="numeric"
+            className="font-mono"
+          />
+        </Field>
+        <Field
+          id="analyticsDailyRetentionDays"
+          label="Masa simpan ringkasan harian (hari)"
+          hint="30–3650 hari. Bawaan 730 hari (dua tahun)."
+          error={errors.analyticsDailyRetentionDays}
+        >
+          <Input
+            {...input('analyticsDailyRetentionDays')}
+            inputMode="numeric"
+            className="font-mono"
+          />
+        </Field>
       </Section>
 
       <Section

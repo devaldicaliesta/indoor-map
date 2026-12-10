@@ -1,11 +1,14 @@
 import {
+  ANALYTICS_DAILY_RETENTION_DAYS,
   ANALYTICS_NOTICE_MAX,
+  ANALYTICS_RAW_RETENTION_DAYS,
   type AppRole,
   AUDIT_RETENTION_DAYS,
   checkBasemapTileUrl,
   checkPublicVisitorUrl,
   isValidAuditRetentionDays,
   isValidPort,
+  isValidRetentionDays,
   isValidTimezone,
   type LanguageCode,
   type SystemSettings,
@@ -28,6 +31,8 @@ export interface SystemFormValues {
   analyticsEnabled: boolean;
   analyticsNoticeId: string;
   analyticsNoticeEn: string;
+  analyticsRawRetentionDays: string;
+  analyticsDailyRetentionDays: string;
 }
 
 /** Isian teks; `mfaRequiredRoles` diisi lewat kotak centang. */
@@ -55,6 +60,8 @@ export function toFormValues(settings: SystemSettings): SystemFormValues {
     analyticsEnabled: settings.analyticsEnabled,
     analyticsNoticeId: settings.analyticsNotice.id,
     analyticsNoticeEn: settings.analyticsNotice.en,
+    analyticsRawRetentionDays: settings.analyticsRawRetentionDays.toString(),
+    analyticsDailyRetentionDays: settings.analyticsDailyRetentionDays.toString(),
   };
 }
 
@@ -98,6 +105,14 @@ export function validate(values: SystemFormValues): SystemFormErrors {
   if (!isValidAuditRetentionDays(Number(values.auditRetentionDays.trim() || Number.NaN))) {
     errors.auditRetentionDays = `Isi angka ${AUDIT_RETENTION_DAYS.min}–${AUDIT_RETENTION_DAYS.max} hari, misalnya 365 untuk satu tahun.`;
   }
+  const raw = Number(values.analyticsRawRetentionDays.trim() || Number.NaN);
+  if (!isValidRetentionDays(raw, ANALYTICS_RAW_RETENTION_DAYS)) {
+    errors.analyticsRawRetentionDays = `Isi angka ${ANALYTICS_RAW_RETENTION_DAYS.min}–${ANALYTICS_RAW_RETENTION_DAYS.max} hari, misalnya 90.`;
+  }
+  const daily = Number(values.analyticsDailyRetentionDays.trim() || Number.NaN);
+  if (!isValidRetentionDays(daily, ANALYTICS_DAILY_RETENTION_DAYS)) {
+    errors.analyticsDailyRetentionDays = `Isi angka ${ANALYTICS_DAILY_RETENTION_DAYS.min}–${ANALYTICS_DAILY_RETENTION_DAYS.max} hari, misalnya 730 untuk dua tahun.`;
+  }
   for (const key of ['analyticsNoticeId', 'analyticsNoticeEn'] as const) {
     const text = values[key].trim();
     if (!text) errors[key] = 'Teks pemberitahuan wajib diisi.';
@@ -125,5 +140,7 @@ export function toPatch(values: SystemFormValues): SystemSettingsPatch {
     mfaRequiredRoles: values.mfaRequiredRoles,
     analyticsEnabled: values.analyticsEnabled,
     analyticsNotice: { id: values.analyticsNoticeId.trim(), en: values.analyticsNoticeEn.trim() },
+    analyticsRawRetentionDays: Number(values.analyticsRawRetentionDays.trim()),
+    analyticsDailyRetentionDays: Number(values.analyticsDailyRetentionDays.trim()),
   };
 }

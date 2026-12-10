@@ -2079,9 +2079,11 @@ export type Database = {
       };
       system_settings: {
         Row: {
+          analytics_daily_retention_days: number;
           analytics_enabled: boolean;
           analytics_notice_en: string;
           analytics_notice_id: string;
+          analytics_raw_retention_days: number;
           audit_retention_days: number;
           basemap_attribution: string | null;
           basemap_tile_url: string | null;
@@ -2098,9 +2100,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          analytics_daily_retention_days?: number;
           analytics_enabled?: boolean;
           analytics_notice_en?: string;
           analytics_notice_id?: string;
+          analytics_raw_retention_days?: number;
           audit_retention_days?: number;
           basemap_attribution?: string | null;
           basemap_tile_url?: string | null;
@@ -2116,9 +2120,11 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          analytics_daily_retention_days?: number;
           analytics_enabled?: boolean;
           analytics_notice_en?: string;
           analytics_notice_id?: string;
+          analytics_raw_retention_days?: number;
           audit_retention_days?: number;
           basemap_attribution?: string | null;
           basemap_tile_url?: string | null;

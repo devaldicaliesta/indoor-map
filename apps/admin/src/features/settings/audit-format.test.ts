@@ -98,6 +98,13 @@ describe('describeAuditDetails', () => {
     expect(
       describeAuditDetails(event('settings_changed', { fields: ['smtp_host', 'smtp_password'] })),
     ).toBe('host SMTP, password SMTP');
+    expect(
+      describeAuditDetails(
+        event('settings_changed', {
+          fields: ['analytics_raw_retention_days', 'analytics_daily_retention_days'],
+        }),
+      ),
+    ).toBe('masa simpan analitik mentah, masa simpan ringkasan analitik');
   });
 
   it('perubahan data menyebut tabel, nama data, dan kolom yang berubah', () => {
