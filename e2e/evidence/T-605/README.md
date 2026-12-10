@@ -44,5 +44,9 @@ Langkah sesuai `docs/demo/README.md`:
 | --- | --- |
 | TC-KOM-06 | Lulus. Reset 27 detik (< 5 menit); ketujuh venue industri bisa dipublish dan dirutekan, sebelum dan sesudah reset |
 
+Penanda Demo di container `web` (image dibangun ulang setelah penanda pindah ke `index.html`):
+`PANDUARAH_DEMO=1` → meta `content="1"`, penanda tampil di Admin dan Info Point; `0` → meta
+`content="0"`, penanda tidak ada; `x` → container berhenti dengan "PANDUARAH_DEMO harus 0 atau 1".
+
 Belum diuji: cron pukul 01.30 berjalan sungguhan (jadwal tertulis dan baris cron diperiksa; isi
 perintahnya sama dengan `demo.sh reset` yang diuji), server demo di domain publik.
