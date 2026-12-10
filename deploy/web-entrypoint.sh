@@ -8,16 +8,18 @@ fail() { echo "web-entrypoint: $*" >&2; exit 1; }
 
 url=${PANDUARAH_API_URL:-}
 key=${PANDUARAH_ANON_KEY:-}
+demo=${PANDUARAH_DEMO:-0}
 # Nilai disisipkan ke JavaScript apa adanya, jadi hanya bentuk yang aman yang diterima.
 printf '%s' "$url" | grep -Eqx 'https://[A-Za-z0-9.-]+(:[0-9]{1,5})?' ||
   fail "PANDUARAH_API_URL harus https://<domain API> (sekarang: '$url')."
 printf '%s' "$key" | grep -Eqx '[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' ||
   fail "PANDUARAH_ANON_KEY bukan JWT."
+case $demo in 0 | 1) ;; *) fail "PANDUARAH_DEMO harus 0 atau 1 (sekarang: '$demo')." ;; esac
 
 rm -rf /srv/admin /srv/visitor
 cp -a /opt/panduarah/www/. /srv/
 find /srv/admin /srv/visitor -type f \( -name '*.js' -o -name '*.html' -o -name '*.json' -o -name '*.webmanifest' \) \
-  -exec sed -i "s|__PANDUARAH_API_URL__|$url|g; s|__PANDUARAH_ANON_KEY__|$key|g" {} +
+  -exec sed -i "s|__PANDUARAH_API_URL__|$url|g; s|__PANDUARAH_ANON_KEY__|$key|g; s|__PANDUARAH_DEMO__|$demo|g" {} +
 if grep -rlq __PANDUARAH_ /srv/admin /srv/visitor; then
   fail "penanda konfigurasi masih tersisa di build statis."
 fi

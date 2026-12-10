@@ -1,5 +1,6 @@
 import { BrandLogo } from '@indoor/ui';
 import type { ReactNode } from 'react';
+import { DemoBadge } from '../../app/layout/demo-badge';
 
 export function AuthLayout({
   title,
@@ -19,6 +20,7 @@ export function AuthLayout({
         <div className="flex items-end gap-2">
           <BrandLogo className="h-10" />
           <span className="pb-0.5 text-ink-muted text-sm">Admin</span>
+          <DemoBadge />
         </div>
         <section className="grid gap-4 rounded-lg border border-line bg-surface p-6">
           <div className="grid gap-1">

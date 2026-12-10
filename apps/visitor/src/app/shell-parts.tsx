@@ -1,4 +1,4 @@
-import { BrandSymbol } from '@indoor/ui';
+import { Badge, BrandSymbol, isDemoMode } from '@indoor/ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,7 +28,24 @@ export function Brand({ name, logoUrl }: { name: string; logoUrl: string | null 
         // Venue tanpa logo memakai ikon bawaan PanduArah; nama venue tetap yang dibacakan.
         <BrandSymbol label="" className="h-7" />
       )}
-      <h1 className="truncate font-bold">{name}</h1>
+      {/* Penanda demo di bawah nama agar nama venue tidak terpotong di panel sempit. */}
+      <div className="grid min-w-0 justify-items-start">
+        <h1 className="max-w-full truncate font-bold">{name}</h1>
+        <DemoBadge />
+      </div>
     </div>
+  );
+}
+
+const demo = isDemoMode();
+
+/** Penanda server demo penjualan vendor (deploy/demo.sh); di server klien tidak pernah tampil. */
+export function DemoBadge({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  if (!demo) return null;
+  return (
+    <Badge variant="signal" className={className}>
+      {t('demo.badge')}
+    </Badge>
   );
 }

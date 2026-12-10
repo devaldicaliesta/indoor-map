@@ -1331,8 +1331,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   3. Skrip presentasi 15 menit (alur Admin, Visitor, dan Info Point).
 - **Verifikasi:** TC-KOM-06; bukti `e2e/evidence/T-605/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Demo bisa direset dengan satu perintah dan pulih dalam < 5 menit
-  - [ ] Setiap industri punya venue contoh yang bisa dipublish dan dirutekan
+  - [x] Demo bisa direset dengan satu perintah dan pulih dalam < 5 menit
+  - [x] Setiap industri punya venue contoh yang bisa dipublish dan dirutekan
 
 ### T-606 · Materi pelatihan klien
 

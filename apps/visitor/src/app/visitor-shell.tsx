@@ -6,7 +6,7 @@ import { SearchField } from '../components/search-field';
 import type { SheetSnap } from '../components/sheet-snap';
 import { useInfoPointMode } from '../infopoint/info-point-mode';
 import { InfoPointShell } from './info-point-shell';
-import { Brand, Logo, MapArea } from './shell-parts';
+import { Brand, DemoBadge, Logo, MapArea } from './shell-parts';
 import { useMediaQuery } from './use-media-query';
 
 // Lebar panel kiri desktop mengikuti pola Visitor di 05-desain-ui.md.
@@ -114,6 +114,10 @@ export function VisitorShell({
         {actions ? <div className="shrink-0 rounded-sm shadow-float">{actions}</div> : null}
         <LanguagePicker className="shadow-float" />
       </header>
+      {/* HP tidak menampilkan Brand; penanda demo melayang tepat di bawah header. */}
+      <div className="pointer-events-none absolute left-3 z-20" style={{ top: MOBILE_HEADER_PX }}>
+        <DemoBadge className="shadow-float" />
+      </div>
       <BottomSheet
         snap={sheet?.snap}
         onSnapChange={sheet?.onSnapChange}

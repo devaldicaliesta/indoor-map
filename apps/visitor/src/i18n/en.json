@@ -274,6 +274,9 @@
     "description": "The page could not be shown. Reload to try again.",
     "reload": "Reload"
   },
+  "demo": {
+    "badge": "Demo map"
+  },
   "preview": {
     "badge": "Draft preview · not published"
   },

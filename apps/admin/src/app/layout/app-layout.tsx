@@ -10,6 +10,7 @@ import {
 } from '../../features/trial/hosted-trial';
 import { OnboardingTour } from '../tour';
 import { AccountMenu } from './account-menu';
+import { DemoBadge } from './demo-badge';
 import { NarrowScreenNotice } from './narrow-screen-notice';
 import { Sidebar } from './sidebar';
 import { useSidebar } from './sidebar-store';
@@ -31,7 +32,10 @@ export function AppLayout({ profile }: { profile: Profile }) {
       {trial?.locked ? null : <OnboardingTour />}
       <header className="flex h-14 min-w-0 items-center justify-between gap-4 border-line border-b bg-surface px-4">
         <VenuePicker />
-        <AccountMenu profile={profile} />
+        <div className="flex shrink-0 items-center gap-3">
+          <DemoBadge />
+          <AccountMenu profile={profile} />
+        </div>
       </header>
       <main className="min-h-0 overflow-auto">
         {trial?.locked ? (
