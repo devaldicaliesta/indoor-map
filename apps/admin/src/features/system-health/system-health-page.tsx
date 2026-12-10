@@ -6,6 +6,7 @@ import { FormNotice } from '../auth/auth-layout';
 import { BackupHistory, Certificate, Disks, LastBackup, Row, Services } from './health-sections';
 import { alertText, dateTime } from './health-text';
 import { useSystemHealth } from './queries';
+import { ReleaseNotes } from './release-notes';
 
 /** Peringatan di atas halaman: keputusan database + keadaan yang terlihat dari laporan. */
 function problems(health: SystemHealth, nowMs: number): string[] {
@@ -84,6 +85,7 @@ function HealthBody({ health }: { health: SystemHealth }) {
         ) : null}
       </dl>
       <BackupHistory backups={health.backups} />
+      <ReleaseNotes />
     </div>
   );
 }

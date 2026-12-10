@@ -2,7 +2,7 @@ import type { AdminTour } from '../../app/tour';
 
 export const SYSTEM_HEALTH_TOUR: AdminTour = {
   id: 'system-health',
-  version: 1,
+  version: 2,
   steps: [
     {
       title: 'Kesehatan sistem',
@@ -20,6 +20,12 @@ export const SYSTEM_HEALTH_TOUR: AdminTour = {
       target: 'health-backups',
       title: 'Riwayat backup',
       description: 'Backup terbaru beserta hasilnya. Backup yang gagal perlu diperiksa di server.',
+      side: 'top',
+    },
+    {
+      target: 'health-release-notes',
+      title: 'Catatan rilis',
+      description: 'Perubahan di versi yang terpasang dan beberapa versi sebelumnya.',
       side: 'top',
     },
     {

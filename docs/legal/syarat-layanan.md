@@ -53,7 +53,8 @@ alasannya. Insiden data pribadi selalu P1 dan mengikuti
 - Gangguan karena perangkat keras, sistem operasi, jaringan, atau listrik di sisi klien.
 - Perubahan pada Perangkat Lunak, database, atau konfigurasi yang tidak dilakukan atau disetujui
   Vendor.
-- Versi yang sudah tidak didukung (kebijakan dukungan versi di T-604).
+- Versi yang sudah tidak didukung menurut kebijakan dukungan versi (dua seri MINOR terakhir, plus
+  3 bulan untuk perbaikan keamanan kritis; `docs/rilis/README.md`).
 - Lisensi trial.
 
 **Kompensasi:** **[tinjau]** Bila target respons P1 terlewat lebih dari {N} kali dalam satu
