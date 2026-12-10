@@ -1076,6 +1076,10 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 >   instalasi, ikut paket rilis (langkah 4). Bergantung pada T-596a.
 >
 > Kriteria "Selesai jika" di bawah sudah terpenuhi oleh T-596a; T-596b menambah manual PDF.
+>
+> T-596b: `tools/manuals` membuat `manual-admin.pdf` (dari artikel Bantuan) dan
+> `manual-teknisi.pdf` (dari `deploy/README.md` tanpa bagian vendor); `deploy/build-release.sh`
+> menaruhnya di `manual/` paket klien.
 
 - **Untuk:** `20-F2-fase-2.md` §2.11
 - **Bergantung pada:** T-599 (mesin tur)

@@ -94,7 +94,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-512 · Visitor tanpa WebGL — pesan, cari dan rute tetap jalan, Info Point · TC-HRD-04 → `e2e/evidence/T-512/`
 - [x] T-514 · Perbaikan lisensi dan audit R4 — `cad-floor-plan` lulus, 403 tanpa `cad_import`, tombol masa tenggang, pelaku audit · TC-HRD-07 s.d. 10 → `e2e/evidence/T-514/`
 - [ ] T-521 · Windows lewat VM Ubuntu — ikuti panduan di Hyper-V (M) · TC-INS-01 → `e2e/evidence/T-521/`
-- [x] T-596 · Bantuan pengguna — artikel per menu, buka offline, tur lintas halaman · TC-OPS-16 → `e2e/evidence/T-596/` (T-596a; manual PDF di T-596b)
+- [x] T-596 · Bantuan pengguna — artikel per menu, buka offline, tur lintas halaman · TC-OPS-16 → `e2e/evidence/T-596/` (T-596a; manual PDF T-596b dibuktikan test `tools/manuals` dan dibuat `deploy/build-release.sh`)
 - [x] T-599a · Tur panduan, fondasi — tur Lokasi (Admin, per role), peta venue (Visitor EN), Info Point; lewati, ulang, lintas perangkat, keyboard, kontras, lazy load · TC-TUR-01 s.d. 09, TC-SEC-73 → `e2e/evidence/T-599/`
 - [x] T-599b · Tur panduan, semua halaman — tur setiap menu Admin dan beranda Visitor, Editor Peta saat menggambar, test registri · TC-TUR-10, 11 → `e2e/evidence/T-599/`
 - [ ] T-601 · UU PDP — export dan hapus data akun, retensi, pemberitahuan privasi · TC-KOM-01, 02, 08 → `e2e/evidence/T-601/` (T-601a: TC-KOM-01, 02 bagian audit; T-601b: TC-KOM-08, 02 bagian analitik)
