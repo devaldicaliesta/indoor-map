@@ -56,6 +56,8 @@ describe.runIf(url && anonKey && serviceKey)('pengaturan tampilan (Supabase loka
       camera: null,
       branding: { displayName: null, primaryColor: null, routeColor: null },
       labels: {},
+      entrances: [],
+      stack: { enabled: false, gapM: 2, opacity: 0.25 },
     });
 
     const camera = {
