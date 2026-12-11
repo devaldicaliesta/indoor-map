@@ -9,6 +9,7 @@ import { AuditLog } from './audit-log';
 import { BrandingPanel } from './branding/branding-settings';
 import { DisplaySettingsPanel } from './display/display-settings';
 import { InstructionsPanel } from './instructions/instructions-panel';
+import { LabelsPanel } from './labels/labels-settings';
 import { SystemSettingsForm } from './system-settings-form';
 
 export function SettingsPage() {
@@ -32,6 +33,9 @@ export function SettingsPage() {
               </TabsTrigger>
               <TabsTrigger value="branding" data-tour="settings-tab-branding">
                 Branding
+              </TabsTrigger>
+              <TabsTrigger value="labels" data-tour="settings-tab-labels">
+                Label istilah
               </TabsTrigger>
               <TabsTrigger value="instructions" data-tour="settings-tab-instructions">
                 Instruksi
@@ -77,6 +81,16 @@ export function SettingsPage() {
                 <EmptyState
                   title="Belum ada venue"
                   description="Buat venue di menu Venue untuk mengatur branding-nya."
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="labels">
+              {venue ? (
+                <LabelsPanel venueId={venue.id} />
+              ) : (
+                <EmptyState
+                  title="Belum ada venue"
+                  description="Buat venue di menu Venue untuk mengatur label istilahnya."
                 />
               )}
             </TabsContent>

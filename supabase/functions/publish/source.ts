@@ -171,7 +171,7 @@ export async function readSource(
     ),
     rest.select<Row>(
       'display_settings',
-      `select=default_mode,heights,colors,camera,branding&${byVenue}&order=venue_id`,
+      `select=default_mode,heights,colors,camera,branding,labels&${byVenue}&order=venue_id`,
     ),
     installation(),
     rest.select<Row>(
@@ -256,6 +256,7 @@ export async function readSource(
           colors: settings.colors,
           camera: settings.camera,
           branding: settings.branding,
+          labels: settings.labels,
         }
       : null,
     buildings: buildings.map((b) => ({

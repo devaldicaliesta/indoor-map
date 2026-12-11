@@ -1,4 +1,4 @@
-import { type LanguageCode, resolveLanguage } from '@indoor/domain';
+import { type LanguageCode, resolveLanguage, type SnapshotLabels } from '@indoor/domain';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './en.json';
@@ -23,6 +23,8 @@ void i18next.use(initReactI18next).init({
   lng: initial,
   fallbackLng: 'id',
   interpolation: { escapeValue: false },
+  // Istilah venue (applyVenueLabels) ditambahkan sebagai sumber; teks yang memakainya ikut berganti.
+  react: { bindI18nStore: 'added' },
 });
 
 document.documentElement.lang = initial;
@@ -55,4 +57,21 @@ export function applyVenueLanguage(venueDefault: LanguageCode) {
 /** Locale `Intl` untuk tanggal dan urutan nama dalam bahasa antarmuka. */
 export function intlLocale(language: string | undefined): string {
   return language === 'en' ? 'en-GB' : 'id-ID';
+}
+
+// Salinan: i18next menyimpan objek sumber apa adanya, jadi addResources ikut mengubah `id.term`.
+const DEFAULT_TERMS = { id: { ...id.term }, en: { ...en.term } };
+
+/**
+ * Istilah venue (mis. "Ruang & Layanan" untuk lokasi) dipasang sebagai `term.*` yang dirujuk
+ * teks lain lewat `$t(term.…)`; tanpa label, istilah kembali ke bawaan bahasa itu.
+ */
+export function applyVenueLabels(labels: SnapshotLabels | undefined) {
+  for (const language of ['id', 'en'] as const) {
+    const defaults = DEFAULT_TERMS[language];
+    i18next.addResources(language, 'translation', {
+      'term.locationInline': labels?.location?.[language] ?? defaults.locationInline,
+      'term.event': labels?.event?.[language] ?? defaults.event,
+    });
+  }
 }

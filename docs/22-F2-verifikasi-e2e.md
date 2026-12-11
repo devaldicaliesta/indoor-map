@@ -170,7 +170,7 @@ terbatas, sedangkan pengunjung umum tidak.
 
 ### F2.5 · Penyempurnaan
 
-- [ ] T-533 · Label kustom — istilah pengganti di menu Admin dan Visitor · TC-ADM-05 → `e2e/evidence/T-533/`
+- [x] T-533 · Label kustom — istilah pengganti di menu Admin dan Visitor · TC-ADM-05 → `e2e/evidence/T-533/`
 - [x] T-534 · Duplikasi lantai — salinan atomik lolos validasi, rute di dalamnya jalan · TC-ADM-06, 07 → `e2e/evidence/T-534/`
 - [ ] T-536 · Publish terjadwal — terbit pada waktunya, batal saat draft bermasalah, jadwal bisa dibatalkan · TC-ADM-09 s.d. 11, TC-SEC-79 → `e2e/evidence/T-536/`
 - [ ] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`

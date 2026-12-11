@@ -3,6 +3,7 @@ import { COMMON_FACILITY_TYPES, category, templateField, type VenueTemplate } fr
 export const shoppingCenter: VenueTemplate = {
   venueType: 'shopping_center',
   label: 'Pusat perbelanjaan',
+  labels: { location: { id: 'Toko & Gerai', en: 'Stores' } },
   description: 'Toko dan tenant per kategori, kuliner, hiburan, dan layanan pengunjung.',
   locationTypes: [
     {

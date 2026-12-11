@@ -275,6 +275,27 @@ describe('buildSnapshot', () => {
     expect(SnapshotSchema.safeParse(snapshot).success).toBe(false);
   });
 
+  it('label istilah venue masuk snapshot hanya bila diisi; nilai rusak dibuang', () => {
+    const source = sampleSnapshotSource();
+    const display = {
+      defaultMode: '2d',
+      heights: {},
+      colors: {},
+      camera: null,
+      branding: {},
+      labels: { location: { id: ' Poli  & Ruangan ', en: '', xx: 'a' }, unknown: { id: 'x' } },
+    };
+    const venue = buildSnapshot({ ...source, display }).venue;
+    expect(venue.labels).toEqual({ location: { id: 'Poli & Ruangan' } });
+    expect(
+      parseSnapshot(JSON.parse(JSON.stringify(buildSnapshot({ ...source, display })))).venue.labels,
+    ).toEqual({ location: { id: 'Poli & Ruangan' } });
+    expect(
+      'labels' in buildSnapshot({ ...source, display: { ...display, labels: {} } }).venue,
+    ).toBe(false);
+    expect('labels' in buildSnapshot(source).venue).toBe(false);
+  });
+
   it('versi skema ditolak bila bukan 1', () => {
     const snapshot = { ...buildSnapshot(sampleSnapshotSource()), schemaVersion: 2 };
     expect(SnapshotSchema.safeParse(snapshot).success).toBe(false);

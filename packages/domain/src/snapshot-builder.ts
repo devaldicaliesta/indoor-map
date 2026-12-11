@@ -39,6 +39,7 @@ import type {
   SourceLocation,
   SourceLocationType,
 } from './snapshot-source.ts';
+import { parseLabels } from './venue-labels.ts';
 
 const SCALE = 10 ** SNAPSHOT_COORDINATE_DECIMALS;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -101,6 +102,12 @@ function toCamera(value: unknown): SnapshotCamera | null {
   };
 }
 
+// Snapshot venue tanpa label tetap sama seperti sebelum T-533.
+function labelsOf(value: unknown): Pick<SnapshotVenue, 'labels'> {
+  const labels = parseLabels(value);
+  return Object.keys(labels).length > 0 ? { labels } : {};
+}
+
 function toVenue(source: SnapshotSource): SnapshotVenue {
   const { venue, display } = source;
   return {
@@ -117,6 +124,7 @@ function toVenue(source: SnapshotSource): SnapshotVenue {
       colors: pickKinds(display?.colors, isColor),
     },
     branding: parseBranding(display?.branding),
+    ...labelsOf(display?.labels),
   };
 }
 

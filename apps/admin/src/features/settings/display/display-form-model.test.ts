@@ -9,6 +9,7 @@ const settings: DisplaySettings = {
   colors: { unit: '#ffe9a8' },
   camera: null,
   branding: EMPTY_BRANDING,
+  labels: {},
 };
 
 describe('formulir tampilan', () => {

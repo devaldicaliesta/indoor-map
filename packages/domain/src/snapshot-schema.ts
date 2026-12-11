@@ -56,6 +56,12 @@ const VenueSchema = z.object({
       routeColor: hexColor.nullable(),
     }),
   ),
+  labels: z.exactOptional(
+    z.partialRecord(
+      z.enum(['location', 'event']),
+      z.partialRecord(z.enum(['id', 'en']), z.string().min(1).max(120)),
+    ),
+  ),
 });
 
 const BuildingSchema = z.object({

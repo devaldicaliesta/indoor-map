@@ -34,6 +34,7 @@ import { useTextMode } from '../features/text-mode/text-mode';
 import { ShowMapButton, TextModeSkipLink } from '../features/text-mode/text-mode-controls';
 import { useExplorerTour } from '../features/venue/use-explorer-tour';
 import { useVenueBranding } from '../features/venue/use-venue-branding';
+import { useVenueLabels } from '../features/venue/use-venue-labels';
 import { VenueInfo } from '../features/venue/venue-info';
 import { applyVenueLanguage, showLanguage } from '../i18n';
 import { useInfoPointMode } from '../infopoint/info-point-mode';
@@ -181,6 +182,7 @@ function VenueExplorer({
 }) {
   const { t } = useTranslation();
   const brand = useVenueBranding(snapshot);
+  useVenueLabels(snapshot);
   const tour = useExplorerTour(brand.name, autoTour);
   useLiveClosures(snapshot);
   useEdgeHours();

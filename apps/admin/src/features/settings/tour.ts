@@ -29,6 +29,13 @@ export const SETTINGS_TOUR: AdminTour = {
       side: 'bottom',
     },
     {
+      target: 'settings-tab-labels',
+      title: 'Label istilah',
+      description:
+        'Nama menu dan istilah venue ini, misalnya “Lokasi” menjadi “Ruang & Layanan”, di Admin dan Visitor.',
+      side: 'bottom',
+    },
+    {
       target: 'settings-tab-instructions',
       title: 'Instruksi',
       description:

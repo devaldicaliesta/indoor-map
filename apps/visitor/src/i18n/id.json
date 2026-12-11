@@ -3,8 +3,8 @@
     "name": "PanduArah"
   },
   "search": {
-    "label": "Cari lokasi",
-    "placeholder": "Cari lokasi…",
+    "label": "Cari $t(term.locationInline)",
+    "placeholder": "Cari $t(term.locationInline)…",
     "placeholderIn": "Cari di {{name}}…",
     "clear": "Hapus pencarian",
     "results": "Hasil pencarian",
@@ -82,7 +82,7 @@
     "continueTitle": "Lanjutkan di HP",
     "continueDescription": "Pindai QR ini untuk membawa rute yang sama di HP Anda.",
     "offline": "Offline",
-    "playlist": "Event & Promo",
+    "playlist": "$t(term.event)",
     "playlistQr": "QR detail event untuk HP",
     "playlistScan": "Pindai untuk detail di HP",
     "playlistTouch": "Sentuh layar untuk rute dan peta"
@@ -101,7 +101,7 @@
     "nearest": "Rute ke {{name}} terdekat",
     "nearestMissing": "Tidak ada rute ke {{name}} dari titik asal Anda.",
     "directoryChip": "A–Z",
-    "directoryTitle": "Semua lokasi A–Z",
+    "directoryTitle": "Semua $t(term.locationInline) A–Z",
     "openDirectory": "Buka daftar A–Z",
     "hint": "Cari nama lokasi atau kode unit, pilih kategori, atau buka daftar A–Z.",
     "closeList": "Tutup daftar",
@@ -132,8 +132,8 @@
     "missingDescription": "Kembali lalu cari lagi dengan nama atau kode unit."
   },
   "events": {
-    "chip": "Event & Promo",
-    "heading": "Event & Promo",
+    "chip": "$t(term.event)",
+    "heading": "$t(term.event)",
     "live": "Sedang berlangsung",
     "soon": "Segera",
     "empty": "Belum ada event atau promo dalam 7 hari ke depan.",
@@ -344,5 +344,9 @@
     "skip": "Buka mode teks: cari dan rute tanpa peta",
     "showMap": "Tampilkan peta",
     "toggle": "Mode teks: cari dan rute tanpa peta"
+  },
+  "term": {
+    "locationInline": "lokasi",
+    "event": "Event & Promo"
   }
 }

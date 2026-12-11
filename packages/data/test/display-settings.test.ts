@@ -11,6 +11,7 @@ const row = {
   colors: { unit: '#FFFFFF', wall: 'abu' },
   camera: { center: [106.8272, -6.1754], zoom: 18.5, pitch: 50, bearing: 15 },
   branding: { displayName: 'RS Kenari', primaryColor: '#0B1F4D', routeColor: 'merah' },
+  labels: { location: { id: 'Poli & Ruangan', en: '' }, unit: { id: 'Ruang' } },
 };
 
 describe('pengaturan tampilan', () => {
@@ -22,6 +23,7 @@ describe('pengaturan tampilan', () => {
       colors: { unit: '#ffffff' },
       camera: { center: [106.8272, -6.1754], zoom: 18.5, pitch: 50, bearing: 15 },
       branding: { displayName: 'RS Kenari', primaryColor: '#0b1f4d', routeColor: null },
+      labels: { location: { id: 'Poli & Ruangan' } },
     });
     expect(mapDisplaySettingsRow({ ...row, camera: { zoom: 'x' } }).camera).toBeNull();
   });
@@ -40,5 +42,12 @@ describe('pengaturan tampilan', () => {
         branding: { displayName: null, primaryColor: '#0b1f4d', routeColor: null },
       }),
     ).toEqual({ branding: { primaryColor: '#0b1f4d' } });
+  });
+
+  it('label istilah disimpan bersih: istilah tidak dikenal dan nilai kosong dibuang', () => {
+    expect(
+      toDisplaySettingsUpdate({ labels: { location: { id: ' Poli & Ruangan ', en: '' } } }),
+    ).toEqual({ labels: { location: { id: 'Poli & Ruangan' } } });
+    expect(toDisplaySettingsUpdate({ labels: {} })).toEqual({ labels: {} });
   });
 });

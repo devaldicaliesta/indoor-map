@@ -611,6 +611,7 @@ export type Database = {
           colors: NonNullable<Json>;
           default_mode: Database['public']['Enums']['display_mode'];
           heights: NonNullable<Json>;
+          labels: NonNullable<Json>;
           updated_at: string;
           venue_id: string;
         };
@@ -621,6 +622,7 @@ export type Database = {
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
           heights?: NonNullable<Json>;
+          labels?: NonNullable<Json>;
           updated_at?: string;
           venue_id: string;
         };
@@ -630,6 +632,7 @@ export type Database = {
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
           heights?: NonNullable<Json>;
+          labels?: NonNullable<Json>;
           updated_at?: string;
           venue_id?: string;
         };

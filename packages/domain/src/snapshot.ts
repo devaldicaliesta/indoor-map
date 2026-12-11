@@ -121,6 +121,11 @@ export interface SnapshotDisplay {
   colors: Partial<Record<SnapshotFeatureKind, string>>;
 }
 
+/** Istilah pengganti per bahasa, mis. `{ location: { id: 'Ruang & Layanan' } }`. */
+export type SnapshotLabels = Partial<
+  Record<'location' | 'event', Partial<Record<'id' | 'en', string>>>
+>;
+
 /** Branding venue; tidak ada di snapshot yang diterbitkan sebelum branding dibuat. */
 export interface SnapshotBranding {
   /** `null` = nama venue. */
@@ -143,6 +148,8 @@ export interface SnapshotVenue {
   camera: SnapshotCamera | null;
   display: SnapshotDisplay;
   branding?: SnapshotBranding;
+  /** Istilah pengganti (T-533); tidak ada bila venue memakai istilah bawaan. */
+  labels?: SnapshotLabels;
 }
 
 export interface SnapshotBuilding {

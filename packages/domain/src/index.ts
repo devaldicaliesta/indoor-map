@@ -91,5 +91,6 @@ export * from './validation/publish';
 export * from './vendor-dashboard';
 export * from './venue';
 export * from './venue-dashboard';
+export * from './venue-labels';
 export * from './venue-rows';
 export * from './venue-slug';

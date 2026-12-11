@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Branding } from './branding';
 import type { FeatureKind } from './feature';
 import type { VenueId } from './ids';
+import type { VenueLabels } from './venue-labels';
 
 /** Mode awal peta venue. Sama dengan enum `display_mode` di migrasi 0001. */
 export const DISPLAY_MODES = ['2d', '3d'] as const;
@@ -60,6 +61,8 @@ export interface DisplaySettings {
   colors: Partial<Record<ColorKind, string>>;
   camera: CameraView | null;
   branding: Branding;
+  /** Istilah pengganti per venue; istilah yang tidak disebut memakai bawaan. */
+  labels: VenueLabels;
 }
 
 export type DisplaySettingsPatch = Partial<Omit<DisplaySettings, 'venueId'>>;

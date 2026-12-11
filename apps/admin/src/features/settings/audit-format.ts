@@ -139,6 +139,7 @@ const FIELD_LABELS: Record<string, string> = {
   title_en: 'judul (EN)',
   timezone: 'zona waktu',
   address: 'alamat',
+  labels: 'label istilah',
 };
 
 export const auditFieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
