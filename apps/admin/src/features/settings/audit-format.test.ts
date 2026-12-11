@@ -76,6 +76,14 @@ describe('describeAuditDetails', () => {
     expect(describeAuditDetails(event('publish', {}))).toBe('');
   });
 
+  it('duplikasi lantai menyebut lantai asal, lantai baru, dan jumlah objek', () => {
+    expect(
+      describeAuditDetails(
+        event('floor_duplicated', { source_name: 'GF', name: 'L1', features: 120, nodes: 80 }),
+      ),
+    ).toBe('GF → L1 · 120 objek peta');
+  });
+
   it('rollback menyebut versi baru, versi asalnya, dan venue', () => {
     expect(
       describeAuditDetails(event('rollback', { version: 7, source_version: 5, venue: 'Mal Demo' })),

@@ -31,6 +31,7 @@ export * from './facility';
 export * from './feature';
 export * from './feature-draft';
 export * from './floor';
+export * from './floor-duplicate';
 export * from './floor-plan';
 export * from './geometry';
 export * from './graph-connectivity';

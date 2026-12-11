@@ -2448,6 +2448,16 @@ export type Database = {
       };
       delete_connector: { Args: { p_id: string }; Returns: undefined };
       delete_webhook: { Args: { p_id: string }; Returns: undefined };
+      duplicate_floor: {
+        Args: {
+          p_code_find?: string;
+          p_code_replace?: string;
+          p_floor_id: string;
+          p_level: number;
+          p_name: string;
+        };
+        Returns: string;
+      };
       eula_status: { Args: Record<PropertyKey, never>; Returns: string };
       hosting_lifecycle_authorized: { Args: { p_secret: string }; Returns: boolean };
       hosting_lifecycle_expired: {

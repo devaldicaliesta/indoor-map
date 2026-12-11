@@ -44,6 +44,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   webhook_updated: 'Webhook diubah',
   webhook_deleted: 'Webhook dihapus',
   webhook_secret_rotated: 'Rahasia webhook diganti',
+  floor_duplicated: 'Lantai diduplikasi',
   data_created: 'Data ditambah',
   data_updated: 'Data diubah',
   data_deleted: 'Data dihapus',
@@ -285,6 +286,15 @@ function describeDetails(event: AuditEvent): string {
     case 'api_closure_created':
     case 'api_closure_ended':
       return [details.api_key, details.reason].filter(Boolean).join(' · ');
+    case 'floor_duplicated':
+      return [
+        typeof details.source_name === 'string' && typeof details.name === 'string'
+          ? `${details.source_name} → ${details.name}`
+          : '',
+        typeof details.features === 'number' ? `${details.features} objek peta` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'info_point_paired':
     case 'info_point_unpaired':
     case 'info_point_reload':
