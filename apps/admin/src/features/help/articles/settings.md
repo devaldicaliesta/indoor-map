@@ -14,6 +14,9 @@ Pengaturan venue yang dipilih dikelompokkan per tab. Tab yang dibuka tersimpan d
   [publish](/help/publish). Venue baru mendapat istilah awal dari template tipe venue.
 - **Instruksi**: teks setiap langkah rute dalam Bahasa Indonesia dan Inggris, lengkap dengan
   contoh kalimatnya.
+- **Pintu masuk**: pintu masuk dan titik drop-off venue (nama dan koordinat yang disalin dari
+  Google Maps). Tampil di info venue Visitor dengan tautan arah Google Maps setelah
+  [publish](/help/publish).
 - **Kelompok akses**: jalur, konektor, atau area yang hanya dipakai rute anggota kelompok,
   misalnya lorong servis untuk staf.
 

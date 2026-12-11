@@ -10,6 +10,7 @@ const settings: DisplaySettings = {
   camera: null,
   branding: EMPTY_BRANDING,
   labels: {},
+  entrances: [],
 };
 
 describe('formulir tampilan', () => {

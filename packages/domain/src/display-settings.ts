@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Branding } from './branding';
 import type { FeatureKind } from './feature';
 import type { VenueId } from './ids';
+import type { VenueEntrance } from './venue-entrances';
 import type { VenueLabels } from './venue-labels';
 
 /** Mode awal peta venue. Sama dengan enum `display_mode` di migrasi 0001. */
@@ -63,6 +64,8 @@ export interface DisplaySettings {
   branding: Branding;
   /** Istilah pengganti per venue; istilah yang tidak disebut memakai bawaan. */
   labels: VenueLabels;
+  /** Pintu masuk dan titik drop-off di info venue Visitor. */
+  entrances: VenueEntrance[];
 }
 
 export type DisplaySettingsPatch = Partial<Omit<DisplaySettings, 'venueId'>>;

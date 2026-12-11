@@ -12,6 +12,10 @@ const row = {
   camera: { center: [106.8272, -6.1754], zoom: 18.5, pitch: 50, bearing: 15 },
   branding: { displayName: 'RS Kenari', primaryColor: '#0B1F4D', routeColor: 'merah' },
   labels: { location: { id: 'Poli & Ruangan', en: '' }, unit: { id: 'Ruang' } },
+  entrances: [
+    { kind: 'entrance', name: ' Lobi Utama ', coordinates: [106.8272, -6.1754] },
+    { kind: 'parkir', name: 'Salah', coordinates: [106.8, -6.1] },
+  ],
 };
 
 describe('pengaturan tampilan', () => {
@@ -24,6 +28,7 @@ describe('pengaturan tampilan', () => {
       camera: { center: [106.8272, -6.1754], zoom: 18.5, pitch: 50, bearing: 15 },
       branding: { displayName: 'RS Kenari', primaryColor: '#0b1f4d', routeColor: null },
       labels: { location: { id: 'Poli & Ruangan' } },
+      entrances: [{ kind: 'entrance', name: 'Lobi Utama', coordinates: [106.8272, -6.1754] }],
     });
     expect(mapDisplaySettingsRow({ ...row, camera: { zoom: 'x' } }).camera).toBeNull();
   });
@@ -49,5 +54,18 @@ describe('pengaturan tampilan', () => {
       toDisplaySettingsUpdate({ labels: { location: { id: ' Poli & Ruangan ', en: '' } } }),
     ).toEqual({ labels: { location: { id: 'Poli & Ruangan' } } });
     expect(toDisplaySettingsUpdate({ labels: {} })).toEqual({ labels: {} });
+  });
+
+  it('pintu masuk disimpan bersih: entri rusak dibuang', () => {
+    expect(
+      toDisplaySettingsUpdate({
+        entrances: [
+          { kind: 'dropoff', name: ' Drop-off IGD ', coordinates: [106.8275, -6.1757] },
+          { kind: 'entrance', name: '', coordinates: [106.8, -6.1] },
+        ],
+      }),
+    ).toEqual({
+      entrances: [{ kind: 'dropoff', name: 'Drop-off IGD', coordinates: [106.8275, -6.1757] }],
+    });
   });
 });

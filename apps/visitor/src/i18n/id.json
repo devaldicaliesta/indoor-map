@@ -93,6 +93,10 @@
     "description": "Peta ini diperbarui setiap kali pengelola gedung menerbitkan versi baru.",
     "version": "Versi peta",
     "publishedAt": "Diterbitkan",
+    "entrances": "Pintu masuk dan drop-off",
+    "entrance": "Pintu masuk",
+    "dropoff": "Drop-off",
+    "directions": "Arah ke {{name}} di Google Maps (membuka aplikasi lain)",
     "poweredBy": "Didukung oleh {{tagline}}",
     "openSource": "Lisensi komponen sumber terbuka"
   },

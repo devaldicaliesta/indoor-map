@@ -7,6 +7,7 @@ import {
   parseBranding,
   parseCamera,
   parseColors,
+  parseEntrances,
   parseHeights,
   parseLabels,
   type VenueId,
@@ -17,11 +18,18 @@ import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
-const COLUMNS = 'venue_id, default_mode, heights, colors, camera, branding, labels';
+const COLUMNS = 'venue_id, default_mode, heights, colors, camera, branding, labels, entrances';
 
 type DisplaySettingsRow = Pick<
   Tables<'display_settings'>,
-  'venue_id' | 'default_mode' | 'heights' | 'colors' | 'camera' | 'branding' | 'labels'
+  | 'venue_id'
+  | 'default_mode'
+  | 'heights'
+  | 'colors'
+  | 'camera'
+  | 'branding'
+  | 'labels'
+  | 'entrances'
 >;
 
 export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings {
@@ -35,6 +43,7 @@ export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings 
     camera: parseCamera(row.camera),
     branding: parseBranding(row.branding),
     labels: parseLabels(row.labels),
+    entrances: parseEntrances(row.entrances),
   };
 }
 
@@ -48,6 +57,13 @@ export function toDisplaySettingsUpdate(
   if (patch.camera !== undefined) update.camera = patch.camera;
   if (patch.branding !== undefined) update.branding = brandingJson(patch.branding);
   if (patch.labels !== undefined) update.labels = parseLabels(patch.labels);
+  if (patch.entrances !== undefined) {
+    update.entrances = parseEntrances(patch.entrances).map((e) => ({
+      kind: e.kind,
+      name: e.name,
+      coordinates: e.coordinates,
+    }));
+  }
   return update;
 }
 

@@ -152,6 +152,14 @@ export interface SnapshotVenue {
   branding?: SnapshotBranding;
   /** Istilah pengganti (T-533); tidak ada bila venue memakai istilah bawaan. */
   labels?: SnapshotLabels;
+  /** Pintu masuk dan titik drop-off; tidak ada bila venue belum menandainya. */
+  entrances?: SnapshotEntrance[];
+}
+
+export interface SnapshotEntrance {
+  kind: 'entrance' | 'dropoff';
+  name: string;
+  coordinates: SnapshotPosition;
 }
 
 export interface SnapshotBuilding {

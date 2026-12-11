@@ -42,6 +42,7 @@ import type {
   SourceLocationType,
 } from './snapshot-source.ts';
 import { temporarySchedule } from './temporary.ts';
+import { parseEntrances } from './venue-entrances.ts';
 import { parseLabels } from './venue-labels.ts';
 
 const SCALE = 10 ** SNAPSHOT_COORDINATE_DECIMALS;
@@ -111,6 +112,14 @@ function labelsOf(value: unknown): Pick<SnapshotVenue, 'labels'> {
   return Object.keys(labels).length > 0 ? { labels } : {};
 }
 
+function entrancesOf(value: unknown): Pick<SnapshotVenue, 'entrances'> {
+  const entrances = parseEntrances(value).map((e) => ({
+    ...e,
+    coordinates: snapshotPosition(e.coordinates),
+  }));
+  return entrances.length > 0 ? { entrances } : {};
+}
+
 function toVenue(source: SnapshotSource): SnapshotVenue {
   const { venue, display } = source;
   return {
@@ -128,6 +137,7 @@ function toVenue(source: SnapshotSource): SnapshotVenue {
     },
     branding: parseBranding(display?.branding),
     ...labelsOf(display?.labels),
+    ...entrancesOf(display?.entrances),
   };
 }
 

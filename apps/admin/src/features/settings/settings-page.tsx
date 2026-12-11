@@ -8,6 +8,7 @@ import { FacilityTypesPanel } from '../facilities/facility-types-panel';
 import { AuditLog } from './audit-log';
 import { BrandingPanel } from './branding/branding-settings';
 import { DisplaySettingsPanel } from './display/display-settings';
+import { EntrancesPanel } from './entrances/entrances-settings';
 import { InstructionsPanel } from './instructions/instructions-panel';
 import { LabelsPanel } from './labels/labels-settings';
 import { SystemSettingsForm } from './system-settings-form';
@@ -39,6 +40,9 @@ export function SettingsPage() {
               </TabsTrigger>
               <TabsTrigger value="instructions" data-tour="settings-tab-instructions">
                 Instruksi
+              </TabsTrigger>
+              <TabsTrigger value="entrances" data-tour="settings-tab-entrances">
+                Pintu masuk
               </TabsTrigger>
               <TabsTrigger value="access-groups" data-tour="settings-tab-access-groups">
                 Kelompok akses
@@ -101,6 +105,16 @@ export function SettingsPage() {
                 <EmptyState
                   title="Belum ada venue"
                   description="Buat venue di menu Venue untuk mengatur teks instruksinya."
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="entrances">
+              {venue ? (
+                <EntrancesPanel venueId={venue.id} />
+              ) : (
+                <EmptyState
+                  title="Belum ada venue"
+                  description="Buat venue di menu Venue untuk menandai pintu masuknya."
                 />
               )}
             </TabsContent>

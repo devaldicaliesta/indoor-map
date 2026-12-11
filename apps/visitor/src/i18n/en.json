@@ -93,6 +93,10 @@
     "description": "This map is updated whenever the building manager publishes a new version.",
     "version": "Map version",
     "publishedAt": "Published",
+    "entrances": "Entrances and drop-off",
+    "entrance": "Entrance",
+    "dropoff": "Drop-off",
+    "directions": "Directions to {{name}} in Google Maps (opens another app)",
     "poweredBy": "Powered by {{tagline}}",
     "openSource": "Open-source licenses"
   },

@@ -613,6 +613,7 @@ export type Database = {
           camera: Json | null;
           colors: NonNullable<Json>;
           default_mode: Database['public']['Enums']['display_mode'];
+          entrances: NonNullable<Json>;
           heights: NonNullable<Json>;
           labels: NonNullable<Json>;
           updated_at: string;
@@ -624,6 +625,7 @@ export type Database = {
           camera?: Json | null;
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
+          entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
           labels?: NonNullable<Json>;
           updated_at?: string;
@@ -634,6 +636,7 @@ export type Database = {
           camera?: Json | null;
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
+          entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
           labels?: NonNullable<Json>;
           updated_at?: string;

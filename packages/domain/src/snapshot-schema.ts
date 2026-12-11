@@ -25,6 +25,7 @@ import {
   type Snapshot,
   type SnapshotGraph,
 } from './snapshot';
+import { ENTRANCE_KINDS, ENTRANCE_NAME_MAX, VENUE_ENTRANCES_MAX } from './venue-entrances';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const SpanSchema = z.object({ opens: time, closes: time });
@@ -69,6 +70,17 @@ const VenueSchema = z.object({
       z.enum(['location', 'event']),
       z.partialRecord(z.enum(['id', 'en']), z.string().min(1).max(120)),
     ),
+  ),
+  entrances: z.exactOptional(
+    z
+      .array(
+        z.object({
+          kind: z.enum(ENTRANCE_KINDS),
+          name: z.string().min(1).max(ENTRANCE_NAME_MAX),
+          coordinates: PositionSchema,
+        }),
+      )
+      .max(VENUE_ENTRANCES_MAX),
   ),
 });
 
