@@ -32,6 +32,7 @@ import { LandmarkField } from './landmark-field';
 import { ModelFields } from './model-fields';
 import { MultiSelectionPanel } from './multi-selection-panel';
 import { RotateControl } from './rotate-control';
+import { TemporaryFields } from './temporary-fields';
 import { UnitFields } from './unit-fields';
 
 function vertexCount(geometry: FloorFeature['geometry']): number {
@@ -175,6 +176,7 @@ export function PropertiesPanel({
       {p.kind === 'model3d' ? (
         <ModelFields feature={feature} session={session} canEdit={canEdit} />
       ) : null}
+      <TemporaryFields feature={feature} session={session} canEdit={canEdit} />
       {isRestrictableKind(p.kind) ? (
         <AccessGroupSelect
           venueId={session.venueId}

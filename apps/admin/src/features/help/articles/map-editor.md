@@ -45,6 +45,11 @@ nama** (unit) meletakkan nama di tengah atau di sisi ikon kategorinya, dan **Tam
 **Hilang mulai** membatasi zoom tempat label terlihat. Perubahan tampil di Visitor setelah
 publish.
 
+Untuk booth, pop-up, atau panggung acara, isi **Tampil sementara** (jam dinding venue). Setelah
+dipublish sekali, Visitor dan Info Point menampilkan fitur itu hanya di antara waktu mulai dan
+selesai, lalu menyembunyikannya sendiri tanpa publish ulang. Kosongkan keduanya agar fitur
+selalu tampil.
+
 ## Memeriksa sebelum publish
 
 - Tab **Titik masuk** menunjukkan unit yang pintunya belum terhubung ke jalur.

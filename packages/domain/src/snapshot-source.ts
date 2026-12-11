@@ -56,6 +56,8 @@ export interface SourceFeature extends SourceRestriction {
   model?: SnapshotModelPlacement | null;
   landmark?: boolean;
   label?: LabelSettings;
+  /** Mentah dari `props`; builder membuang jadwal yang rusak. */
+  temporary?: unknown;
 }
 
 export interface SourceField extends SnapshotField, Ordered {

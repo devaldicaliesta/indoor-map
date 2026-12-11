@@ -51,6 +51,10 @@ export interface MapFeatureProperties {
   landmark?: boolean;
   /** Letak, prioritas, dan rentang zoom label (unit dan fasilitas). */
   label?: LabelSettings;
+  /** Fitur temporer: tampil di Visitor sejak waktu ini (ISO). */
+  activeFrom?: string;
+  /** Fitur temporer: hilang dari Visitor mulai waktu ini (ISO). */
+  activeUntil?: string;
 }
 
 /** Bentuk geometri tiap jenis fitur; menentukan alat gambar yang dipakai. */

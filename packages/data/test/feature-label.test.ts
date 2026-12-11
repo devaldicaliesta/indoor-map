@@ -56,3 +56,29 @@ describe('pengaturan label fitur', () => {
     ).not.toHaveProperty('label');
   });
 });
+
+describe('jadwal fitur temporer', () => {
+  it('disimpan di props dalam UTC lalu dibaca kembali; jadwal rusak tidak disimpan', () => {
+    const booth = {
+      ...feature('unit', {}),
+      properties: {
+        id: ID,
+        kind: 'unit' as const,
+        floorId: FLOOR,
+        activeFrom: '2026-12-12T10:00:00+07:00',
+        activeUntil: '2026-12-12T12:00:00+07:00',
+      },
+    };
+    const columns = toFeatureColumns(VENUE, booth);
+    expect(columns.props).toEqual({
+      activeFrom: '2026-12-12T03:00:00.000Z',
+      activeUntil: '2026-12-12T05:00:00.000Z',
+    });
+    expect(mapFeatureRow(row('unit', columns.props)).properties).toMatchObject({
+      activeFrom: '2026-12-12T03:00:00.000Z',
+      activeUntil: '2026-12-12T05:00:00.000Z',
+    });
+    const reversed = { ...booth.properties, activeUntil: '2026-12-12T09:00:00+07:00' };
+    expect(toFeatureColumns(VENUE, { ...booth, properties: reversed }).props).toEqual({});
+  });
+});

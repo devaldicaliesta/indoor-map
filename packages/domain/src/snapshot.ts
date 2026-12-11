@@ -191,6 +191,9 @@ export interface SnapshotFeatureProperties {
   landmark?: true;
   /** Hanya unit dan fasilitas, dan hanya bila ada pengaturannya. */
   label?: LabelSettings;
+  /** Fitur temporer: Visitor menyembunyikannya di luar rentang ini (ISO UTC) tanpa publish ulang. */
+  activeFrom?: string;
+  activeUntil?: string;
 }
 
 export interface SnapshotModelPlacement {

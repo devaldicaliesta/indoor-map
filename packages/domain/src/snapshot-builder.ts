@@ -41,6 +41,7 @@ import type {
   SourceLocation,
   SourceLocationType,
 } from './snapshot-source.ts';
+import { temporarySchedule } from './temporary.ts';
 import { parseLabels } from './venue-labels.ts';
 
 const SCALE = 10 ** SNAPSHOT_COORDINATE_DECIMALS;
@@ -184,6 +185,7 @@ export function toFeature(f: SourceFeature): SnapshotFeature {
   if (f.landmark && f.name && canBeLandmark(f.kind)) properties.landmark = true;
   const label = canHaveLabel(f.kind) ? labelSettings(f.label) : undefined;
   if (label) properties.label = label;
+  Object.assign(properties, temporarySchedule(f.temporary));
   return { type: 'Feature', id: f.id, geometry: snapshotGeometry(f.geometry), properties };
 }
 

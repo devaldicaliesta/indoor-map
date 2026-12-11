@@ -117,6 +117,8 @@ const FeatureSchema = z.object({
         maxZoom: z.exactOptional(labelZoom),
       }),
     ),
+    activeFrom: z.exactOptional(z.iso.datetime({ offset: true })),
+    activeUntil: z.exactOptional(z.iso.datetime({ offset: true })),
   }),
 });
 

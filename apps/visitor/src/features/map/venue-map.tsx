@@ -54,6 +54,7 @@ import { useLoweredMap } from './lowered-map';
 import { markMapFailed, useMapAvailable } from './map-support';
 import { MapUnavailable } from './map-unavailable';
 import { useCrowdMap } from './use-crowd-map';
+import { useShownSnapshot } from './use-shown-snapshot';
 
 /** Isi pastel dan tepi per unit dari warna kategori lokasinya (dihitung sekali per snapshot). */
 const unitPaint = new WeakMap<Snapshot, Map<string, { fill: string; outline: string }>>();
@@ -189,7 +190,8 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     () => (view.floorId ? visibleFloorIds(snapshot, view.floorId) : []),
     [snapshot, view.floorId],
   );
-  const features = useMemo(() => floorCollection(snapshot, floorIds), [snapshot, floorIds]);
+  const shown = useShownSnapshot(snapshot);
+  const features = useMemo(() => floorCollection(shown, floorIds), [shown, floorIds]);
   const { labelIds, markedFloors } = useExploreMap({
     map,
     snapshot,
@@ -204,10 +206,7 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   useClosureMap(map, routeSnapshot ?? snapshot, floorIds);
   useCrowdMap(map, snapshot, routeSnapshot, floorIds, people);
   const eventMarks = useEventMap({ map, snapshot, floorIds, view, setView });
-  const labels = useMemo(
-    () => mapLabels(snapshot, floorIds, labelIds),
-    [snapshot, floorIds, labelIds],
-  );
+  const labels = useMemo(() => mapLabels(shown, floorIds, labelIds), [shown, floorIds, labelIds]);
   const floors = useMemo(
     () =>
       view.buildingId

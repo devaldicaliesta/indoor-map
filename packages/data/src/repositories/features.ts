@@ -12,6 +12,7 @@ import {
   OUTDOOR_SUBTYPES,
   type OutdoorSubtype,
   roundAreaM2,
+  temporarySchedule,
   UNIT_STATUSES,
   type UnitStatus,
   type VenueId,
@@ -54,6 +55,8 @@ interface FeatureProps {
   baseHeight?: unknown;
   landmark?: unknown;
   label?: unknown;
+  activeFrom?: unknown;
+  activeUntil?: unknown;
 }
 
 const finiteNumber = (value: unknown): number | undefined =>
@@ -111,6 +114,7 @@ export function mapFeatureRow(row: FeatureRow): Feature<Geometry, MapFeatureProp
   if (props.landmark === true && canBeLandmark(row.kind)) properties.landmark = true;
   const label = canHaveLabel(row.kind) ? labelSettings(props.label) : undefined;
   if (label) properties.label = label;
+  Object.assign(properties, temporarySchedule(props));
   return { type: 'Feature', id: row.id, geometry: geometryFromColumn(row.geom), properties };
 }
 
@@ -170,6 +174,7 @@ export function toFeatureColumns(venueId: VenueId, feature: FloorFeature) {
       ...(p.kind === 'model3d' ? modelProps(p) : {}),
       ...(p.landmark && canBeLandmark(p.kind) ? { landmark: true } : {}),
       ...labelProps(p),
+      ...temporarySchedule(p),
     },
   };
 }

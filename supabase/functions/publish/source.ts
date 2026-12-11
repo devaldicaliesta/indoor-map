@@ -72,6 +72,7 @@ function toFeature(r: Row): SourceFeature {
     model: modelOf(props),
     landmark: props.landmark === true,
     label: props.label as SourceFeature['label'],
+    temporary: { activeFrom: props.activeFrom, activeUntil: props.activeUntil },
   };
 }
 
