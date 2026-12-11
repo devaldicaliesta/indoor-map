@@ -41,7 +41,7 @@ export const LATENCY_REPORT = Object.fromEntries(
   ),
 );
 
-/** Masuk sekali di awal sebagai Admin uji; token dibagi semua VU Admin. */
+/** Masuk sebagai Admin uji; dipanggil sekali di `setup` dan token dibagi semua VU Admin. */
 export function signIn() {
   const login = http.post(
     `${API}/auth/v1/token?grant_type=password`,
@@ -49,7 +49,20 @@ export function signIn() {
     { headers: { apikey: ANON, 'Content-Type': 'application/json' }, tags: { kind: 'login' } },
   );
   check(login, { 'admin masuk': (r) => r.status === 200 });
-  return { token: login.json('access_token') };
+  return { token: login.json('access_token'), signedAt: Date.now() };
+}
+
+// Token Supabase berlaku 1 jam, jadi uji yang lebih lama (ketahanan 4 jam) harus masuk ulang
+// sebelum token habis; tanpa ini semua permintaan Admin sesudah jam pertama gagal 401.
+const TOKEN_TTL_MS = 50 * 60 * 1000;
+let renewed = null;
+
+/** Token Admin yang masih berlaku: dari `setup`, atau masuk ulang per VU setiap 50 menit. */
+export function adminToken(data) {
+  const now = Date.now();
+  if (now - data.signedAt < TOKEN_TTL_MS) return data.token;
+  if (!renewed || now - renewed.signedAt >= TOKEN_TTL_MS) renewed = signIn();
+  return renewed.token;
 }
 
 export function userHeaders(token) {

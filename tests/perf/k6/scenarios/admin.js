@@ -1,10 +1,10 @@
 // Admin bekerja: daftar venue, fitur satu lantai, lokasi, lalu menyimpan deskripsi lokasi.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
-import { API, LOCATION, think, userHeaders, VENUE } from '../lib/common.js';
+import { API, adminToken, LOCATION, think, userHeaders, VENUE } from '../lib/common.js';
 
 export function admin(data) {
-  const headers = userHeaders(data.token);
+  const headers = userHeaders(adminToken(data));
   const api = { headers, tags: { kind: 'api' } };
   check(http.get(`${API}/rest/v1/venues?select=id,name`, api), {
     'venue 200': (r) => r.status === 200,

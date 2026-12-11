@@ -2,7 +2,7 @@
 // publish, dan Log audit, dengan jumlah total seperti `listPage` Admin.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
-import { ANON, API, gzip, VENUE } from '../lib/common.js';
+import { ANON, API, adminToken, gzip, VENUE } from '../lib/common.js';
 
 const LOCATION_COLUMNS =
   'id,venue_id,location_type_id,code,name,description,logo_path,photo_paths,status,custom_fields,opening_date,' +
@@ -22,7 +22,7 @@ function tablePage(data, fn, args, select, order, page) {
     {
       headers: {
         apikey: ANON,
-        Authorization: `Bearer ${data.token}`,
+        Authorization: `Bearer ${adminToken(data)}`,
         'Content-Type': 'application/json',
         Prefer: 'count=exact',
         ...gzip,
