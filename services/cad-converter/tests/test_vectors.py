@@ -64,3 +64,34 @@ class VectorTest(unittest.TestCase):
         with self.assertRaises(ConversionError) as caught:
             extract_vectors(sample_dxf(), ["TIDAK-ADA"], ["DINDING"], [])
         self.assertEqual(caught.exception.code, "empty_layers")
+
+
+def plan_with_doors_and_block() -> bytes:
+    """20 × 10 m (mm): keliling, sekat dengan bukaan pintu 90 cm, dan sekat kedua sebagai blok."""
+    doc = ezdxf.new(units=ezdxf.units.MM)
+    doc.layers.add("DINDING")
+    msp = doc.modelspace()
+    msp.add_lwpolyline(
+        [(0, 0), (20000, 0), (20000, 10000), (0, 10000)], close=True, dxfattribs={"layer": "DINDING"}
+    )
+    # Sekat x = 7 m dengan pintu 4,0–4,9 m.
+    msp.add_line((7000, 0), (7000, 4000), dxfattribs={"layer": "DINDING"})
+    msp.add_line((7000, 4900), (7000, 10000), dxfattribs={"layer": "DINDING"})
+    block = doc.blocks.new("SEKAT")
+    block.add_line((0, 0), (0, 10000))
+    msp.add_blockref("SEKAT", (14000, 0), dxfattribs={"layer": "DINDING"})
+    stream = io.StringIO()
+    doc.write(stream)
+    return stream.getvalue().encode("utf-8")
+
+
+class DoorAndBlockTest(unittest.TestCase):
+    def test_door_gap_closed_and_block_walls_read(self):
+        result = extract_vectors(plan_with_doors_and_block(), ["DINDING"], ["DINDING"], [], max_px=2000)
+        # Sekat dari blok ikut menjadi dinding (x = 14 m → 1400 px).
+        self.assertIn([[1400.0, 1000.0], [1400.0, 0.0]], [w["points"] for w in result["walls"]])
+        boxes = sorted(bbox(r["points"]) for r in result["rooms"])
+        self.assertEqual(len(boxes), 3, boxes)
+        for box, (left, right) in zip(boxes, [(0, 700), (700, 1400), (1400, 2000)], strict=True):
+            self.assertLessEqual(abs(box[0] - left), 10, boxes)
+            self.assertLessEqual(abs(box[2] - right), 10, boxes)

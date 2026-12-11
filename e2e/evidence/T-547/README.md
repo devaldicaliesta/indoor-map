@@ -34,8 +34,9 @@ Regresi di proses yang sama: `T-548-floor-plan-scan.spec.ts` (2) dan `cad-floor-
 
 ## Test lain
 
-- Python `tests/test_vectors.py` (5) dan `test_server.py` (`/vectors`, lisensi tanpa
+- Python `tests/test_vectors.py` (6) dan `test_server.py` (`/vectors`, lisensi tanpa
   `cad_import` 403): bingkai sama dengan `/render`, sumbu y ke bawah, ruang dari dinding dan
-  dari layer ruang, layer wajib.
+  dari layer ruang, bukaan pintu 90 cm tetap memisahkan ruang, dinding di dalam blok ikut
+  terbaca, layer wajib.
 - Domain: `suggestWallLayers`; dinding keliling tertutup diukur sepanjang garis.
 - Data `cad-converter.test.ts`: parameter `frame`/`wall`/`room`, balasan rusak ditolak.

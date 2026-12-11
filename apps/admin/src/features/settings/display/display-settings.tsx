@@ -145,7 +145,9 @@ function DisplayForm({ venueId, settings }: { venueId: VenueId; settings: Displa
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    save.mutate(toPatch(values), { onSuccess: () => toast.success('Tampilan disimpan') });
+    save.mutate(toPatch(values, settings.stack.gapM), {
+      onSuccess: () => toast.success('Tampilan disimpan'),
+    });
   }
 
   const setHeight = (kind: HeightKind, value: string) =>

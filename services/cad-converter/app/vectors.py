@@ -3,7 +3,7 @@
 Gambar denah DXF (`render_svg`) dibingkai oleh batas layer gambarnya; vektor dipetakan ke
 bingkai yang sama sehingga Admin menempatkannya lewat georeferensi denah seperti hasil scan.
 Ruang diambil dari polyline tertutup di layer ruang; tanpa layer ruang, ruang dicari dari
-daerah tertutup yang dibentuk dinding.
+daerah tertutup yang dibentuk dinding, dengan bukaan pintu sampai 1 m dianggap tertutup.
 """
 
 from __future__ import annotations
@@ -13,8 +13,9 @@ import math
 import cv2
 import numpy as np
 from ezdxf import path as ezpath
+from ezdxf import units
 
-from app.converter import DEFAULT_MAX_PX, MAX_PX, ConversionError, _extents, _read
+from app.converter import DEFAULT_MAX_PX, MAX_PX, UNIT_NAMES, ConversionError, _extents, _read
 from app.scan import SENSITIVITIES, WORK_SIDE_PX, Deadline, close_doors, find_rooms, to_original
 
 # Toleransi pelurusan busur, dalam piksel gambar denah.
@@ -24,12 +25,27 @@ MAX_POINTS = 2000
 TIME_LIMIT_S = 30.0
 # Garis dinding yang digambar untuk mencari ruang; tipis agar ruang kecil tetap terbuka.
 WALL_PX = 3
-# Celah sempit antara ujung dinding (sambungan yang tidak tepat) ditutup, pintu tidak.
-GAP_RATIO = 2.0
+# Bukaan pintu di garis dinding ditutup agar ruang terpisah; koridor lebih lebar dari ini.
+DOOR_GAP_M = 1.0
+# Tanpa satuan berkas, hanya celah sambungan yang tidak tepat yang ditutup.
+FALLBACK_GAP_PX = 6
+MAX_BLOCK_DEPTH = 8
+
+
+def _expand(entities, depth: int = 0):
+    """Isi blok (INSERT) ikut dibaca: dinding sering digambar sebagai blok berulang."""
+    for entity in entities:
+        if entity.dxftype() == "INSERT" and depth < MAX_BLOCK_DEPTH:
+            try:
+                yield from _expand(entity.virtual_entities(), depth + 1)
+            except (ValueError, TypeError):
+                continue
+        else:
+            yield entity
 
 
 def _paths(entities, flatten: float):
-    for entity in entities:
+    for entity in _expand(entities):
         try:
             shape = ezpath.make_path(entity)
         except (TypeError, ValueError):
@@ -50,8 +66,13 @@ def _limit(items: list, what: str) -> list:
     return items
 
 
-def rooms_from_walls(walls: list[list[list[float]]], width: int, height: int, deadline: Deadline) -> list[dict]:
-    """Daerah tertutup di antara garis dinding, memakai pencari ruang hasil scan."""
+def rooms_from_walls(
+    walls: list[list[list[float]]], width: int, height: int, gap_px: float | None, deadline: Deadline
+) -> list[dict]:
+    """Daerah tertutup di antara garis dinding, memakai pencari ruang hasil scan.
+
+    `gap_px`: lebar bukaan pintu dalam piksel gambar denah, atau `None` bila satuan tidak diketahui.
+    """
     scale = min(1.0, WORK_SIDE_PX / max(width, height))
     margin = 4
     mask = np.zeros((round(height * scale) + 2 * margin, round(width * scale) + 2 * margin), dtype=np.uint8)
@@ -59,7 +80,8 @@ def rooms_from_walls(walls: list[list[list[float]]], width: int, height: int, de
         line = np.array([[x * scale + margin, y * scale + margin] for x, y in points], dtype=np.int32)
         cv2.polylines(mask, [line], False, 255, WALL_PX)
     deadline.check()
-    closed = close_doors(mask, max(3, round(GAP_RATIO * WALL_PX)))
+    gap = FALLBACK_GAP_PX if gap_px is None else max(FALLBACK_GAP_PX, round(gap_px * scale) + WALL_PX)
+    closed = close_doors(mask, gap)
     rooms = find_rooms(closed, WALL_PX / 2, SENSITIVITIES["medium"], deadline)
     for room in rooms:
         room["points"] = room["points"] - margin
@@ -109,7 +131,9 @@ def extract_vectors(
             rooms.append({"points": to_px(ring), "confidence": 1.0})
     _limit(walls, "dinding")
     if not room_layers:
-        rooms = rooms_from_walls(walls, width_px, height_px, deadline)
+        meters_per_unit = units.conversion_factor(doc.units, units.M) if doc.units in UNIT_NAMES else None
+        gap_px = DOOR_GAP_M / meters_per_unit * scale if meters_per_unit else None
+        rooms = rooms_from_walls(walls, width_px, height_px, gap_px, deadline)
     _limit(rooms, "ruang")
     return {
         "widthPx": width_px,

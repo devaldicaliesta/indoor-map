@@ -80,6 +80,8 @@ export function validate(values: DisplayFormValues): DisplayFormErrors {
 /** Tinggi/warna kosong tidak disimpan sehingga memakai bawaan aplikasi. Panggil setelah `validate`. */
 export function toPatch(
   values: DisplayFormValues,
+  /** Jarak tersimpan; dipakai bila lantai bertumpuk mati dan isian jaraknya tidak sah. */
+  savedGapM: number = DEFAULT_FLOOR_STACK.gapM,
 ): Required<Omit<DisplaySettingsPatch, 'camera' | 'branding' | 'labels' | 'entrances'>> {
   const heights: DisplaySettings['heights'] = {};
   for (const kind of HEIGHT_KINDS) {
@@ -93,8 +95,8 @@ export function toPatch(
   }
   const stack: FloorStack = {
     enabled: values.stack.enabled,
-    // Jarak tidak sah saat lantai bertumpuk mati tidak menghalangi simpan; jarak bawaan dipakai.
-    gapM: stackGap(values.stack.gapM) ?? DEFAULT_FLOOR_STACK.gapM,
+    // Jarak tidak sah saat lantai bertumpuk mati tidak menghalangi simpan; jarak tersimpan dipakai.
+    gapM: stackGap(values.stack.gapM) ?? savedGapM,
     opacity: values.stack.opacity,
   };
   return { defaultMode: values.defaultMode, heights, colors, stack };

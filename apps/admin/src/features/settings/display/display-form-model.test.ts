@@ -48,6 +48,7 @@ describe('formulir tampilan', () => {
     values.stack = { enabled: false, gapM: 'x', opacity: 0.4 };
     expect(validate(values).stackGap).toBeUndefined();
     expect(toPatch(values).stack).toEqual({ enabled: false, gapM: 2, opacity: 0.4 });
+    expect(toPatch(values, 5).stack.gapM).toBe(5);
   });
 
   it('tinggi dan warna salah diberi pesan cara memperbaiki', () => {

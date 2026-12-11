@@ -55,10 +55,11 @@ dari panjang dan apakah sejajar sumbu. Admin tidak memilih otomatis yang di bawa
 Untuk denah aktif yang berasal dari DXF. `frame` = layer gambar denah aktif (`cad_layers`):
 koordinat hasil dalam piksel gambar yang `/render` buat dari layer itu (bingkai dan skala sama),
 sehingga Admin memakai georeferensi dan pemeriksaan yang sama dengan `/scan`. Dinding: semua
-entitas di layer `wall` (garis, polyline, busur, spline) diluruskan dengan toleransi 0,5 px;
-polyline tertutup menjadi garis keliling. Ruang: polyline tertutup di layer `room`; tanpa
-`room`, ruang dicari dari daerah tertutup di antara garis dinding (dinding digambar 3 px, celah
-sambungan ≤ 6 px ditutup, lalu pencari ruang `/scan` kepekaan sedang). `confidence` 1 untuk
+entitas di layer `wall` (garis, polyline, busur, spline, termasuk isi blok yang ditempatkan di
+layer itu) diluruskan dengan toleransi 0,5 px; polyline tertutup menjadi garis keliling. Ruang:
+polyline tertutup di layer `room`; tanpa `room`, ruang dicari dari daerah tertutup di antara
+garis dinding (dinding digambar 3 px, bukaan sampai 1 m ditutup bila satuan berkas diketahui,
+lalu pencari ruang `/scan` kepekaan sedang). `confidence` 1 untuk
 dinding dan ruang dari layer ruang. Batas: 5000 dinding atau ruang (**422** `too_many`), 2000
 titik per objek, 30 detik.
 

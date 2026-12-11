@@ -155,10 +155,11 @@ export function DisplayPreview({
     .map((q) => q.dataUpdatedAt)
     .join(',')}`;
   useEffect(() => {
-    if (!map || !stackReady) return;
+    if (!map) return;
+    // Selama lantai atas lantai baru dimuat, tumpukan lantai sebelumnya tidak ditampilkan.
     const floors = above.flatMap((f, i) => {
       const features = aboveFeatures[i]?.data;
-      return features ? [{ features, base: f.base }] : [];
+      return stackReady && features ? [{ features, base: f.base }] : [];
     });
     setStackedFloors(map, floors);
     map.getContainer().dataset.stack = String(floors.length);
