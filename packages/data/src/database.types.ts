@@ -616,6 +616,7 @@ export type Database = {
           entrances: NonNullable<Json>;
           heights: NonNullable<Json>;
           labels: NonNullable<Json>;
+          stack: NonNullable<Json>;
           updated_at: string;
           venue_id: string;
         };
@@ -628,6 +629,7 @@ export type Database = {
           entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
           labels?: NonNullable<Json>;
+          stack?: NonNullable<Json>;
           updated_at?: string;
           venue_id: string;
         };
@@ -639,6 +641,7 @@ export type Database = {
           entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
           labels?: NonNullable<Json>;
+          stack?: NonNullable<Json>;
           updated_at?: string;
           venue_id?: string;
         };

@@ -7,6 +7,10 @@ Pengaturan venue yang dipilih dikelompokkan per tab. Tab yang dibuka tersimpan d
 - **Jenis fasilitas**: jenis fasilitas venue ini (misalnya toilet, musala, ATM, atau APAR)
   beserta ikonnya.
 - **Tampilan**: mode awal Visitor (2D atau 3D), tinggi 3D, dan warna per jenis fitur peta.
+  **Lantai bertumpuk (3D)** menampilkan lantai di atas lantai yang sedang dibuka secara tembus
+  pandang; atur jarak antarlantai (0–20 m) dan kepekatannya, lalu lihat hasilnya di pratinjau
+  mode 3D. Berlaku di Visitor setelah publish. Warna unit per kategori diatur di warna kategori
+  atau tipe lokasi (menu Lokasi).
 - **Branding**: logo, nama, dan warna venue yang tampil di Visitor dan Info Point. Perubahan
   tampil setelah [publish](/help/publish).
 - **Label istilah**: nama menu dan istilah venue ini dalam Bahasa Indonesia dan Inggris,

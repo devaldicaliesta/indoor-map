@@ -100,6 +100,7 @@ export interface SnapshotSource {
     branding: unknown;
     labels?: unknown;
     entrances?: unknown;
+    stack?: unknown;
   } | null;
   buildings: readonly (SnapshotBuilding & Ordered)[];
   floors: readonly (SnapshotFloor & Ordered)[];

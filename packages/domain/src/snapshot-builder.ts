@@ -1,4 +1,5 @@
 import { parseBranding } from './branding.ts';
+import { parseFloorStack } from './floor-stack.ts';
 import { hasOpeningHours, type OpeningHours } from './hours.ts';
 import { canHaveLabel, labelSettings } from './label-settings.ts';
 import { canBeLandmark } from './landmark.ts';
@@ -17,6 +18,7 @@ import {
   type Snapshot,
   type SnapshotBuilding,
   type SnapshotCamera,
+  type SnapshotDisplay,
   type SnapshotFeature,
   type SnapshotFeatureKind,
   type SnapshotFeatureProperties,
@@ -120,6 +122,12 @@ function entrancesOf(value: unknown): Pick<SnapshotVenue, 'entrances'> {
   return entrances.length > 0 ? { entrances } : {};
 }
 
+// Snapshot tanpa lantai bertumpuk tetap sama seperti sebelum T-545.
+function stackOf(value: unknown): Pick<SnapshotDisplay, 'stack'> {
+  const { enabled, gapM, opacity } = parseFloorStack(value);
+  return enabled ? { stack: { gapM, opacity } } : {};
+}
+
 function toVenue(source: SnapshotSource): SnapshotVenue {
   const { venue, display } = source;
   return {
@@ -134,6 +142,7 @@ function toVenue(source: SnapshotSource): SnapshotVenue {
       defaultMode: display?.defaultMode === '3d' ? '3d' : '2d',
       heights: pickKinds(display?.heights, isHeight),
       colors: pickKinds(display?.colors, isColor),
+      ...stackOf(display?.stack),
     },
     branding: parseBranding(display?.branding),
     ...labelsOf(display?.labels),

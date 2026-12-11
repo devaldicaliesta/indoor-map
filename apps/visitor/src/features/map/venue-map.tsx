@@ -55,6 +55,7 @@ import { markMapFailed, useMapAvailable } from './map-support';
 import { MapUnavailable } from './map-unavailable';
 import { useCrowdMap } from './use-crowd-map';
 import { useShownSnapshot } from './use-shown-snapshot';
+import { useStackMap } from './use-stack-map';
 
 /** Isi pastel dan tepi per unit dari warna kategori lokasinya (dihitung sekali per snapshot). */
 const unitPaint = new WeakMap<Snapshot, Map<string, { fill: string; outline: string }>>();
@@ -205,6 +206,7 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   // Penutupan jalur dan konektor butuh graf; sebelum graf termuat hanya area yang ditandai.
   useClosureMap(map, routeSnapshot ?? snapshot, floorIds);
   useCrowdMap(map, snapshot, routeSnapshot, floorIds, people);
+  useStackMap(map, shown, view.floorId, mode, floorCollection);
   const eventMarks = useEventMap({ map, snapshot, floorIds, view, setView });
   const labels = useMemo(() => mapLabels(shown, floorIds, labelIds), [shown, floorIds, labelIds]);
   const floors = useMemo(
@@ -220,6 +222,9 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     const display: MapDisplay = {
       heights: snapshot.venue.display.heights,
       colors: snapshot.venue.display.colors,
+      ...(snapshot.venue.display.stack
+        ? { stackOpacity: snapshot.venue.display.stack.opacity }
+        : {}),
     };
     const camera = firstCamera.current;
     let instance: MapInstance;

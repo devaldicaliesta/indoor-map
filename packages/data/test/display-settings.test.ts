@@ -16,6 +16,7 @@ const row = {
     { kind: 'entrance', name: ' Lobi Utama ', coordinates: [106.8272, -6.1754] },
     { kind: 'parkir', name: 'Salah', coordinates: [106.8, -6.1] },
   ],
+  stack: { enabled: true, gapM: 3, opacity: 5 },
 };
 
 describe('pengaturan tampilan', () => {
@@ -29,6 +30,7 @@ describe('pengaturan tampilan', () => {
       branding: { displayName: 'RS Kenari', primaryColor: '#0b1f4d', routeColor: null },
       labels: { location: { id: 'Poli & Ruangan' } },
       entrances: [{ kind: 'entrance', name: 'Lobi Utama', coordinates: [106.8272, -6.1754] }],
+      stack: { enabled: true, gapM: 3, opacity: 0.25 },
     });
     expect(mapDisplaySettingsRow({ ...row, camera: { zoom: 'x' } }).camera).toBeNull();
   });

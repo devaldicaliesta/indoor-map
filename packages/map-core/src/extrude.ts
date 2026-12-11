@@ -5,6 +5,10 @@ import type { FloorFeatureCollection } from './map';
 
 /** Source khusus 3D: diisi hanya saat mode 3D agar mode 2D tetap ringan. */
 export const FLOOR_3D_SOURCE_ID = 'floor-3d';
+/** Lantai di atas lantai aktif (lantai bertumpuk), juga hanya diisi saat mode 3D. */
+export const FLOOR_3D_STACK_SOURCE_ID = 'floor-3d-stack';
+/** Ruang setinggi 0 di lantai bertumpuk tetap diberi tebal agar terlihat (m). */
+const STACK_MIN_HEIGHT_M = 0.2;
 
 /** Ruang yang selalu tampil di 3D (tinggi 0 = rata lantai, tetap terlihat). */
 export const ROOM_KINDS: readonly FeatureKind[] = ['unit', 'elevator', 'escalator', 'stairs'];
@@ -18,7 +22,12 @@ const EDGE_RAISE_M = 0.03;
 export type HeightTable = Partial<Record<FeatureKind, number>>;
 
 /** Properti fitur 3D: `extrude` = tinggi akhir; `edge` menandai pemisah tepi ruang. */
-export type Feature3dProperties = MapFeatureProperties & { extrude: number; edge?: true };
+export type Feature3dProperties = MapFeatureProperties & {
+  extrude: number;
+  edge?: true;
+  /** Dasar ekstrusi (m); hanya lantai bertumpuk. */
+  base?: number;
+};
 export type Floor3dCollection = FeatureCollection<Polygon | MultiPolygon, Feature3dProperties>;
 
 /**
@@ -100,6 +109,31 @@ export function build3dFeatures(
     } else if (g.type === 'LineString' && props.kind === 'wall' && extrude > 0) {
       const wall = stripsAlong([g.coordinates], WALL_THICKNESS_M);
       if (wall) out.push({ type: 'Feature', geometry: wall, properties: { ...props, extrude } });
+    }
+  }
+  return { type: 'FeatureCollection', features: out };
+}
+
+/** Satu lantai di atas lantai aktif: fiturnya dan ketinggian dasarnya (m). */
+export interface StackedFloor {
+  features: FloorFeatureCollection;
+  base: number;
+}
+
+/**
+ * Data source lantai bertumpuk: ekstrusi tiap lantai diangkat setinggi dasarnya. Pemisah tepi
+ * tidak dibuat karena lantai ini tembus pandang dan hanya memberi gambaran.
+ */
+export function buildStackFeatures(
+  floors: readonly StackedFloor[],
+  venueHeights: HeightTable,
+): Floor3dCollection {
+  const out: Feature<Polygon | MultiPolygon, Feature3dProperties>[] = [];
+  for (const { features, base } of floors) {
+    for (const feature of build3dFeatures(features, venueHeights).features) {
+      if (feature.properties.edge) continue;
+      const height = Math.max(feature.properties.extrude, STACK_MIN_HEIGHT_M);
+      out.push({ ...feature, properties: { ...feature.properties, base, extrude: base + height } });
     }
   }
   return { type: 'FeatureCollection', features: out };

@@ -1,9 +1,12 @@
 import {
   COLOR_KINDS,
   type ColorKind,
+  DEFAULT_FLOOR_STACK,
   type DisplayMode,
   type DisplaySettings,
   type DisplaySettingsPatch,
+  FLOOR_STACK_GAP_MAX_M,
+  type FloorStack,
   HEIGHT_KINDS,
   type HeightInputProblem,
   type HeightKind,
@@ -17,9 +20,11 @@ export interface DisplayFormValues {
   heights: Record<HeightKind, string>;
   /** Kosong = warna bawaan aplikasi. */
   colors: Record<ColorKind, string>;
+  /** Jarak antarlantai berupa teks seperti tinggi; kepekatan dari daftar pilihan. */
+  stack: { enabled: boolean; gapM: string; opacity: number };
 }
 
-export type DisplayFormErrors = Partial<Record<HeightKind | ColorKind, string>>;
+export type DisplayFormErrors = Partial<Record<HeightKind | ColorKind | 'stackGap', string>>;
 
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, useGrouping: false });
 
@@ -33,7 +38,19 @@ export function toFormValues(settings: DisplaySettings): DisplayFormValues {
   const colors = Object.fromEntries(
     COLOR_KINDS.map((kind) => [kind, settings.colors[kind] ?? '']),
   ) as Record<ColorKind, string>;
-  return { defaultMode: settings.defaultMode, heights, colors };
+  const stack = {
+    enabled: settings.stack.enabled,
+    gapM: number.format(settings.stack.gapM),
+    opacity: settings.stack.opacity,
+  };
+  return { defaultMode: settings.defaultMode, heights, colors, stack };
+}
+
+/** Jarak antarlantai dalam meter, atau `null` bila isian tidak sah. */
+function stackGap(value: string): number | null {
+  const parsed = parseHeightInput(value);
+  if (!parsed.ok || parsed.value === null || parsed.value > FLOOR_STACK_GAP_MAX_M) return null;
+  return parsed.value;
 }
 
 const HEIGHT_MESSAGES: Record<HeightInputProblem, string> = {
@@ -54,6 +71,9 @@ export function validate(values: DisplayFormValues): DisplayFormErrors {
       errors[kind] = 'Warna harus berformat #rrggbb, misalnya #ffe9a8.';
     }
   }
+  if (values.stack.enabled && stackGap(values.stack.gapM) === null) {
+    errors.stackGap = `Isi jarak 0 sampai ${FLOOR_STACK_GAP_MAX_M} m, misalnya 2 atau 1,5.`;
+  }
   return errors;
 }
 
@@ -71,5 +91,11 @@ export function toPatch(
     const color = values.colors[kind].trim().toLowerCase();
     if (HexColorSchema.safeParse(color).success) colors[kind] = color;
   }
-  return { defaultMode: values.defaultMode, heights, colors };
+  const stack: FloorStack = {
+    enabled: values.stack.enabled,
+    // Jarak tidak sah saat lantai bertumpuk mati tidak menghalangi simpan; jarak bawaan dipakai.
+    gapM: stackGap(values.stack.gapM) ?? DEFAULT_FLOOR_STACK.gapM,
+    opacity: values.stack.opacity,
+  };
+  return { defaultMode: values.defaultMode, heights, colors, stack };
 }

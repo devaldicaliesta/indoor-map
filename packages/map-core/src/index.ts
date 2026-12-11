@@ -58,10 +58,13 @@ export {
 } from './editor';
 export {
   build3dFeatures,
+  buildStackFeatures,
   EDGE_WIDTH_M,
   FLOOR_3D_SOURCE_ID,
+  FLOOR_3D_STACK_SOURCE_ID,
   type Floor3dCollection,
   resolveHeight,
+  type StackedFloor,
   WALL_THICKNESS_M,
 } from './extrude';
 export {
@@ -200,6 +203,7 @@ export {
   setMapDisplay,
   setMapLabel,
   setReferenceShapes,
+  setStackedFloors,
   setViewMode,
   type ViewMode,
 } from './map';
@@ -259,6 +263,7 @@ export {
 export {
   buildStyle,
   buildStyleLayers,
+  DEFAULT_STACK_OPACITY,
   defaultKindColor,
   FLOOR_SOURCE_ID,
   HIGHLIGHT_LAYER_IDS,

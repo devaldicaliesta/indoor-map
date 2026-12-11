@@ -121,6 +121,8 @@ export interface SnapshotDisplay {
   heights: Partial<Record<SnapshotFeatureKind, number>>;
   /** Warna `#rrggbb` per jenis; jenis yang tidak disebut memakai warna default. */
   colors: Partial<Record<SnapshotFeatureKind, string>>;
+  /** Lantai di atas lantai aktif tampil tembus pandang di 3D; tidak ada = mati. */
+  stack?: { gapM: number; opacity: number };
 }
 
 /** Istilah pengganti per bahasa, mis. `{ location: { id: 'Ruang & Layanan' } }`. */

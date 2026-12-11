@@ -1,12 +1,14 @@
 import type { LayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import { FLOOR_3D_SOURCE_ID } from '../src/extrude';
+import { FLOOR_3D_SOURCE_ID, FLOOR_3D_STACK_SOURCE_ID } from '../src/extrude';
 import {
   buildStyle,
   buildStyleLayers,
+  DEFAULT_STACK_OPACITY,
   defaultKindColor,
   FLOOR_SOURCE_ID,
   LAYER_IDS,
+  LAYERS_3D_ONLY,
   venueHeights,
 } from '../src/style';
 
@@ -28,13 +30,29 @@ describe('buildStyleLayers', () => {
       [LAYER_IDS.walls, 'line'],
       [LAYER_IDS.extrusion, 'fill-extrusion'],
       [LAYER_IDS.extrusionEdges, 'fill-extrusion'],
+      [LAYER_IDS.stack, 'fill-extrusion'],
       [LAYER_IDS.points, 'circle'],
       [LAYER_IDS.facilities, 'symbol'],
     ]);
     for (const l of layers) {
-      const expected = l.type === 'fill-extrusion' ? FLOOR_3D_SOURCE_ID : FLOOR_SOURCE_ID;
+      const expected =
+        l.id === LAYER_IDS.stack
+          ? FLOOR_3D_STACK_SOURCE_ID
+          : l.type === 'fill-extrusion'
+            ? FLOOR_3D_SOURCE_ID
+            : FLOOR_SOURCE_ID;
       expect('source' in l && l.source).toBe(expected);
     }
+  });
+
+  it('lantai bertumpuk: layer 3D sendiri, dasar dari data, kepekatan dari pengaturan venue', () => {
+    expect(layer(layers, LAYER_IDS.stack).layout).toEqual({ visibility: 'none' });
+    expect(LAYERS_3D_ONLY).toContain(LAYER_IDS.stack);
+    const paint = layer(layers, LAYER_IDS.stack).paint as Record<string, unknown>;
+    expect(paint['fill-extrusion-base']).toEqual(['get', 'base']);
+    expect(paint['fill-extrusion-opacity']).toBe(DEFAULT_STACK_OPACITY);
+    const custom = layer(buildStyleLayers({ stackOpacity: 0.6 }), LAYER_IDS.stack).paint;
+    expect((custom as Record<string, unknown>)['fill-extrusion-opacity']).toBe(0.6);
   });
 
   it('3D tersembunyi secara default (mode awal 2D)', () => {
@@ -102,7 +120,11 @@ describe('buildStyleLayers', () => {
 describe('buildStyle', () => {
   it('tanpa tile, sprite, atau font dari internet', () => {
     const style = buildStyle();
-    expect(Object.values(style.sources).map((s) => s.type)).toEqual(['geojson', 'geojson']);
+    expect(Object.values(style.sources).map((s) => s.type)).toEqual([
+      'geojson',
+      'geojson',
+      'geojson',
+    ]);
     expect(style.glyphs).toBeUndefined();
     expect(style.sprite).toBeUndefined();
     expect(JSON.stringify(style)).not.toMatch(/https?:\/\//);

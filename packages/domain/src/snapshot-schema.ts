@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  FLOOR_STACK_GAP_MAX_M,
+  FLOOR_STACK_OPACITY_MAX,
+  FLOOR_STACK_OPACITY_MIN,
+} from './floor-stack';
 import { GeometrySchema, PolygonSchema, PositionSchema } from './geometry';
 import { DEFAULT_INSTRUCTION_TEMPLATES } from './instruction-defaults';
 import {
@@ -57,6 +62,12 @@ const VenueSchema = z.object({
     defaultMode: z.enum(SNAPSHOT_DISPLAY_MODES),
     heights: byKind(z.number().min(0)),
     colors: byKind(text),
+    stack: z.exactOptional(
+      z.object({
+        gapM: z.number().min(0).max(FLOOR_STACK_GAP_MAX_M),
+        opacity: z.number().min(FLOOR_STACK_OPACITY_MIN).max(FLOOR_STACK_OPACITY_MAX),
+      }),
+    ),
   }),
   branding: z.exactOptional(
     z.object({

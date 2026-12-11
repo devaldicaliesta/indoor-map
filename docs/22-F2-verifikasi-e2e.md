@@ -176,7 +176,7 @@ terbatas, sedangkan pengunjung umum tidak.
 - [x] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`
 - [x] T-542 · Kontrol label — label prioritas tetap tampil · TC-MPX-02 → `e2e/evidence/T-542/`
 - [x] T-543 · Area temporer — tampil dan hilang sesuai jadwal · TC-MPX-03 → `e2e/evidence/T-543/`
-- [ ] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`
+- [x] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`
 - [x] T-546 · Pintu masuk venue — tautan Google Maps · TC-MPX-06 → `e2e/evidence/T-546/`
 - [ ] T-547 · Import vektor CAD — unit draft lolos validasi · TC-MPX-07 → `e2e/evidence/T-547/`
 - [ ] T-549 · Scan AI — akurasi dan waktu dibanding tahap 1 (M) · TC-MPX-12, 13 → `e2e/evidence/T-549/`

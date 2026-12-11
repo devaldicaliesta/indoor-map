@@ -8,6 +8,7 @@ import {
   parseCamera,
   parseColors,
   parseEntrances,
+  parseFloorStack,
   parseHeights,
   parseLabels,
   type VenueId,
@@ -18,7 +19,8 @@ import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
-const COLUMNS = 'venue_id, default_mode, heights, colors, camera, branding, labels, entrances';
+const COLUMNS =
+  'venue_id, default_mode, heights, colors, camera, branding, labels, entrances, stack';
 
 type DisplaySettingsRow = Pick<
   Tables<'display_settings'>,
@@ -30,6 +32,7 @@ type DisplaySettingsRow = Pick<
   | 'branding'
   | 'labels'
   | 'entrances'
+  | 'stack'
 >;
 
 export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings {
@@ -44,6 +47,7 @@ export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings 
     branding: parseBranding(row.branding),
     labels: parseLabels(row.labels),
     entrances: parseEntrances(row.entrances),
+    stack: parseFloorStack(row.stack),
   };
 }
 
@@ -64,6 +68,7 @@ export function toDisplaySettingsUpdate(
       coordinates: e.coordinates,
     }));
   }
+  if (patch.stack !== undefined) update.stack = { ...parseFloorStack(patch.stack) };
   return update;
 }
 
