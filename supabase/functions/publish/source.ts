@@ -71,6 +71,7 @@ function toFeature(r: Row): SourceFeature {
     subtype: (strOrNull(props.subtype) ?? null) as SourceFeature['subtype'],
     model: modelOf(props),
     landmark: props.landmark === true,
+    label: props.label as SourceFeature['label'],
   };
 }
 

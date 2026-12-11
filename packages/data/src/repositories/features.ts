@@ -1,11 +1,13 @@
 import {
   areaM2,
   canBeLandmark,
+  canHaveLabel,
   type FeatureKind,
   FeatureKindSchema,
   type FloorId,
   type Geometry,
   isRestrictableKind,
+  labelSettings,
   type MapFeatureProperties,
   OUTDOOR_SUBTYPES,
   type OutdoorSubtype,
@@ -51,6 +53,7 @@ interface FeatureProps {
   modelRotation?: unknown;
   baseHeight?: unknown;
   landmark?: unknown;
+  label?: unknown;
 }
 
 const finiteNumber = (value: unknown): number | undefined =>
@@ -106,6 +109,8 @@ export function mapFeatureRow(row: FeatureRow): Feature<Geometry, MapFeatureProp
   if (props.areaManual && row.area_m2 !== null) properties.areaM2 = Number(row.area_m2);
   if (row.kind === 'model3d') Object.assign(properties, modelProps(props));
   if (props.landmark === true && canBeLandmark(row.kind)) properties.landmark = true;
+  const label = canHaveLabel(row.kind) ? labelSettings(props.label) : undefined;
+  if (label) properties.label = label;
   return { type: 'Feature', id: row.id, geometry: geometryFromColumn(row.geom), properties };
 }
 
@@ -136,6 +141,12 @@ export interface UnitCodeOwner {
 /** `ilike` tanpa wildcard: `%`, `_`, dan `\` di kode dibaca harfiah. */
 const likeLiteral = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/** Pengaturan label disimpan hanya untuk jenis yang punya label dan hanya bila ada isinya. */
+function labelProps(p: MapFeatureProperties): { label?: Record<string, string | number> } {
+  const label = canHaveLabel(p.kind) ? labelSettings(p.label) : undefined;
+  return label ? { label: { ...label } } : {};
+}
+
 export function toFeatureColumns(venueId: VenueId, feature: FloorFeature) {
   const p = feature.properties;
   return {
@@ -158,6 +169,7 @@ export function toFeatureColumns(venueId: VenueId, feature: FloorFeature) {
       ...(p.kind === 'unit' && p.areaM2 !== undefined ? { areaManual: true } : {}),
       ...(p.kind === 'model3d' ? modelProps(p) : {}),
       ...(p.landmark && canBeLandmark(p.kind) ? { landmark: true } : {}),
+      ...labelProps(p),
     },
   };
 }

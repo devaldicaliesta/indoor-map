@@ -1,4 +1,5 @@
 import type { OpeningHours } from './hours.ts';
+import type { LabelSettings } from './label-settings.ts';
 /**
  * Format snapshot publish yang dibaca Visitor dan Info Point (03-arsitektur.md "Format
  * snapshot"). Builder-nya di `snapshot-builder.ts`, skema zod-nya di `snapshot-schema.ts`.
@@ -188,6 +189,8 @@ export interface SnapshotFeatureProperties {
   baseHeight?: number;
   /** Disebut di instruksi rute; hanya fitur bernama. */
   landmark?: true;
+  /** Hanya unit dan fasilitas, dan hanya bila ada pengaturannya. */
+  label?: LabelSettings;
 }
 
 export interface SnapshotModelPlacement {

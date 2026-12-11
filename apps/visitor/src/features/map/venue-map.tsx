@@ -18,6 +18,7 @@ import {
   type FloorFeatureCollection,
   type MapDisplay,
   type MapInstance,
+  renderedLabelIds,
   setBasemap,
   setFacilityIcons,
   setFloorData,
@@ -246,6 +247,10 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     });
     instance.on('moveend', () => {
       container.dataset.camera = 'idle';
+    });
+    // Label yang tergambar setelah tabrakan dan rentang zoom, juga untuk test E2E.
+    instance.on('idle', () => {
+      container.dataset.labels = renderedLabelIds(instance).join(' ');
     });
     instance.once('load', () => {
       if (snapshot.basemap) setBasemap(instance, snapshot.basemap);

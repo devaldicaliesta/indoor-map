@@ -1,6 +1,7 @@
 import type { FloorFeature } from '@indoor/data';
 import {
   canBeLandmark,
+  canHaveLabel,
   type DrawKind,
   drawKindsFor,
   isRestrictableKind,
@@ -26,6 +27,7 @@ import type { EditorSession } from '../use-editor-session';
 import { CommitInput } from './commit-input';
 import { FacilityFields } from './facility-fields';
 import { HeightField, hasHeight } from './height-field';
+import { LabelFields } from './label-fields';
 import { LandmarkField } from './landmark-field';
 import { ModelFields } from './model-fields';
 import { MultiSelectionPanel } from './multi-selection-panel';
@@ -166,6 +168,9 @@ export function PropertiesPanel({
       ) : null}
       {p.kind === 'facility' ? (
         <FacilityFields feature={feature} session={session} canEdit={canEdit} />
+      ) : null}
+      {canHaveLabel(p.kind) ? (
+        <LabelFields key={p.id} feature={feature} session={session} canEdit={canEdit} />
       ) : null}
       {p.kind === 'model3d' ? (
         <ModelFields feature={feature} session={session} canEdit={canEdit} />

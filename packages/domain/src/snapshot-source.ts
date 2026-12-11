@@ -1,4 +1,5 @@
 import type { OpeningHours } from './hours.ts';
+import type { LabelSettings } from './label-settings.ts';
 /**
  * Data draft venue yang menjadi masukan builder snapshot. Dimuat Edge Function `publish`
  * di Deno, jadi hanya mengimpor tipe dengan ekstensi `.ts` (lihat `snapshot.ts`).
@@ -54,6 +55,7 @@ export interface SourceFeature extends SourceRestriction {
   subtype: SnapshotOutdoorSubtype | null;
   model?: SnapshotModelPlacement | null;
   landmark?: boolean;
+  label?: LabelSettings;
 }
 
 export interface SourceField extends SnapshotField, Ordered {

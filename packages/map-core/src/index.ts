@@ -154,7 +154,9 @@ export {
   labelCollection,
   labelFontFaces,
   labelLayer,
+  renderedLabelIds,
   setLabels,
+  textPlacement,
 } from './layers/labels';
 export { MUTED_LAYER_IDS, mutedLayers, setMutedFeatures } from './layers/muted';
 export {

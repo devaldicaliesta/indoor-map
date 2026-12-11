@@ -38,6 +38,13 @@ loket). Belokan rute dalam 10 m dari fitur itu menyebut namanya, misalnya "Belok
 Atrium Utama". Penanda berjenis landmark selalu disebut bila bernama. Kalimatnya diatur di
 [Pengaturan](/help/settings) → Instruksi, template "Tambahan landmark".
 
+Unit dan fasilitas punya bagian **Label di peta**. Saat label bertabrakan, yang kalah
+disembunyikan pada zoom itu. **Prioritas** Tinggi membuat nama tetap tampil, Rendah membuatnya
+mengalah; label pilihan pengunjung dan ikon fasilitas keselamatan tetap didahulukan. **Posisi
+nama** (unit) meletakkan nama di tengah atau di sisi ikon kategorinya, dan **Tampil mulai** /
+**Hilang mulai** membatasi zoom tempat label terlihat. Perubahan tampil di Visitor setelah
+publish.
+
 ## Memeriksa sebelum publish
 
 - Tab **Titik masuk** menunjukkan unit yang pintunya belum terhubung ke jalur.

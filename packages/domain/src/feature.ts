@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LabelSettings } from './label-settings.ts';
 import { normalizeUnitCode } from './unit-code.ts';
 
 /** Sama dengan enum `feature_kind` di migrasi 0001. */
@@ -48,6 +49,8 @@ export interface MapFeatureProperties {
   accessGroupId?: string;
   /** Disebut di instruksi rute ("belok kiri setelah …"); butuh nama. */
   landmark?: boolean;
+  /** Letak, prioritas, dan rentang zoom label (unit dan fasilitas). */
+  label?: LabelSettings;
 }
 
 /** Bentuk geometri tiap jenis fitur; menentukan alat gambar yang dipakai. */

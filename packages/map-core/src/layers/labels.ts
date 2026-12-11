@@ -1,4 +1,4 @@
-import type { MapLabel } from '@indoor/domain';
+import type { LabelPlacement, MapLabel } from '@indoor/domain';
 import type { FeatureCollection, Point } from 'geojson';
 import type {
   ExpressionSpecification,
@@ -28,11 +28,35 @@ const TEXT_COLOR = '#111418';
 const HALO_COLOR = '#ffffff';
 
 const kind: ExpressionSpecification = ['get', 'kind'];
-const hasLocationIcon: ExpressionSpecification = [
-  'all',
-  ['==', kind, 'location'],
-  ['!=', ['get', 'icon'], ''],
-];
+
+// Zoom label di luar rentang ini berarti tanpa batas.
+const ZOOM_FLOOR = 0;
+const ZOOM_CEILING = 24;
+
+type TextAnchor = 'center' | 'top' | 'bottom' | 'left' | 'right';
+const PLACEMENT: Record<Exclude<LabelPlacement, 'center'>, [TextAnchor, [number, number]]> = {
+  below: ['top', [0, 1]],
+  above: ['bottom', [0, -1]],
+  left: ['right', [-1, 0]],
+  right: ['left', [1, 0]],
+};
+
+/**
+ * Jangkar dan geser teks (em). Lokasi berikon: nama di bawah ikon kategorinya kecuali diatur
+ * lain, berjarak dari ikon; tanpa ikon: nama di tengah unit, digeser sedikit bila diatur.
+ */
+export function textPlacement(
+  placement: LabelPlacement | undefined,
+  hasIcon: boolean,
+): { anchor: TextAnchor; offset: [number, number] } {
+  const side = placement ?? (hasIcon ? 'below' : 'center');
+  // Ikon dan teks satu kotak tabrakan: "tengah" di atas ikon akan menutupinya.
+  if (side === 'center')
+    return hasIcon ? textPlacement('below', true) : { anchor: 'center', offset: [0, 0] };
+  const [anchor, [x, y]] = PLACEMENT[side];
+  const gap = hasIcon ? 0.9 : 0.3;
+  return { anchor, offset: [x * gap, y * gap] };
+}
 
 export function labelFontFaces(font: LabelFont): FontFacesSpecification {
   return {
@@ -51,15 +75,16 @@ export function labelLayer(font: LabelFont): SymbolLayerSpecification {
     id: LABEL_LAYER_ID,
     type: 'symbol',
     source: LABEL_SOURCE_ID,
+    // Rentang zoom per label; MapLibre menilai zoom di filter pada zoom bulat.
+    filter: ['all', ['>=', ['zoom'], ['get', 'minZoom']], ['<', ['zoom'], ['get', 'maxZoom']]],
     layout: {
       'symbol-sort-key': ['get', 'priority'],
       'icon-image': ['get', 'icon'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.5, 18, 1],
       'icon-padding': 2,
       'text-field': ['case', ['==', kind, 'location'], ['get', 'name'], ''],
-      // Lokasi berikon: nama di bawah ikon kategorinya; tanpa ikon: nama di tengah unit.
-      'text-anchor': ['case', hasLocationIcon, 'top', 'center'],
-      'text-offset': ['case', hasLocationIcon, ['literal', [0, 0.9]], ['literal', [0, 0]]],
+      'text-anchor': ['get', 'textAnchor'],
+      'text-offset': ['get', 'textOffset'],
       'text-font': [font.name],
       'text-size': ['interpolate', ['linear'], ['zoom'], 17, 12, 20, 14],
       'text-max-width': 8,
@@ -75,27 +100,39 @@ export function labelLayer(font: LabelFont): SymbolLayerSpecification {
   };
 }
 
+function labelProperties(label: MapLabel) {
+  const common = {
+    kind: label.kind,
+    id: label.id,
+    priority: label.priority,
+    minZoom: label.minZoom ?? ZOOM_FLOOR,
+    maxZoom: label.maxZoom ?? ZOOM_CEILING,
+  };
+  if (label.kind === 'facility') {
+    return {
+      ...common,
+      icon: facilityIconId(label.facilityTypeId),
+      textAnchor: 'center',
+      textOffset: [0, 0],
+    };
+  }
+  const { anchor, offset } = textPlacement(label.placement, label.categoryId !== null);
+  return {
+    ...common,
+    name: label.name,
+    icon: label.categoryId ? facilityIconId(categoryIconTypeId(label.categoryId)) : '',
+    textAnchor: anchor,
+    textOffset: offset,
+  };
+}
+
 export function labelCollection(labels: readonly MapLabel[]): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
     features: labels.map((label) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [...label.position] },
-      properties:
-        label.kind === 'location'
-          ? {
-              kind: label.kind,
-              id: label.id,
-              name: label.name,
-              icon: label.categoryId ? facilityIconId(categoryIconTypeId(label.categoryId)) : '',
-              priority: label.priority,
-            }
-          : {
-              kind: label.kind,
-              id: label.id,
-              icon: facilityIconId(label.facilityTypeId),
-              priority: label.priority,
-            },
+      properties: labelProperties(label),
     })),
   };
 }
@@ -103,4 +140,13 @@ export function labelCollection(labels: readonly MapLabel[]): FeatureCollection<
 /** Mengganti label yang tampil; peta harus dibuat dengan `labelFont`. */
 export function setLabels(map: MapLibreMap, labels: readonly MapLabel[]): void {
   map.getSource<GeoJSONSource>(LABEL_SOURCE_ID)?.setData(labelCollection(labels));
+}
+
+/** Id label yang benar-benar tergambar di tampilan sekarang (tidak kalah tabrakan atau zoom). */
+export function renderedLabelIds(map: MapLibreMap): string[] {
+  if (!map.getLayer(LABEL_LAYER_ID)) return [];
+  const ids = map
+    .queryRenderedFeatures({ layers: [LABEL_LAYER_ID] })
+    .map((f) => String(f.properties.id));
+  return [...new Set(ids)].sort();
 }

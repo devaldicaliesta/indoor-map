@@ -1,5 +1,6 @@
 import { parseBranding } from './branding.ts';
 import { hasOpeningHours, type OpeningHours } from './hours.ts';
+import { canHaveLabel, labelSettings } from './label-settings.ts';
 import { canBeLandmark } from './landmark.ts';
 /**
  * Builder snapshot dari data draft venue. Dijalankan Edge Function `publish` di Deno, jadi
@@ -181,6 +182,8 @@ export function toFeature(f: SourceFeature): SnapshotFeature {
   if (f.kind === 'outdoor_area' && f.subtype) properties.subtype = f.subtype;
   if (f.kind === 'model3d' && f.model) Object.assign(properties, modelProperties(f.model));
   if (f.landmark && f.name && canBeLandmark(f.kind)) properties.landmark = true;
+  const label = canHaveLabel(f.kind) ? labelSettings(f.label) : undefined;
+  if (label) properties.label = label;
   return { type: 'Feature', id: f.id, geometry: snapshotGeometry(f.geometry), properties };
 }
 

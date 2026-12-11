@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { GeometrySchema, PolygonSchema, PositionSchema } from './geometry';
 import { DEFAULT_INSTRUCTION_TEMPLATES } from './instruction-defaults';
+import {
+  LABEL_PLACEMENTS,
+  LABEL_PRIORITY_LEVELS,
+  LABEL_ZOOM_MAX,
+  LABEL_ZOOM_MIN,
+} from './label-settings';
 import type { RestrictedGraph } from './restricted-graph';
 import {
   INSTRUCTION_ACTIONS,
@@ -28,6 +34,7 @@ const HoursSchema = z.object({
 });
 
 const id = z.string().min(1);
+const labelZoom = z.number().int().min(LABEL_ZOOM_MIN).max(LABEL_ZOOM_MAX);
 const text = z.string();
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const nullableText = z.string().nullable();
@@ -102,6 +109,14 @@ const FeatureSchema = z.object({
     modelRotation: z.exactOptional(z.number().min(0).max(360)),
     baseHeight: z.exactOptional(z.number().min(0)),
     landmark: z.exactOptional(z.literal(true)),
+    label: z.exactOptional(
+      z.object({
+        placement: z.exactOptional(z.enum(LABEL_PLACEMENTS)),
+        priority: z.exactOptional(z.enum(LABEL_PRIORITY_LEVELS)),
+        minZoom: z.exactOptional(labelZoom),
+        maxZoom: z.exactOptional(labelZoom),
+      }),
+    ),
   }),
 });
 

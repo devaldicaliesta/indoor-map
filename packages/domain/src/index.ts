@@ -48,6 +48,7 @@ export * from './instruction-defaults';
 export * from './instruction-labels';
 export * from './integrations';
 export * from './label-point';
+export * from './label-settings';
 export * from './landmark';
 export * from './language';
 export * from './license-quota';

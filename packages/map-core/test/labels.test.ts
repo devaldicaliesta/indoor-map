@@ -7,6 +7,8 @@ import {
   LAYER_IDS,
   type LabelFont,
   labelCollection,
+  renderedLabelIds,
+  textPlacement,
 } from '../src';
 
 const FONT: LabelFont = {
@@ -46,9 +48,9 @@ describe('label Visitor', () => {
     expect(layout?.['text-font']).toEqual(['Atkinson Hyperlegible Bold']);
     const paint = label?.type === 'symbol' ? label.paint : undefined;
     expect(paint?.['text-halo-width']).toBe(1.5);
-    // Ikon POI lokasi di atas namanya, seperti penanda peta indoor komersial.
     expect(layout?.['icon-image']).toEqual(['get', 'icon']);
-    expect(JSON.stringify(layout?.['text-anchor'])).toContain('top');
+    expect(layout?.['text-anchor']).toEqual(['get', 'textAnchor']);
+    expect(layout?.['text-offset']).toEqual(['get', 'textOffset']);
   });
 
   it('ikon fasilitas editor yang selalu tampil tidak dipakai Visitor', () => {
@@ -98,18 +100,119 @@ describe('label Visitor', () => {
           name: 'Radiologi',
           icon: 'facility-category-cat',
           priority: 2,
+          minZoom: 0,
+          maxZoom: 24,
+          // Ikon POI lokasi di atas namanya, seperti penanda peta indoor komersial.
+          textAnchor: 'top',
+          textOffset: [0, 0.9],
         },
       },
       {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [106.7, -6.1] },
-        properties: { kind: 'location', id: 'loc2', name: 'Gudang', icon: '', priority: 2 },
+        properties: {
+          kind: 'location',
+          id: 'loc2',
+          name: 'Gudang',
+          icon: '',
+          priority: 2,
+          minZoom: 0,
+          maxZoom: 24,
+          textAnchor: 'center',
+          textOffset: [0, 0],
+        },
       },
       {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [106.9, -6.2] },
-        properties: { kind: 'facility', id: 'fac', icon: 'facility-ft', priority: 1 },
+        properties: {
+          kind: 'facility',
+          id: 'fac',
+          icon: 'facility-ft',
+          priority: 1,
+          minZoom: 0,
+          maxZoom: 24,
+          textAnchor: 'center',
+          textOffset: [0, 0],
+        },
       },
     ]);
+  });
+});
+
+describe('pengaturan label per fitur', () => {
+  const style = buildStyle({}, { labelFont: FONT });
+  const label = style.layers.find((l) => l.id === LABEL_LAYER_ID);
+
+  it('label tampil hanya di rentang zoom-nya', () => {
+    expect(label?.type === 'symbol' ? label.filter : undefined).toEqual([
+      'all',
+      ['>=', ['zoom'], ['get', 'minZoom']],
+      ['<', ['zoom'], ['get', 'maxZoom']],
+    ]);
+    const [plain, ranged] = labelCollection([
+      {
+        kind: 'facility',
+        id: 'f',
+        floorId: 'l',
+        facilityTypeId: 't',
+        position: [1, 2],
+        priority: 3,
+      },
+      {
+        kind: 'location',
+        id: 'a',
+        floorId: 'l',
+        name: 'Atrium',
+        categoryId: null,
+        position: [1, 2],
+        priority: 1.5,
+        minZoom: 18,
+        maxZoom: 21,
+      },
+    ]).features;
+    expect(plain?.properties).toMatchObject({ minZoom: 0, maxZoom: 24 });
+    expect(ranged?.properties).toMatchObject({ minZoom: 18, maxZoom: 21, priority: 1.5 });
+  });
+
+  it('posisi nama: bawaan di bawah ikon atau di tengah unit, bisa diatur ke empat sisi', () => {
+    expect(textPlacement(undefined, true)).toEqual({ anchor: 'top', offset: [0, 0.9] });
+    expect(textPlacement(undefined, false)).toEqual({ anchor: 'center', offset: [0, 0] });
+    expect(textPlacement('above', true)).toEqual({ anchor: 'bottom', offset: [0, -0.9] });
+    expect(textPlacement('right', false)).toEqual({ anchor: 'left', offset: [0.3, 0] });
+    // Tengah di atas ikon akan menutupi ikon: tetap di bawahnya.
+    expect(textPlacement('center', true)).toEqual({ anchor: 'top', offset: [0, 0.9] });
+    const [located] = labelCollection([
+      {
+        kind: 'location',
+        id: 'a',
+        floorId: 'l',
+        name: 'Atrium',
+        categoryId: 'c',
+        position: [1, 2],
+        priority: 2,
+        placement: 'left',
+      },
+    ]).features;
+    expect(located?.properties).toMatchObject({ textAnchor: 'right', textOffset: [-0.9, 0] });
+  });
+});
+
+describe('label yang tergambar', () => {
+  it('id unik dan terurut dari layer label; tanpa layer label kosong', () => {
+    const map = (hasLayer: boolean) =>
+      ({
+        getLayer: (id: string) => (hasLayer && id === LABEL_LAYER_ID ? {} : undefined),
+        queryRenderedFeatures: (options: { layers: string[] }) =>
+          options.layers[0] === LABEL_LAYER_ID
+            ? [
+                { properties: { id: 'b' } },
+                { properties: { id: 'a' } },
+                { properties: { id: 'b' } },
+              ]
+            : [],
+      }) as unknown as Parameters<typeof renderedLabelIds>[0];
+    expect(renderedLabelIds(map(true))).toEqual(['a', 'b']);
+    expect(renderedLabelIds(map(false))).toEqual([]);
   });
 });
