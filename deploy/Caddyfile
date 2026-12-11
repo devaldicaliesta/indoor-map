@@ -41,32 +41,64 @@
 	header @api ?Access-Control-Allow-Origin "*"
 }
 
+# Layanan penuh (T-607): permintaan menunggu antrean singkat, lalu ditolak dengan 503 "server
+# sedang sibuk" alih-alih menumpuk sampai container kehabisan memori. Batas per layanan diatur di
+# .env (GATEWAY_MAX_*); angka bawaan dari uji beban di laporan-performa.md "Uji beban F2".
+(queue) {
+	lb_try_duration {$GATEWAY_QUEUE_SECONDS:5}s
+	lb_try_interval 100ms
+	# IP klien dari gateway, bukan dari header kiriman klien: batas laju per IP di Edge Function
+	# membaca X-Real-IP lebih dulu.
+	header_up X-Real-IP {remote_host}
+}
+
 (gateway) {
 	# Snapshot venue besar ±7 MB JSON; terkompresi ±2 MB (Storage tidak mengompresi sendiri).
 	encode zstd gzip
 	handle_path /auth/v1/* {
-		reverse_proxy auth:9999
+		reverse_proxy auth:9999 {
+			unhealthy_request_count {$GATEWAY_MAX_AUTH:100}
+			import queue
+		}
 	}
 	handle_path /rest/v1/* {
-		reverse_proxy rest:3000
+		reverse_proxy rest:3000 {
+			unhealthy_request_count {$GATEWAY_MAX_REST:200}
+			import queue
+		}
 	}
 	handle_path /storage/v1/* {
 		request_body {
 			max_size 60MB
 		}
-		reverse_proxy storage:5000
+		reverse_proxy storage:5000 {
+			unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
+			import queue
+		}
 	}
 	handle_path /functions/v1/* {
-		reverse_proxy functions:9000
+		reverse_proxy functions:9000 {
+			unhealthy_request_count {$GATEWAY_MAX_FUNCTIONS:100}
+			import queue
+		}
 	}
 	handle_path /cad/* {
 		request_body {
 			max_size 60MB
 		}
-		reverse_proxy cad:8090
+		reverse_proxy cad:8090 {
+			import queue
+		}
 	}
 	handle {
 		respond 404
+	}
+	# Hanya 503 dari gateway sendiri (layanan penuh atau mati); 503 dari layanan diteruskan apa adanya.
+	handle_errors 503 {
+		header Access-Control-Allow-Origin "*"
+		header Retry-After {$GATEWAY_QUEUE_SECONDS:5}
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"code":"server_busy","message":"Server sedang sibuk. Coba lagi sebentar lagi."}` 503
 	}
 }
 

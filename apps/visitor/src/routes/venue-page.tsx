@@ -86,14 +86,14 @@ function Loading() {
   );
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+function LoadFailed({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <VisitorShell>
       <div className="grid justify-items-start gap-3">
         <PanelMessage
-          title={t('venue.loadFailedTitle')}
-          description={t('venue.loadFailedDescription')}
+          title={t(busy ? 'venue.busyTitle' : 'venue.loadFailedTitle')}
+          description={t(busy ? 'venue.busyDescription' : 'venue.loadFailedDescription')}
         />
         <Button onClick={onRetry}>{t('venue.retry')}</Button>
       </div>
@@ -129,7 +129,8 @@ function VenueView({ venueId }: { venueId: VenueId }) {
         </VisitorShell>
       );
     }
-    return <LoadFailed onRetry={() => void snapshot.refetch()} />;
+    const busy = snapshot.error instanceof DataError && snapshot.error.kind === 'busy';
+    return <LoadFailed busy={busy} onRetry={() => void snapshot.refetch()} />;
   }
 
   return <SnapshotExplorer key={venueId} snapshot={snapshot.data} link={link} />;

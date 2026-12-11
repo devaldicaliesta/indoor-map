@@ -1,0 +1,35 @@
+// Layar Info Point: heartbeat tiap 30 detik (T-561) dan event/promosi tiap menit (T-583).
+import { check, sleep } from 'k6';
+import http from 'k6/http';
+import { API, anonHeaders, gzip, INFO_POINT_CODE, INFO_POINT_VENUE } from '../lib/common.js';
+
+function heartbeat() {
+  const res = http.post(
+    `${API}/rest/v1/rpc/info_point_heartbeat`,
+    JSON.stringify({
+      p_venue_id: INFO_POINT_VENUE,
+      p_code: INFO_POINT_CODE,
+      p_token: '',
+      p_loaded_version: 1,
+    }),
+    {
+      headers: { ...anonHeaders, 'Content-Type': 'application/json' },
+      tags: { kind: 'heartbeat' },
+    },
+  );
+  check(res, { 'heartbeat 200': (r) => r.status === 200 });
+}
+
+/** Satu menit layar Info Point: dua heartbeat dan satu pembacaan event. */
+export function infoPoint() {
+  heartbeat();
+  const now = new Date().toISOString();
+  const events = http.get(
+    `${API}/rest/v1/events?select=id,kind,title_id,image_path,starts_at,ends_at&venue_id=eq.${INFO_POINT_VENUE}&status=eq.active&last_ends_at=gt.${now}`,
+    { headers: { ...anonHeaders, ...gzip }, tags: { kind: 'api', name: 'events' } },
+  );
+  check(events, { 'event 200': (r) => r.status === 200 });
+  sleep(30);
+  heartbeat();
+  sleep(30);
+}
