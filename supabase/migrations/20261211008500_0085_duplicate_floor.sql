@@ -232,6 +232,43 @@ $$;
 revoke execute on function public.duplicate_floor(uuid, text, integer, text, text) from public, anon;
 grant execute on function public.duplicate_floor(uuid, text, integer, text, text) to authenticated;
 
+-- Pemberhentian yang memakai node jalur buatan pengguna ditandai, agar melepas lantai atau
+-- menghapus konektor mengembalikan node itu menjadi jalur, bukan menghapusnya beserta edgenya.
+alter table public.connector_stops add column node_reused boolean not null default false;
+
+-- Melepas pemberhentian konektor di luar `p_keep` (null = semua).
+create function app.release_connector_stops(p_connector_id uuid, p_keep uuid[]) returns void
+language sql
+set search_path = ''
+as $$
+  update public.nav_nodes n set role = 'path'
+  from public.connector_stops s
+  where s.connector_id = p_connector_id and s.node_id = n.id and s.node_reused
+    and (p_keep is null or s.floor_id <> all(p_keep));
+  delete from public.connector_stops s
+  where s.connector_id = p_connector_id and s.node_reused
+    and (p_keep is null or s.floor_id <> all(p_keep));
+  delete from public.nav_nodes n
+  using public.connector_stops s
+  where s.connector_id = p_connector_id and s.node_id = n.id
+    and (p_keep is null or s.floor_id <> all(p_keep));
+$$;
+revoke execute on function app.release_connector_stops(uuid, uuid[]) from public, anon;
+grant execute on function app.release_connector_stops(uuid, uuid[]) to authenticated;
+
+create or replace function public.delete_connector(p_id uuid) returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not app.can_edit() then
+    raise exception 'Anda tidak memiliki izin untuk mengubah konektor.' using errcode = '42501';
+  end if;
+  perform app.release_connector_stops(p_id, null);
+  delete from public.connectors where id = p_id;
+end
+$$;
+
 create or replace function public.save_connector(
   p_id uuid,
   p_venue_id uuid,
@@ -309,10 +346,9 @@ begin
         direction = excluded.direction,
         is_accessible = excluded.is_accessible;
 
-  -- Lantai yang dilepas: node pemberhentiannya dihapus; pemberhentian dan edge ikut (cascade).
-  delete from public.nav_nodes n
-  using public.connector_stops s
-  where s.connector_id = p_id and s.node_id = n.id and s.floor_id <> all(v_floors);
+  -- Lantai yang dilepas: node jalur yang dipakai ulang kembali menjadi jalur beserta edgenya;
+  -- node konektor lain dihapus, pemberhentian dan edgenya ikut (cascade).
+  perform app.release_connector_stops(p_id, v_floors);
 
   -- Lantai baru: node jalur yang sudah berada di posisi konektor (±0,1 m) dipakai sebagai
   -- pemberhentian, sehingga lantai hasil duplikasi langsung tersambung lewat jalurnya sendiri.
@@ -348,10 +384,10 @@ begin
     where not exists (select 1 from reused r where r.floor_id = t.floor_id)
     returning id, nav_nodes.floor_id
   )
-  insert into public.connector_stops (connector_id, floor_id, node_id)
-  select p_id, a.floor_id, a.id from added a
+  insert into public.connector_stops (connector_id, floor_id, node_id, node_reused)
+  select p_id, a.floor_id, a.id, false from added a
   union all
-  select p_id, r.floor_id, r.id from reused r;
+  select p_id, r.floor_id, r.id, true from reused r;
 
   return query
     select s.floor_id, s.node_id from public.connector_stops s where s.connector_id = p_id;

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('e5340000-0000-4000-8000-000000000001', 'ad@dup.test'),
@@ -237,6 +237,35 @@ select is(
    where s.floor_id = 'c5340000-0000-4000-8000-000000000001' and n.role = 'connector'
      and n.id <> '95340000-0000-4000-8000-000000000003'),
   1, 'Lantai tanpa node jalur di posisi konektor tetap mendapat node konektor baru'
+);
+
+-- Melepas lantai salinan dari lift: node jalur yang dipakai ulang kembali menjadi jalur dengan
+-- edgenya; menghapus lift menghapus node konektor yang dibuatnya saja.
+select lives_ok(
+  $$ select public.save_connector(
+       'd5340000-0000-4000-8000-000000000001', 'a5340000-0000-4000-8000-00000000000a', 'elevator',
+       'Lift', true,
+       array['c5340000-0000-4000-8000-000000000001'::uuid, 'c5340000-0000-4000-8000-000000000002'::uuid],
+       106.8002, -6.17015) $$,
+  'Lantai salinan dilepas dari lift'
+);
+select results_eq(
+  $$ select n.role::text,
+            (select count(*)::int from public.nav_edges e where e.to_node_id = n.id or e.from_node_id = n.id)
+     from public.nav_nodes n, copy_result r
+     where n.id = extensions.uuid_generate_v5(r.id, '95340000-0000-4000-8000-000000000003') $$,
+  $$ values ('path', 1) $$,
+  'Node yang dipakai ulang kembali menjadi jalur beserta edgenya'
+);
+select lives_ok(
+  $$ select public.delete_connector('d5340000-0000-4000-8000-000000000001') $$,
+  'Lift dihapus'
+);
+select is(
+  (select count(*)::int from public.nav_nodes
+   where floor_id in ('c5340000-0000-4000-8000-000000000001', 'c5340000-0000-4000-8000-000000000002')
+     and role = 'connector' and id <> '95340000-0000-4000-8000-000000000003'),
+  0, 'Node konektor yang dibuat lift ikut terhapus'
 );
 
 select * from finish();
