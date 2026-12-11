@@ -1,5 +1,5 @@
 // Puncak (TC-LOAD-03): 1.000 pengunjung (5× normal) + 20 Admin selama 10 menit.
-import { signIn } from '../lib/common.js';
+import { LATENCY_REPORT, signIn } from '../lib/common.js';
 import { setupVisitor } from '../scenarios/visitor.js';
 
 export { admin } from '../scenarios/admin.js';
@@ -22,6 +22,7 @@ export const options = {
     admins: ramp(20, 'admin'),
   },
   thresholds: {
+    ...LATENCY_REPORT,
     http_req_failed: ['rate<0.05'],
     'http_req_duration{kind:snapshot}': ['p(95)<5000'],
     'http_req_duration{kind:api}': ['p(95)<2000'],

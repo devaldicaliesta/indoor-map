@@ -1,5 +1,6 @@
 // Kelebihan beban (TC-LOAD-15): jauh di atas titik batas. Lulus bila server menolak dengan rapi
 // (503 "server_busy" dari gateway) alih-alih koneksi putus, 502/504, atau container restart.
+import { LATENCY_REPORT } from '../lib/common.js';
 import { setupVisitor } from '../scenarios/visitor.js';
 
 export { visitor } from '../scenarios/visitor.js';
@@ -21,6 +22,7 @@ export const options = {
     },
   },
   thresholds: {
+    ...LATENCY_REPORT,
     'http_reqs{status:0}': ['count<10'],
     'http_reqs{status:502}': ['count==0'],
     'http_reqs{status:504}': ['count==0'],

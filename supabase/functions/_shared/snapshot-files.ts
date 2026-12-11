@@ -29,7 +29,7 @@ const cacheFor = (bucket: SnapshotBucket, cacheControl: string) =>
 
 export async function putSnapshotFile(
   path: string,
-  body: string,
+  body: string | Uint8Array<ArrayBuffer>,
   cacheControl: string,
   bucket: SnapshotBucket = PUBLIC_BUCKET,
 ) {
@@ -39,6 +39,7 @@ export async function putSnapshotFile(
       ...serviceHeaders,
       'x-upsert': 'true',
       'cache-control': cacheFor(bucket, cacheControl),
+      ...(typeof body === 'string' ? {} : { 'content-type': 'application/gzip' }),
     },
     body,
   });
@@ -77,6 +78,14 @@ export async function readVersionFile(venueId: string, version: number): Promise
   return (await response.json()) as Snapshot;
 }
 
+/** Sufiks salinan graf yang sudah dikompresi gzip; gateway on-premise menyajikannya apa adanya. */
+export const GZIP_SUFFIX = '.gz';
+
+async function gzip(text: string): Promise<Uint8Array<ArrayBuffer>> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 /**
  * `latest.json` tanpa graf + `v{n}.graph.json`. Graf ditulis lebih dulu agar Visitor yang membaca
  * `latest.json` baru selalu menemukan berkas grafnya. Venue ber-slug juga mendapat penunjuk
@@ -86,7 +95,14 @@ export async function readVersionFile(venueId: string, version: number): Promise
 export async function writeLatest(venueId: string, snapshot: Snapshot) {
   const { slug, isPrivate, bucket } = await venueStorage(venueId);
   const { core, graph } = splitSnapshot(snapshot);
-  await putSnapshotFile(`${venueId}/${core.graphPath}`, JSON.stringify(graph), IMMUTABLE, bucket);
+  const graphJson = JSON.stringify(graph);
+  // Graf venue besar ±6 MB: dikompresi sekali di sini, bukan oleh gateway untuk setiap pengunjung
+  // baru (deploy/Caddyfile, T-607). Hanya bucket publik; venue privat dibaca lewat API Storage.
+  if (!isPrivate) {
+    const path = `${venueId}/${core.graphPath}${GZIP_SUFFIX}`;
+    await putSnapshotFile(path, await gzip(graphJson), IMMUTABLE, bucket);
+  }
+  await putSnapshotFile(`${venueId}/${core.graphPath}`, graphJson, IMMUTABLE, bucket);
   await putSnapshotFile(`${venueId}/latest.json`, JSON.stringify(core), REVALIDATE, bucket);
   if (isPrivate) {
     await putSnapshotFile(`${venueId}/latest.json`, PRIVATE_MARKER, REVALIDATE, PUBLIC_BUCKET);
@@ -146,7 +162,10 @@ const isServiceMarker = (body: string | null) =>
 export async function moveVenueSnapshots(venueId: string, isPrivate: boolean) {
   const from: SnapshotBucket = isPrivate ? PUBLIC_BUCKET : PRIVATE_BUCKET;
   const to: SnapshotBucket = isPrivate ? PRIVATE_BUCKET : PUBLIC_BUCKET;
-  const paths = await listVenueFiles(from, venueId);
+  const all = await listVenueFiles(from, venueId);
+  // Salinan .gz hanya turunan graf publik: tidak disalin (dibaca sebagai teks akan rusak), tetapi
+  // ikut dihapus. Saat venue kembali publik, gateway memakai .json sampai publish berikutnya.
+  const paths = all.filter((p) => !p.endsWith(GZIP_SUFFIX));
   const ordered = [...paths.filter((p) => !isLatest(p)), ...paths.filter(isLatest)];
   let publicLatest: string | null = null;
   for (const path of ordered) {
@@ -163,10 +182,10 @@ export async function moveVenueSnapshots(venueId: string, isPrivate: boolean) {
     }
     await removeFiles(
       PUBLIC_BUCKET,
-      paths.filter((p) => !isLatest(p)),
+      all.filter((p) => !isLatest(p)),
     );
   } else {
-    await removeFiles(PRIVATE_BUCKET, paths);
+    await removeFiles(PRIVATE_BUCKET, all);
   }
 }
 

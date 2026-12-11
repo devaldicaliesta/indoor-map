@@ -31,6 +31,16 @@ export const NORMAL_THRESHOLDS = {
   'http_req_duration{kind:heartbeat}': ['p(95)<1000'],
 };
 
+/**
+ * Ambang longgar yang hanya membuat k6 melaporkan p95 per jenis permintaan di ringkasan
+ * (k6 hanya mencetak sub-metrik yang punya ambang).
+ */
+export const LATENCY_REPORT = Object.fromEntries(
+  ['page', 'asset', 'snapshot', 'graph', 'api', 'analytics', 'heartbeat', 'table', 'login'].map(
+    (kind) => [`http_req_duration{kind:${kind}}`, ['p(95)<600000']],
+  ),
+);
+
 /** Masuk sekali di awal sebagai Admin uji; token dibagi semua VU Admin. */
 export function signIn() {
   const login = http.post(

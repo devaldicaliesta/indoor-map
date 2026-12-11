@@ -38,7 +38,9 @@ sampler=$!
 trap 'kill $sampler 2>/dev/null || true' EXIT
 
 status=0
-docker run --rm --network host -v "$here:/scripts:ro" -v "$out:/out" \
+# LOAD_K6_CPUSET memisahkan inti k6 dari server bila keduanya satu mesin (mis. 2,3).
+# shellcheck disable=SC2086
+docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} --user "$(id -u):$(id -g)" -v "$here:/scripts:ro" -v "$out:/out" \
   -e LOAD_API_URL="https://$api_domain" -e LOAD_VISITOR_URL="https://$visitor_domain" \
   -e LOAD_ANON_KEY="$anon" -e LOAD_VENUE_ID="$(read_json venueId)" \
   -e LOAD_LOCATION_ID="$(read_json targetLocationId)" \

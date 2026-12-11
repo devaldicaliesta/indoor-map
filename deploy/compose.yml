@@ -181,6 +181,13 @@ services:
       PANDUARAH_DEMO: ${PANDUARAH_DEMO:-0}
       VISITOR_DOMAIN: ${VISITOR_DOMAIN}
       TLS_DIRECTIVE: ${TLS_DIRECTIVE}
+      # Batas permintaan bersamaan per layanan sebelum gateway menjawab "server sedang sibuk"
+      # (deploy/Caddyfile). Bawaan dari uji beban; naikkan hanya di server yang lebih besar.
+      GATEWAY_MAX_REST: ${GATEWAY_MAX_REST:-200}
+      GATEWAY_MAX_STORAGE: ${GATEWAY_MAX_STORAGE:-200}
+      GATEWAY_MAX_AUTH: ${GATEWAY_MAX_AUTH:-100}
+      GATEWAY_MAX_FUNCTIONS: ${GATEWAY_MAX_FUNCTIONS:-100}
+      GATEWAY_QUEUE_SECONDS: ${GATEWAY_QUEUE_SECONDS:-5}
     volumes:
       - ./certs:/certs:ro
       - caddy-data:/data

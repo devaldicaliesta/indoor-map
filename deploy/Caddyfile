@@ -71,9 +71,38 @@
 		request_body {
 			max_size 60MB
 		}
-		reverse_proxy storage:5000 {
-			unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
-			import queue
+		# Graf terbit (±6 MB) punya salinan gzip dari publish: dikirim apa adanya, tanpa kompresi
+		# ulang per pengunjung. Publikasi lama tanpa salinan itu jatuh ke berkas .json biasa.
+		@graph_gz {
+			method GET HEAD
+			path_regexp ^/object/public/snapshots/[^/]+/v[0-9]+\.graph\.json$
+			header Accept-Encoding *gzip*
+		}
+		handle @graph_gz {
+			rewrite * {path}.gz
+			reverse_proxy storage:5000 {
+				unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
+				import queue
+				@stored status 200
+				handle_response @stored {
+					# Ditunda (>) agar menimpa header dari Storage yang disalin copy_response.
+					header >Content-Type "application/json"
+					header >Content-Encoding gzip
+					header >Vary Accept-Encoding
+					copy_response
+				}
+				handle_response {
+					rewrite * {http.request.orig_uri.path}
+					uri strip_prefix /storage/v1
+					reverse_proxy storage:5000
+				}
+			}
+		}
+		handle {
+			reverse_proxy storage:5000 {
+				unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
+				import queue
+			}
 		}
 	}
 	handle_path /functions/v1/* {
@@ -110,7 +139,9 @@
 	@entry path / /index.html /sw.js /manifest.webmanifest /prefetch.js
 	header @entry Cache-Control "no-cache"
 	try_files {path} /index.html
-	file_server
+	file_server {
+		precompressed gzip
+	}
 }
 
 {$API_DOMAIN} {

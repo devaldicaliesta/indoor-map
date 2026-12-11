@@ -27,7 +27,7 @@ function openPage(returning) {
     'GET',
     `${VISITOR}${path}`,
     null,
-    { headers: gzip, tags: { kind: 'asset' } },
+    { headers: gzip, tags: { kind: 'asset' }, responseType: 'none' },
   ]);
   if (assets.length) {
     for (const res of http.batch(assets)) check(res, { 'aset 200': (r) => r.status === 200 });
@@ -46,7 +46,12 @@ function loadSnapshot(returning, etag) {
   if (returning || snapshot.status !== 200) return;
   const graphPath = snapshot.json('graphPath');
   if (!graphPath) return;
-  const graph = http.get(snapshotUrl(graphPath), { headers: gzip, tags: { kind: 'graph' } });
+  // Isi graf (±6 MB) tidak dibaca; tanpa disimpan, k6 sanggup menjalankan ribuan VU.
+  const graph = http.get(snapshotUrl(graphPath), {
+    headers: gzip,
+    tags: { kind: 'graph' },
+    responseType: 'none',
+  });
   check(graph, { 'graf 200': (r) => r.status === 200 });
 }
 
@@ -84,6 +89,7 @@ function sendAnalytics(events) {
         'Content-Type': 'application/json',
       },
       tags: { kind: 'analytics' },
+      responseCallback: http.expectedStatuses(202, 429),
     },
   );
   // 429 = batas laju per IP (ANALYTICS_RATE_PER_MINUTE): semua VU k6 berasal dari satu IP,

@@ -86,14 +86,15 @@ function Loading() {
   );
 }
 
-function LoadFailed({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
+function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
+  const busy = error instanceof DataError && error.kind === 'busy';
   return (
     <VisitorShell>
       <div className="grid justify-items-start gap-3">
         <PanelMessage
-          title={t(busy ? 'venue.busyTitle' : 'venue.loadFailedTitle')}
-          description={t(busy ? 'venue.busyDescription' : 'venue.loadFailedDescription')}
+          title={busy ? t('venue.busyTitle') : t('venue.loadFailedTitle')}
+          description={busy ? t('venue.busyDescription') : t('venue.loadFailedDescription')}
         />
         <Button onClick={onRetry}>{t('venue.retry')}</Button>
       </div>
@@ -129,8 +130,7 @@ function VenueView({ venueId }: { venueId: VenueId }) {
         </VisitorShell>
       );
     }
-    const busy = snapshot.error instanceof DataError && snapshot.error.kind === 'busy';
-    return <LoadFailed busy={busy} onRetry={() => void snapshot.refetch()} />;
+    return <LoadFailed error={snapshot.error} onRetry={() => void snapshot.refetch()} />;
   }
 
   return <SnapshotExplorer key={venueId} snapshot={snapshot.data} link={link} />;
@@ -242,7 +242,7 @@ function SlugVenueView({ slug }: { slug: VenueSlug }) {
     if (venue.error instanceof DataError && venue.error.kind === 'not_found') {
       return <Unavailable />;
     }
-    return <LoadFailed onRetry={() => void venue.refetch()} />;
+    return <LoadFailed error={venue.error} onRetry={() => void venue.refetch()} />;
   }
   return <VenueView venueId={venue.data} />;
 }
