@@ -19,6 +19,7 @@ permintaan, tidak disimpan, dan layanan tidak menyentuh database.
 | `POST` | `/inspect` | DXF | `{ layers: [{name, entities}], unit, metersPerUnit, extents }` |
 | `POST` | `/render?layer=A&layer=B&maxPx=4000` | DXF | `{ svg, widthPx, heightPx, extents }` |
 | `POST` | `/scan?sensitivity=low|medium|high` | PNG/JPEG | `{ widthPx, heightPx, rooms: [{points, confidence}], walls: [{points, confidence}] }` |
+| `POST` | `/vectors?frame=A&wall=W&room=R&maxPx=4000` | DXF | `{ widthPx, heightPx, rooms: [{points, confidence}], walls: [{points, confidence}] }` |
 | `GET` | `/health` | – | `{ ok: true }` |
 
 Setiap `POST` wajib membawa `Authorization: Bearer <token sesi Supabase>`. Layanan memeriksa:
@@ -48,6 +49,18 @@ untuk diproses. Batas: sisi gambar 8000 px (**413** `too_large_px`), bukan PNG/J
 `invalid_image`), kepekaan tidak dikenal (**400**), lebih dari 30 detik (**422** `timeout`).
 `confidence` 0–1: ruang dari kedekatan bentuk ke persegi panjang dan jumlah titik sudut, dinding
 dari panjang dan apakah sejajar sumbu. Admin tidak memilih otomatis yang di bawah 0,6.
+
+### Vektor DXF (`/vectors`)
+
+Untuk denah aktif yang berasal dari DXF. `frame` = layer gambar denah aktif (`cad_layers`):
+koordinat hasil dalam piksel gambar yang `/render` buat dari layer itu (bingkai dan skala sama),
+sehingga Admin memakai georeferensi dan pemeriksaan yang sama dengan `/scan`. Dinding: semua
+entitas di layer `wall` (garis, polyline, busur, spline) diluruskan dengan toleransi 0,5 px;
+polyline tertutup menjadi garis keliling. Ruang: polyline tertutup di layer `room`; tanpa
+`room`, ruang dicari dari daerah tertutup di antara garis dinding (dinding digambar 3 px, celah
+sambungan ≤ 6 px ditutup, lalu pencari ruang `/scan` kepekaan sedang). `confidence` 1 untuk
+dinding dan ruang dari layer ruang. Batas: 5000 dinding atau ruang (**422** `too_many`), 2000
+titik per objek, 30 detik.
 
 ## Konfigurasi
 

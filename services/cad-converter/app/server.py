@@ -3,6 +3,8 @@
 POST /inspect          badan = DXF → {layers, unit, metersPerUnit, extents}
 POST /render?layer=…   badan = DXF → {svg, widthPx, heightPx, extents}
 POST /scan?sensitivity= badan = PNG/JPG → {widthPx, heightPx, rooms, walls} dalam piksel
+POST /vectors?frame=…&wall=…&room=… badan = DXF → {widthPx, heightPx, rooms, walls} dalam piksel
+    gambar denah yang dirender dari layer `frame`
 GET  /health
 """
 
@@ -20,6 +22,7 @@ import cv2
 
 from app.converter import ConversionError, inspect_dxf, render_svg
 from app.scan import scan_image
+from app.vectors import extract_vectors
 
 # Sama dengan batas berkas denah di Admin dan bucket Storage.
 MAX_BYTES = 50 * 1024 * 1024
@@ -29,7 +32,7 @@ MAX_BYTES = 50 * 1024 * 1024
 TokenCheck = Callable[[str], str]
 
 CAD_FEATURE = "cad_import"
-PATHS = ("/inspect", "/render", "/scan")
+PATHS = ("/inspect", "/render", "/scan", "/vectors")
 LOCKED = {
     "/scan": "Scan denah termasuk fitur Impor denah CAD (DXF) yang tidak ada di paket lisensi ini.",
 }
@@ -162,6 +165,18 @@ def make_handler(allowed_origins: set[str], check_token: TokenCheck | None):
                     self._json(200, inspect_dxf(data).as_json())
                 elif url.path == "/scan":
                     self._json(200, scan_image(data, query.get("sensitivity", ["medium"])[0]))
+                elif url.path == "/vectors":
+                    max_px = int(query.get("maxPx", ["4000"])[0])
+                    self._json(
+                        200,
+                        extract_vectors(
+                            data,
+                            query.get("frame", []),
+                            query.get("wall", []),
+                            query.get("room", []),
+                            max_px,
+                        ),
+                    )
                 else:
                     max_px = int(query.get("maxPx", ["4000"])[0])
                     self._json(200, render_svg(data, query.get("layer", []), max_px))

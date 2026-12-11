@@ -126,3 +126,43 @@ describe('scan denah', () => {
     );
   });
 });
+
+describe('vektor DXF', () => {
+  const dxf = new Blob(['0\nSECTION'], { type: 'application/dxf' });
+  const result = {
+    widthPx: 1000,
+    heightPx: 500,
+    rooms: [],
+    walls: [
+      {
+        points: [
+          [0, 0],
+          [500, 0],
+        ],
+        confidence: 1,
+      },
+    ],
+  };
+
+  it('mengirim layer bingkai, dinding, dan ruang lalu membaca hasilnya', async () => {
+    const { calls, fetcher } = stub(200, result);
+    const cad = createCadConverterRepository(session, 'http://cad.local', fetcher);
+    await expect(
+      cad.vectors(dxf, { frame: ['A-WALL', 'A DOOR'], walls: ['A-WALL'], rooms: [] }),
+    ).resolves.toEqual(result);
+    expect(calls[0]?.url).toBe(
+      'http://cad.local/vectors?frame=A-WALL&frame=A+DOOR&wall=A-WALL&maxPx=4000',
+    );
+  });
+
+  it('balasan rusak ditolak', async () => {
+    const { fetcher } = stub(200, { widthPx: 10, heightPx: 10, rooms: 'x', walls: [] });
+    await expect(
+      createCadConverterRepository(session, 'http://cad.local', fetcher).vectors(dxf, {
+        frame: ['A'],
+        walls: ['A'],
+        rooms: [],
+      }),
+    ).rejects.toThrow('vektor DXF tidak terbaca');
+  });
+});

@@ -28,6 +28,11 @@ tepi, dan sudut siku fitur lain; tahan Alt untuk mematikannya sementara.
 **Scan denah** mendeteksi dinding dan ruang dari gambar denah lantai, lalu Anda memilih hasil
 yang dimasukkan sebagai fitur. Periksa dan rapikan hasilnya sebelum publish.
 
+Bila denah aktif berasal dari DXF, pilih sumber **Vektor DXF** untuk mengambil garis aslinya:
+centang layer dinding (layer bernama dinding/wall dicentang otomatis) dan, bila ada, layer ruang
+berisi polyline tertutup. Tanpa layer ruang, ruang dicari dari daerah yang tertutup dinding.
+Hasilnya ditempatkan lewat georeferensi denah dan diimpor sebagai draft yang bisa dirapikan.
+
 ## Properti
 
 Pilih satu fitur untuk mengisi jenis, kode unit, tinggi 3D, dan [lokasi](/help/locations) yang

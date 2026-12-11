@@ -69,6 +69,8 @@ export interface FloorPlansRepository {
   signedUrls(paths: string[]): Promise<string[]>;
   /** Gambar tampil denah (raster PNG/JPG) untuk scan; tidak disimpan di tempat lain. */
   downloadImage(plan: Pick<FloorPlan, 'rasterPath' | 'sourcePath'>): Promise<Blob>;
+  /** Berkas asli yang diunggah (DXF untuk impor vektor). */
+  downloadSource(plan: Pick<FloorPlan, 'sourcePath'>): Promise<Blob>;
 }
 
 export function createFloorPlansRepository(db: Db): FloorPlansRepository {
@@ -191,6 +193,12 @@ export function createFloorPlansRepository(db: Db): FloorPlansRepository {
       const { data, error } = await db.storage
         .from(BUCKET)
         .download(plan.rasterPath ?? plan.sourcePath);
+      if (error) throw toDataError(error);
+      return data;
+    },
+
+    async downloadSource(plan) {
+      const { data, error } = await db.storage.from(BUCKET).download(plan.sourcePath);
       if (error) throw toDataError(error);
       return data;
     },

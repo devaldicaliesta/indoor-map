@@ -50,6 +50,16 @@ class ServerTest(unittest.TestCase):
         status, body, _ = self.post("/render?layer=DINDING&layer=PINTU&maxPx=1000", sample_dxf())
         self.assertEqual((status, body["widthPx"], body["heightPx"]), (200, 1000, 500))
 
+    def test_vectors(self):
+        path = "/vectors?frame=DINDING&frame=PINTU&wall=DINDING&maxPx=1000"
+        status, body, _ = self.post(path, sample_dxf())
+        self.assertEqual((status, body["widthPx"], body["heightPx"]), (200, 1000, 500))
+        self.assertEqual((len(body["walls"]), len(body["rooms"])), (2, 2))
+        status, body, _ = self.post("/vectors?frame=DINDING", sample_dxf())
+        self.assertEqual((status, body["code"]), (422, "no_layers"))
+        status, body, _ = self.post(path, sample_dxf(), token="tanpa-fitur")
+        self.assertEqual((status, body["code"]), (403, "feature_locked"))
+
     def test_scan(self):
         status, body, _ = self.post("/scan?sensitivity=high", SIMPLE_PLAN)
         self.assertEqual((status, body["widthPx"], len(body["rooms"])), (200, 1200, 4))

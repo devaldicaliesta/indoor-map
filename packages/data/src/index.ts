@@ -22,6 +22,7 @@ export type {
   CadInspection,
   CadLayer,
   CadRender,
+  CadVectorLayers,
 } from './repositories/cad-converter';
 export type { CategoriesRepository, CategoryWithUsage } from './repositories/categories';
 export type { ClosurePageFilters, ClosuresRepository } from './repositories/closures';
