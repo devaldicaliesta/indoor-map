@@ -115,6 +115,17 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
     }
     case 'publish': {
       const venue = str(details.venue, 'venue');
+      if (details.origin === 'scheduled_failed') {
+        const runAt = dateTimeText(details.run_at, details.timezone);
+        return {
+          subject: `Publish terjadwal ${venue} gagal`,
+          paragraphs: [
+            greeting,
+            `Publish terjadwal peta ${venue}${runAt ? ` pada ${runAt}` : ''} dibatalkan: ${sentence(str(details.error, 'alasan tidak diketahui'))}`,
+            'Versi yang sedang dibaca pengunjung tidak berubah. Perbaiki draft di halaman Publish, lalu terbitkan atau jadwalkan lagi.',
+          ],
+        };
+      }
       const actor = str(details.actor, 'pengguna lain');
       const at = dateTimeText(details.at, details.timezone);
       const action =
@@ -125,7 +136,7 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
         subject: `Peta ${venue} ${details.origin === 'rollback' ? 'dikembalikan' : 'diterbitkan'}`,
         paragraphs: [
           greeting,
-          `Peta ${venue} ${action} oleh ${actor}${at ? ` pada ${at}` : ''}. Pengunjung melihat versi ini saat membuka peta berikutnya.`,
+          `Peta ${venue} ${action} ${details.scheduled === true ? 'sesuai jadwal dari' : 'oleh'} ${actor}${at ? ` pada ${at}` : ''}. Pengunjung melihat versi ini saat membuka peta berikutnya.`,
         ],
       };
     }

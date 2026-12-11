@@ -64,3 +64,42 @@ export function useDraftChanges(venueId: VenueId) {
 export function useDraftPreview(venueId: VenueId) {
   return useMutation({ mutationFn: () => data.publications.preview(venueId) });
 }
+
+const schedulesKey = (venueId: VenueId) => ['publish-schedules', venueId] as const;
+
+/**
+ * Jadwal publish venue. Selama ada jadwal menunggu, daftar diperbarui berkala agar hasil yang
+ * dijalankan server (terbit atau gagal) tampil tanpa memuat ulang halaman.
+ */
+export function usePublishSchedules(venueId: VenueId) {
+  return useQuery({
+    queryKey: schedulesKey(venueId),
+    queryFn: () => data.publishSchedules.list(venueId),
+    refetchInterval: (query) =>
+      query.state.data?.some((s) => s.status === 'pending' || s.status === 'running')
+        ? 30_000
+        : false,
+  });
+}
+
+function useRefreshSchedules(venueId: VenueId) {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: schedulesKey(venueId) });
+}
+
+export function useSchedulePublish(venueId: VenueId) {
+  const refresh = useRefreshSchedules(venueId);
+  return useMutation({
+    mutationFn: ({ runAt, notes }: { runAt: string; notes: string }) =>
+      data.publishSchedules.schedule(venueId, runAt, notes),
+    onSettled: refresh,
+  });
+}
+
+export function useCancelSchedule(venueId: VenueId) {
+  const refresh = useRefreshSchedules(venueId);
+  return useMutation({
+    mutationFn: (id: string) => data.publishSchedules.cancel(id),
+    onSettled: refresh,
+  });
+}

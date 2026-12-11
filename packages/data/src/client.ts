@@ -65,6 +65,10 @@ import {
   createPublicationsRepository,
   type PublicationsRepository,
 } from './repositories/publications';
+import {
+  createPublishSchedulesRepository,
+  type PublishSchedulesRepository,
+} from './repositories/publish-schedules';
 import { createSnapshotsRepository, type SnapshotsRepository } from './repositories/snapshots';
 import {
   createSystemHealthRepository,
@@ -130,6 +134,7 @@ export interface DataClient {
   originPoints: OriginPointsRepository;
   profiles: ProfilesRepository;
   publications: PublicationsRepository;
+  publishSchedules: PublishSchedulesRepository;
   snapshots: SnapshotsRepository;
   /** Kesehatan sistem dari agen server (T-597); hanya Super Admin. */
   systemHealth: SystemHealthRepository;
@@ -183,6 +188,7 @@ export function createRepositories(db: Db, endpoint?: DataClientConfig): DataCli
     originPoints: createOriginPointsRepository(db),
     profiles,
     publications: createPublicationsRepository(db),
+    publishSchedules: createPublishSchedulesRepository(db),
     snapshots: createSnapshotsRepository(db),
     trial: createTrialRepository(db),
     systemHealth: createSystemHealthRepository(db),

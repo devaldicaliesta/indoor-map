@@ -22,6 +22,7 @@ import {
   useValidateDraft,
 } from './queries';
 import { ReleaseDialog } from './release-dialog';
+import { ScheduleButton, SchedulePanel } from './schedule-panel';
 import { ValidationPanel } from './validation-panel';
 import { VersionHistory } from './version-history';
 
@@ -124,14 +125,17 @@ function VenuePublish({ venueId }: { venueId: VenueId }) {
   const visitorUrl = usePublicVisitorUrl();
   const venue = useQuery({ queryKey: ['venue', venueId], queryFn: () => data.venues.get(venueId) });
   const active = useActivePublication(venueId);
+  const timezone = venue.data?.timezone ?? 'Asia/Jakarta';
   return (
     <div className="grid gap-6">
       <Can action="publish.publish">
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {venue.data ? <ScheduleButton venueId={venueId} timezone={timezone} /> : null}
           <PublishButton venueId={venueId} onBlocked={() => validation.mutate()} />
         </div>
       </Can>
       <ActiveVersion venueId={venueId} />
+      {venue.data ? <SchedulePanel venueId={venueId} timezone={timezone} /> : null}
       {venue.data ? (
         <Can action="venue.edit">
           <PrivacyPanel key={String(venue.data.isPrivate)} venue={venue.data} />
@@ -145,7 +149,7 @@ function VenuePublish({ venueId }: { venueId: VenueId }) {
           isPrivate={venue.data.isPrivate}
         />
       ) : null}
-      <VersionHistory venueId={venueId} timezone={venue.data?.timezone ?? 'Asia/Jakarta'} />
+      <VersionHistory venueId={venueId} timezone={timezone} />
       <Can action="publish.validate">
         <ChangeSummary
           changes={changes.data}

@@ -7,6 +7,7 @@ import {
   auditValueText,
   type PermissionModule,
 } from '@indoor/domain';
+import { inVenueTime } from '../../app/format';
 import { PERMISSION_MODULE_LABELS, ROLE_LABELS } from '../../app/navigation';
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
@@ -17,6 +18,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   user_deactivated: 'Pengguna dinonaktifkan',
   publish: 'Publish',
   rollback: 'Rollback',
+  publish_scheduled: 'Publish dijadwalkan',
+  publish_schedule_cancelled: 'Jadwal publish dibatalkan',
+  publish_schedule_failed: 'Publish terjadwal gagal',
   license_changed: 'Lisensi berubah',
   settings_changed: 'Pengaturan diubah',
   edit_lock_taken_over: 'Kunci edit diambil alih',
@@ -247,10 +251,23 @@ function describeDetails(event: AuditEvent): string {
       return [
         version && `${version}${source}`,
         typeof details.venue === 'string' ? details.venue : '',
+        typeof details.schedule_id === 'string' ? 'sesuai jadwal' : '',
       ]
         .filter(Boolean)
         .join(' · ');
     }
+    case 'publish_scheduled':
+    case 'publish_schedule_cancelled':
+    case 'publish_schedule_failed':
+      return [
+        typeof details.venue === 'string' ? details.venue : '',
+        typeof details.run_at === 'string'
+          ? `jadwal ${inVenueTime(details.run_at, typeof details.timezone === 'string' ? details.timezone : 'Asia/Jakarta')}`
+          : '',
+        typeof details.error === 'string' ? details.error : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'license_changed':
       return [
         typeof details.license_id === 'string' ? details.license_id : '',

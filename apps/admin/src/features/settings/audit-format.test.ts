@@ -76,6 +76,22 @@ describe('describeAuditDetails', () => {
     expect(describeAuditDetails(event('publish', {}))).toBe('');
   });
 
+  it('publish terjadwal menyebut venue, waktu di zona venue, dan alasan gagal', () => {
+    expect(
+      describeAuditDetails(
+        event('publish_schedule_failed', {
+          venue: 'RS Uji',
+          run_at: '2026-12-11T13:00:00Z',
+          timezone: 'Asia/Jakarta',
+          error: 'Publish dibatalkan: 2 Error validasi harus diperbaiki dulu.',
+        }),
+      ),
+    ).toMatch(/^RS Uji · jadwal 11 Des 2026,? 20[.:]00 WIB · Publish dibatalkan/);
+    expect(
+      describeAuditDetails(event('publish', { version: 3, venue: 'RS Uji', schedule_id: 'x' })),
+    ).toBe('Versi 3 · RS Uji · sesuai jadwal');
+  });
+
   it('duplikasi lantai menyebut lantai asal, lantai baru, dan jumlah objek', () => {
     expect(
       describeAuditDetails(

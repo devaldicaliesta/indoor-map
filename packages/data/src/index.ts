@@ -90,6 +90,7 @@ export type {
   PublicationsRepository,
   PublishResult,
 } from './repositories/publications';
+export type { PublishSchedulesRepository } from './repositories/publish-schedules';
 export {
   PRIVATE_NO_ACCESS,
   PRIVATE_VENUE,

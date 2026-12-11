@@ -66,6 +66,7 @@ export * from './permissions';
 export * from './pictograms';
 export * from './preview-message';
 export * from './profile';
+export * from './publish-schedule';
 export * from './qr';
 export * from './restricted-graph';
 export * from './safety';

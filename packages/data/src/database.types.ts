@@ -516,17 +516,20 @@ export type Database = {
           connector_id: string;
           floor_id: string;
           node_id: string;
+          node_reused: boolean;
         };
         ComputedFields: never;
         Insert: {
           connector_id: string;
           floor_id: string;
           node_id: string;
+          node_reused?: boolean;
         };
         Update: {
           connector_id?: string;
           floor_id?: string;
           node_id?: string;
+          node_reused?: boolean;
         };
         Relationships: [
           {
@@ -2023,6 +2026,77 @@ export type Database = {
           },
         ];
       };
+      publish_schedules: {
+        Row: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          publication_id?: string | null;
+          publication_version?: number | null;
+          run_at: string;
+          started_at?: string | null;
+          status?: string;
+          venue_id: string;
+        };
+        Update: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          publication_id?: string | null;
+          publication_version?: number | null;
+          run_at?: string;
+          started_at?: string | null;
+          status?: string;
+          venue_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'publish_schedules_cancelled_by_fkey';
+            columns: ['cancelled_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'publish_schedules_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'publish_schedules_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       search_aliases: {
         Row: {
           category_id: string | null;
@@ -2434,6 +2508,30 @@ export type Database = {
         Args: { p_change: Json; p_location_ids: string[]; p_venue_id: string };
         Returns: string;
       };
+      cancel_publish_schedule: {
+        Args: { p_schedule_id: string };
+        Returns: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'publish_schedules';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_api_key: {
         Args: { p_name: string; p_scopes: string[]; p_venue_ids?: string[] };
         Returns: Json;
@@ -2662,6 +2760,14 @@ export type Database = {
         }[];
       };
       publish_commit: { Args: { p_publication_id: string }; Returns: undefined };
+      publish_schedule_authorized: { Args: { p_secret: string }; Returns: boolean };
+      publish_schedules_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          venue_id: string;
+        }[];
+      };
       redeliver_webhook: { Args: { p_delivery_id: string }; Returns: undefined };
       release_edit_lock: { Args: { p_floor_id: string }; Returns: undefined };
       remove_field_definition: { Args: { p_id: string }; Returns: undefined };
@@ -2708,6 +2814,44 @@ export type Database = {
           p_venue_id: string;
         };
         Returns: string;
+      };
+      schedule_publish: {
+        Args: { p_notes?: string; p_run_at: string; p_venue_id: string };
+        Returns: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'publish_schedules';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      scheduled_publish_begin: {
+        Args: { p_schedule_id: string };
+        Returns: {
+          notes: string;
+          publication_id: string;
+          published_at: string;
+          venue_id: string;
+          version: number;
+        }[];
+      };
+      scheduled_publish_finish: {
+        Args: { p_error?: string; p_schedule_id: string };
+        Returns: boolean;
       };
       search_audit_events: {
         Args: {
