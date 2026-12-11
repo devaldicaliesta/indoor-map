@@ -64,7 +64,7 @@ Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/prof
 | `normal` | 200 pengunjung, 20 Admin, 10 tabel, 10 Info Point; naik 1 menit, tahan `LOAD_HOLD` (10m) | TC-LOAD-02, 08, 09, 10 |
 | `peak` | 1.000 pengunjung + 20 Admin, 10 menit | TC-LOAD-03 |
 | `spike` | 0 → 500 pengunjung dalam 10 s, tahan 1 menit, lalu 50 | TC-LOAD-04 |
-| `soak` | Sama dengan `normal`; jalankan dengan `LOAD_HOLD=4h` | TC-LOAD-05 |
+| `soak` | Sama dengan `normal`; jalankan dengan `LOAD_HOLD=4h`. Admin masuk ulang per VU setiap 50 menit karena token berlaku 1 jam | TC-LOAD-05 |
 | `breakpoint` | Naik ke `LOAD_MAX_VISITORS` (10.000) selama `LOAD_RAMP` (20m); berhenti saat gagal > 5% atau p95 > 5 s. k6 menyiapkan semua VU di awal (±7 GB RAM untuk 10.000) | TC-LOAD-06 |
 | `overload` | `LOAD_OVERLOAD_VISITORS` (10.000) dalam 30 s, tahan 2 menit; lulus bila penolakan rapi (503 `server_busy`), tanpa 502/504 | TC-LOAD-15 |
 | `integration` | 20 Admin di tabel server, 20 Admin masuk bersamaan, upsert API | TC-LOAD-11, 12, 13 |

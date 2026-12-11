@@ -1,0 +1,12 @@
+== soak-20261211T194734Z
+reqs=640548 failed=0% (0) vus_max=240
+page p95=1.12ms max=16.78
+analytics p95=14.93ms max=197.26
+asset p95=3.31ms max=30.54
+graph p95=74.64ms max=198.64
+snapshot p95=62.17ms max=153.11
+heartbeat p95=7.06ms max=45.06
+table p95=122.14ms max=748.97
+api p95=7.86ms max=117.03
+checks rate=1 pass=599251 fail=0
+analytics_rate_limited rate=0 pass=0 fail=64207

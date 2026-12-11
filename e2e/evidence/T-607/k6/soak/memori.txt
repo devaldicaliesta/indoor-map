@@ -1,0 +1,36 @@
+Uji ketahanan 4 jam (TC-LOAD-05), 19:47:34–23:49:04 UTC, profil normal (200 pengunjung, 20 Admin, 10 Admin tabel, 10 Info Point).
+
+## Memori per container (rata-rata 10 menit pertama vs 10 menit terakhir)
+container | memori awal (10 mnt pertama) | memori akhir (10 mnt terakhir) | puncak | CPU rata-rata
+indoor-map-auth-1 | 20 MiB | 20 MiB | 23 MiB | 0.5%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-cad-1 | 57 MiB | 57 MiB | 68 MiB | 0.3%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-db-1 | 431 MiB | 690 MiB | 708 MiB | 39.5%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-functions-1 | 339 MiB | 358 MiB | 386 MiB | 3.7%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-rest-1 | 39 MiB | 44 MiB | 46 MiB | 4.2%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-storage-1 | 107 MiB | 108 MiB | 128 MiB | 4.2%  (19:47:34–23:49:04, 1999 sampel)
+indoor-map-web-1 | 200 MiB | 219 MiB | 221 MiB | 5.2%  (19:47:34–23:49:04, 1999 sampel)
+db_koneksi maks 27 rata-rata 23.7
+
+## Memori/CPU rata-rata per 30 menit (8 segmen, kiri ke kanan)
+indoor-map-auth-1 20MiB/0% 20MiB/1% 20MiB/0% 20MiB/1% 20MiB/1% 20MiB/0% 20MiB/1% 20MiB/0%
+indoor-map-cad-1 57MiB/0% 57MiB/0% 57MiB/0% 57MiB/0% 57MiB/0% 57MiB/0% 57MiB/0% 57MiB/0%
+indoor-map-db-1 449MiB/36% 544MiB/38% 618MiB/39% 634MiB/38% 647MiB/41% 662MiB/44% 672MiB/39% 687MiB/40%
+indoor-map-functions-1 342MiB/4% 351MiB/4% 352MiB/4% 355MiB/4% 357MiB/4% 357MiB/4% 359MiB/4% 361MiB/4%
+indoor-map-rest-1 40MiB/4% 41MiB/4% 42MiB/4% 43MiB/4% 44MiB/4% 44MiB/4% 44MiB/4% 44MiB/4%
+indoor-map-storage-1 106MiB/4% 107MiB/4% 107MiB/4% 107MiB/4% 107MiB/5% 107MiB/4% 108MiB/5% 107MiB/4%
+indoor-map-web-1 210MiB/5% 216MiB/5% 217MiB/5% 217MiB/5% 218MiB/6% 217MiB/5% 218MiB/6% 218MiB/5%
+
+## Rincian memori database sesudah uji (cgroup memory.stat)
+rss 130 MiB (proses Postgres), shmem 171 MiB (shared_buffers 128 MB + lainnya), active_file 341 MiB (cache berkas data), inactive_file 26 MiB; ukuran database 306 MB
+
+## Latensi probe (60 permintaan curl berurutan di tengah beban)
+Acuan uji normal 10 menit: latest.json p95 73 ms, graf p95 74 ms
+Jam ke-2 (21:47):
+latest.json n=60 p50=23ms p95=68ms
+v2.graph.json n=60 p50=19ms p95=66ms
+Menjelang akhir, 3 jam 52 menit (23:39):
+latest.json n=60 p50=28ms p95=86ms
+v2.graph.json n=60 p50=22ms p95=88ms
+
+## Analitik
+analytics_events sebelum: 162.070 baris, 29.884.416 byte; sesudah: 227.028 baris, 41.697.280 byte (+64.958 baris, +11,3 MiB, ±2,8 MiB/jam)

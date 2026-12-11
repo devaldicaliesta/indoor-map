@@ -1380,7 +1380,7 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   - [x] Beban normal 200 pengunjung + 20 Admin + 10 Info Point dengan fitur F2 lulus target
     TC-LOAD-02
   - [x] Puncak 1.000 pengunjung dan lonjakan 500 dalam 10 detik lulus TC-LOAD-03 dan 04
-  - [ ] Uji 4 jam tanpa kebocoran memori
+  - [x] Uji 4 jam tanpa kebocoran memori
   - [x] Saat kelebihan beban, server menolak dengan rapi dan pulih sendiri
   - [x] Panduan ukuran server ada di `deploy/README.md`
 - **Jangan:** menjalankan uji beban ke server klien yang sedang dipakai, atau ke layanan pihak

@@ -188,7 +188,7 @@ tangkapan layar: `e2e/evidence/T-607/`.
 | Publish saat beban (TC-LOAD-07) | Publish ulang venue besar di menit ke-5 uji normal | Publish 1,35 s (v1 → v2), tetap 0 gagal | Lulus |
 | Puncak (TC-LOAD-03, 09) | 1.000 pengunjung + 20 Admin, 10 menit | 0 gagal dari 70.497, tanpa container restart. p95: API 8 ms, `latest.json` 64 ms, graf 75 ms. CPU puncak gateway 35%, Storage 55% | Lulus |
 | Lonjakan (TC-LOAD-04) | 0 → 500 pengunjung dalam 10 s, tahan 1 menit | 0 gagal dari 4.932, tanpa 5xx. p95 `latest.json` 398 ms, graf 490 ms. CPU penuh ±14 s, kembali normal dalam 15 s | Lulus |
-| Ketahanan (TC-LOAD-05) | Beban normal selama 4 jam | SOAK_PLACEHOLDER | SOAK_STATUS |
+| Ketahanan (TC-LOAD-05) | Beban normal selama 4 jam | 0 gagal dari 640.548. p95 seluruh 4 jam: API 8 ms, `latest.json` 62 ms, graf 75 ms, tabel 122 ms. Memori container stabil (naik ≤ 20 MiB), kecuali database 431 → 690 MiB, yang berupa cache berkas data dan melandai setelah jam pertama. p95 probe di akhir: `latest.json` 86 ms, graf 88 ms (118–119% dari acuan uji normal). Analitik bertambah ±2,8 MiB/jam | Lulus, dengan catatan |
 | Titik batas (TC-LOAD-06) | Naik ke 6.000 lalu ke 10.000 pengunjung dalam 20 menit | Sampai 6.000: 3 gagal dari 317.534, p95 graf 0,9 s. CPU server jenuh (±200%) mulai ±6.000; ambang p95 `latest.json` > 5 s terlewati di ±7.500 | Kapasitas 2 vCPU tercatat |
 | Kelebihan beban (TC-LOAD-15) | 10.000 pengunjung dalam 30 s, 2 menit | 7.224 permintaan ditolak rapi dengan 503 `server_busy`; 0 respons 502/504; 0 container restart; 12 dari 95.833 koneksi terputus (0,013%, ambang uji < 10). Smoke tepat sesudahnya 0 gagal | Lulus, dengan catatan |
 | Tabel server (TC-LOAD-11) | 20 Admin di tabel Lokasi, Penutupan, Riwayat publish, Log audit, 3 menit | p95 160 ms per perubahan filter | Lulus |
@@ -198,6 +198,24 @@ tangkapan layar: `e2e/evidence/T-607/`.
 Kelebihan beban, catatan: 12 koneksi yang putus terjadi saat k6 sendiri menjalankan 10.000 VU di
 2 vCPU. Tidak ada respons 502/504 dan tidak ada container yang mati, jadi server menolak dengan
 rapi. Ambang "< 10" sengaja ketat dan dibiarkan.
+
+Ketahanan, catatan:
+
+- **Memori database.** Naik 95 dan 74 MiB di dua setengah jam pertama, lalu 10–16 MiB per
+  setengah jam. Sesudah uji, proses Postgres (RSS) hanya 130 MiB. Sisanya `shared_buffers` (shmem
+  171 MiB) dan cache berkas data (341 MiB), yang mengikuti besar database: 306 MB, ikut tumbuh
+  selama uji. Ini cache kernel yang bisa diambil kembali, bukan kebocoran. Di putaran pertama,
+  memori database turun sendiri dari 476 ke 302 MiB.
+- **CPU database.** Rata-rata 40% satu inti, lebih tinggi dari uji normal 10 menit (24%).
+  Penyebabnya Admin tabel server menghitung total baris `audit_events`, yang bertambah sampai
+  179 ribu baris selama uji. Per setengah jam angkanya tetap datar di 36–44%.
+- **Latensi.** p95 probe akhir masih di bawah batas 120% acuan.
+- **Putaran pertama (15:43–19:44 UTC) gagal 46%.** Penyebabnya token Admin uji, yang diambil
+  sekali di `setup` dan habis setelah 1 jam. Semua permintaan Admin dan tabel sesudah jam pertama
+  ditolak 401, sementara pengunjung dan Info Point 0 gagal. Sekarang skrip masuk ulang per VU
+  setiap 50 menit (`adminToken` di `tests/perf/k6/lib/common.js`). Angka di tabel berasal dari
+  putaran kedua (19:47–23:49 UTC).
+- **Bukti.** Rincian per 30 menit ada di `e2e/evidence/T-607/k6/soak/memori.txt`.
 
 ### Perbaikan dengan angka sebelum dan sesudah
 
