@@ -178,7 +178,7 @@ terbatas, sedangkan pengunjung umum tidak.
 - [x] T-543 · Area temporer — tampil dan hilang sesuai jadwal · TC-MPX-03 → `e2e/evidence/T-543/`
 - [x] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`
 - [x] T-546 · Pintu masuk venue — tautan Google Maps · TC-MPX-06 → `e2e/evidence/T-546/`
-- [ ] T-547 · Import vektor CAD — unit draft lolos validasi · TC-MPX-07 → `e2e/evidence/T-547/`
+- [x] T-547 · Import vektor CAD — unit draft lolos validasi · TC-MPX-07 → `e2e/evidence/T-547/`
 - [ ] T-549 · Scan AI — akurasi dan waktu dibanding tahap 1 (M) · TC-MPX-12, 13 → `e2e/evidence/T-549/`
 - [ ] T-563 · Mode aksesibilitas Info Point — kontrol di sepertiga bawah, kembali normal saat idle · TC-DEV-05 → `e2e/evidence/T-563/`
 

@@ -252,9 +252,17 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     instance.on('moveend', () => {
       container.dataset.camera = 'idle';
     });
-    // Label yang tergambar setelah tabrakan dan rentang zoom, juga untuk test E2E.
-    instance.on('idle', () => {
+    // Label yang tergambar setelah tabrakan dan rentang zoom, juga untuk test E2E. Orang mini
+    // membuat peta terus digambar sehingga `idle` tidak datang; saat itu dibaca paling sering
+    // tiap 500 ms dari `render`.
+    let labelsReadAt = 0;
+    const readLabels = () => {
+      labelsReadAt = performance.now();
       container.dataset.labels = renderedLabelIds(instance).join(' ');
+    };
+    instance.on('idle', readLabels);
+    instance.on('render', () => {
+      if (performance.now() - labelsReadAt >= 500) readLabels();
     });
     instance.once('load', () => {
       if (snapshot.basemap) setBasemap(instance, snapshot.basemap);

@@ -28,14 +28,8 @@ interface Props {
 export function TemporaryFields(props: Props) {
   const timezone = useVenueTimezone(props.session.venueId);
   const p = props.feature.properties;
-  // Isian lokal dimulai ulang bila fitur, zona, atau nilai tersimpan berubah (undo, simpan).
-  return (
-    <ScheduleInputs
-      key={`${p.id}-${timezone}-${p.activeFrom}-${p.activeUntil}`}
-      {...props}
-      timezone={timezone}
-    />
-  );
+  // Isian lokal dimulai ulang bila fitur atau zona berganti; nilai tersimpan diikuti per isian.
+  return <ScheduleInputs key={`${p.id}-${timezone}`} {...props} timezone={timezone} />;
 }
 
 function ScheduleInputs({ feature, session, canEdit, timezone }: Props & { timezone: string }) {
@@ -43,6 +37,19 @@ function ScheduleInputs({ feature, session, canEdit, timezone }: Props & { timez
   const [from, setFrom] = useState(p.activeFrom ? toVenueInput(p.activeFrom, timezone) : '');
   const [until, setUntil] = useState(p.activeUntil ? toVenueInput(p.activeUntil, timezone) : '');
   const [problem, setProblem] = useState<TemporaryScheduleProblem | null>(null);
+  // Nilai tersimpan yang berubah dari luar (undo, simpan isian lain) hanya menimpa isiannya
+  // sendiri: menyimpan Mulai tidak boleh menghapus Selesai yang sedang diketik.
+  const [seen, setSeen] = useState({ from: p.activeFrom, until: p.activeUntil });
+  if (seen.from !== p.activeFrom || seen.until !== p.activeUntil) {
+    if (seen.from !== p.activeFrom) {
+      setFrom(p.activeFrom ? toVenueInput(p.activeFrom, timezone) : '');
+    }
+    if (seen.until !== p.activeUntil) {
+      setUntil(p.activeUntil ? toVenueInput(p.activeUntil, timezone) : '');
+    }
+    setSeen({ from: p.activeFrom, until: p.activeUntil });
+    setProblem(null);
+  }
 
   function commit(nextFrom: string, nextUntil: string) {
     // Isian rusak dibiarkan apa adanya agar pemeriksaan menolaknya sebagai `invalid`.
