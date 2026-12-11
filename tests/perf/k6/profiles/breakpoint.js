@@ -5,7 +5,7 @@ import { setupVisitor } from '../scenarios/visitor.js';
 
 export { visitor } from '../scenarios/visitor.js';
 
-const MAX = Number(__ENV.LOAD_MAX_VISITORS || 4000);
+const MAX = Number(__ENV.LOAD_MAX_VISITORS || 10000);
 const RAMP = __ENV.LOAD_RAMP || '20m';
 const stop = { abortOnFail: true, delayAbortEval: '30s' };
 

@@ -119,7 +119,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-598 · Notifikasi email — preferensi per jenis, berhenti berlangganan, pengingat lisensi · TC-OPS-18, 19 → `e2e/evidence/T-598/`
 - [ ] T-603 · Uji keamanan — CI gagal pada kerentanan tinggi, laporan pentest (M) · TC-KOM-04 → `e2e/evidence/T-603/` (T-603a: TC-KOM-04; T-603b: laporan pentest)
 - [x] T-604 · Proses rilis — rilis percobaan dari tag sampai arsip dan changelog (M) · TC-KOM-05 → `e2e/evidence/T-604/`
-- [ ] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
+- [x] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
 - [ ] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
 
 **Alur gabungan F2.2** (`admin/f2/F2.2-alur-gabungan.spec.ts`): Admin dengan 2FA wajib masuk
@@ -191,7 +191,8 @@ warna per kategori, area temporer, dan langkah rute yang menyebut landmark.
 Uji fungsi di atas memakai satu atau dua pengguna. Uji beban membuktikan server klien tetap
 melayani saat **banyak orang mengakses bersamaan**, misalnya jam besuk rumah sakit, hari
 pertama kuliah, acara besar, atau banyak pengunjung memindai QR serentak. Dasarnya k6 dari T-412
-(`tests/perf/k6/load.js`, NFR-CAP-01: 200 pengunjung + 20 Admin), diperluas di T-607.
+(NFR-CAP-01: 200 pengunjung + 20 Admin), diperluas di T-607 menjadi skenario per peran dan
+profil per jenis uji di `tests/perf/k6/`.
 
 **Jenis uji** (rincian dan target di `16-test-case.md` §15.14):
 

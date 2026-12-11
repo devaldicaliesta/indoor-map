@@ -13,6 +13,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'seed', testMatch: /seed\.setup\.ts/ },
+    { name: 'republish', testMatch: /republish\.setup\.ts/ },
     { name: 'perf', testMatch: /\.perf\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
 });

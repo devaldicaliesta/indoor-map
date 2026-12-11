@@ -37,17 +37,23 @@ sample &
 sampler=$!
 trap 'kill $sampler 2>/dev/null || true' EXIT
 
+# k6 di mesin yang sama masuk lewat loopback, yang dilayani docker-proxy (userland) dan ikut tumbang
+# di ribuan koneksi. Klien sungguhan masuk lewat NAT kernel, jadi k6 diarahkan langsung ke IP gateway.
+web_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' indoor-map-web-1 | cut -d' ' -f1)
+hosts=()
+[ -n "$web_ip" ] && hosts=(--add-host "$api_domain:$web_ip" --add-host "$visitor_domain:$web_ip")
+
 status=0
 # LOAD_K6_CPUSET memisahkan inti k6 dari server bila keduanya satu mesin (mis. 2,3).
 # shellcheck disable=SC2086
-docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} --user "$(id -u):$(id -g)" -v "$here:/scripts:ro" -v "$out:/out" \
+docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} "${hosts[@]}" --user "$(id -u):$(id -g)" -v "$here:/scripts:ro" -v "$out:/out" \
   -e LOAD_API_URL="https://$api_domain" -e LOAD_VISITOR_URL="https://$visitor_domain" \
   -e LOAD_ANON_KEY="$anon" -e LOAD_VENUE_ID="$(read_json venueId)" \
   -e LOAD_LOCATION_ID="$(read_json targetLocationId)" \
   -e LOAD_INFO_POINT_VENUE_ID="$(read_json sample.venueId)" \
   -e LOAD_INFO_POINT_CODE="$(read_json sample.infoPointCode)" \
   -e LOAD_EMAIL -e LOAD_PASSWORD -e LOAD_HOLD -e LOAD_VISITORS -e LOAD_MAX_VISITORS -e LOAD_RAMP \
-  -e LOAD_OVERLOAD_VISITORS -e LOAD_VISITOR_STAY_MIN -e LOAD_RETURNING_RATIO -e LOAD_API_KEY \
+  -e LOAD_OVERLOAD_VISITORS -e LOAD_VISITOR_STAY_MIN -e LOAD_RETURNING_RATIO -e LOAD_API_KEY -e LOAD_API_LOCATION_TYPE \
   grafana/k6 run --summary-export /out/summary.json "/scripts/profiles/$profile.js" 2>&1 |
   tee "$out/k6.log" || status=$?
 # Container yang restart selama uji = gagal (TC-LOAD-03).

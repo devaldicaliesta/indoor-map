@@ -105,6 +105,52 @@ tiga tahun per rilis, jadi daftar `licenses/os-packages/` setiap rilis ikut diar
   internet, kecuali check-in lisensi online ke vendor.
 - Jam server disinkronkan NTP (lisensi menolak jam yang mundur)
 
+### Ukuran server
+
+Jumlah pengunjung bersamaan yang dilayani dengan longgar, dari uji beban T-607
+(`docs/laporan-performa.md`, Uji beban F2). Pengunjung bersamaan berarti orang yang sedang membuka
+peta: rata-rata 3 menit, setengahnya pengunjung baru, semua membaca penutupan dan event tiap
+menit. Angka itu sudah termasuk 20 Admin yang bekerja dan 10 Info Point.
+
+| Server | Pengunjung bersamaan | Dasar angka |
+| --- | --- | --- |
+| 2 vCPU, 4 GB RAM (di bawah spesifikasi minimum, untuk venue kecil) | ± 3.000 | Diukur: CPU jenuh di ± 6.000, respons > 5 s di ± 7.500 |
+| 4 vCPU, 8 GB RAM | ± 6.000 | Perkiraan dari angka 2 vCPU |
+| 8 vCPU, 16 GB RAM | ± 12.000 | Perkiraan dari angka 2 vCPU |
+
+Angka di atas menyisakan separuh CPU untuk publish, konversi denah CAD, backup, dan lonjakan
+mendadak. Beberapa hal lain juga perlu diperhitungkan:
+
+- **Bandwidth.** Sediakan ± 6 Mbps uplink per 100 pengunjung bersamaan. Uplink 100 Mbps cukup
+  untuk ± 1.500 pengunjung, berapa pun CPU-nya.
+- **Lonjakan.** 500 pengunjung yang datang dalam 10 detik (pengumuman, jam besuk) diserap server
+  2 vCPU dalam ± 15 detik tanpa galat.
+- **Di atas kapasitas.** Server tidak mati; gateway menolak sebagian permintaan dengan pesan
+  "Server sedang sibuk" (lihat bawah).
+
+#### Batas beban di gateway
+
+Saat permintaan yang sedang dilayani satu layanan melewati batasnya, gateway menahan permintaan
+baru sampai `GATEWAY_QUEUE_SECONDS` detik. Bila tetap penuh, gateway menjawab `503` dengan pesan
+"Server sedang sibuk", bukan memutus koneksi. Visitor lalu memakai peta tersimpan dan mencoba lagi
+dengan jeda bertahap; Admin menampilkan pesan dan isian formulir tetap ada. Nilai bawaannya cukup
+untuk semua ukuran di atas. Naikkan di `.env` lalu jalankan
+`docker compose --env-file .env up -d web` hanya bila pengguna sering melihat pesan itu sementara
+CPU server masih longgar (`docker stats`).
+
+| Variabel | Bawaan | Batas permintaan bersamaan ke |
+| --- | --- | --- |
+| `GATEWAY_MAX_REST` | 200 | REST (data Admin, penutupan, event, analitik) |
+| `GATEWAY_MAX_STORAGE` | 200 | Storage (snapshot peta, gambar) |
+| `GATEWAY_MAX_AUTH` | 100 | Auth (masuk, token) |
+| `GATEWAY_MAX_FUNCTIONS` | 100 | Edge Function (publish, impor, lisensi) |
+| `GATEWAY_QUEUE_SECONDS` | 5 | Lama permintaan menunggu antrean sebelum ditolak |
+
+Analitik pengunjung (bila dinyalakan) dibatasi `ANALYTICS_RATE_PER_MINUTE` kiriman per alamat IP
+per menit (bawaan 600). Setiap pengunjung mengirim sekitar satu kiriman per menit, jadi bila lebih
+dari ±500 pengunjung bersamaan masuk lewat satu alamat NAT (mis. Wi-Fi tamu yang keluar lewat
+satu IP publik), naikkan nilai ini agar tidak ada kiriman yang ditolak.
+
 ### Jaringan
 
 Tiga nama domain mengarah ke IP server:

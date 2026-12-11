@@ -65,8 +65,8 @@ Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/prof
 | `peak` | 1.000 pengunjung + 20 Admin, 10 menit | TC-LOAD-03 |
 | `spike` | 0 → 500 pengunjung dalam 10 s, tahan 1 menit, lalu 50 | TC-LOAD-04 |
 | `soak` | Sama dengan `normal`; jalankan dengan `LOAD_HOLD=4h` | TC-LOAD-05 |
-| `breakpoint` | Naik ke `LOAD_MAX_VISITORS` (4.000) selama `LOAD_RAMP` (20m); berhenti saat gagal > 5% atau p95 > 5 s | TC-LOAD-06 |
-| `overload` | `LOAD_OVERLOAD_VISITORS` (3.000) selama 2 menit; lulus bila penolakan rapi (503 `server_busy`), tanpa 502/504 | TC-LOAD-15 |
+| `breakpoint` | Naik ke `LOAD_MAX_VISITORS` (10.000) selama `LOAD_RAMP` (20m); berhenti saat gagal > 5% atau p95 > 5 s. k6 menyiapkan semua VU di awal (±7 GB RAM untuk 10.000) | TC-LOAD-06 |
+| `overload` | `LOAD_OVERLOAD_VISITORS` (10.000) dalam 30 s, tahan 2 menit; lulus bila penolakan rapi (503 `server_busy`), tanpa 502/504 | TC-LOAD-15 |
 | `integration` | 20 Admin di tabel server, 20 Admin masuk bersamaan, upsert API | TC-LOAD-11, 12, 13 |
 
 Jalankan di server uji (butuh akses Docker untuk `docker stats`), setelah data uji diisi:
@@ -79,9 +79,23 @@ tests/perf/k6/run.sh normal /opt/panduarah
 `run.sh` membaca alamat dan kunci anon dari `.env` folder instalasi serta id venue dari
 `results/venue.json`, menjalankan image `grafana/k6`, dan menyimpan `summary.json`, `k6.log`,
 `stats.csv` (CPU, memori, jaringan, disk per container, dan jumlah koneksi database tiap 5 detik),
-serta `containers.txt` (jumlah restart) di `results/load/<profil>-<waktu>/`. Kode keluar bukan 0
-bila ambang profil terlewati. Profil `smoke` dan `normal` juga dijalankan `deploy/release.sh`
-sebelum setiap rilis (`--server-uji`).
+`resources.txt` (CPU rata-rata dan puncak, RAM puncak per container), serta `containers.txt`
+(jumlah restart) di `results/load/<profil>-<waktu>/`. Kode keluar bukan 0 bila ambang profil
+terlewati. Profil `smoke` dan `normal` juga dijalankan `deploy/release.sh` sebelum setiap rilis
+(`--server-uji`).
+
+- **k6 di mesin server.** k6 diarahkan langsung ke IP container gateway, karena `docker-proxy`
+  yang melayani localhost tumbang di ribuan koneksi. Isi `LOAD_K6_CPUSET` (mis. `2,3`) dan kunci
+  container server ke inti lain (`docker update --cpuset-cpus 0,1 $(docker ps -q --filter
+  name=indoor-map-)`) agar keduanya tidak berebut CPU.
+- **Publish saat beban (TC-LOAD-07).** Jalankan
+  `pnpm exec playwright test --project=republish` di tengah profil `normal`.
+- **Profil `integration`.** Isi `LOAD_API_KEY` dengan kunci dari menu Integrasi (izin
+  `locations:read` dan `locations:write`). Lokasi baru memakai tipe `LOAD_API_LOCATION_TYPE`
+  (bawaan `Lokasi`). Webhook `location` ke penerima uji membuktikan antrean webhook tuntas.
+- **Server sibuk di Visitor terpasang (TC-LOAD-15).** `playwright test specs/busy-server.perf.ts`
+  memeriksa bahwa pengunjung lama tetap melihat peta dari service worker saat `latest.json`
+  dijawab 503.
 
 Analitik dibatasi per IP (`ANALYTICS_RATE_PER_MINUTE`, bawaan 600). Semua VU k6 berasal dari satu
 IP, jadi di atas ±600 kiriman per menit penolakan 429 itu wajar; jumlahnya terpisah di metrik

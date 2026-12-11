@@ -1,0 +1,21 @@
+== normal-20261211T150803Z
+reqs=28615 failed=0% (0) vus_max=240
+heartbeat p95=6.96ms max=39.27
+api p95=7.9ms max=35.28
+asset p95=4.07ms max=17.04
+page p95=1.3ms max=7.29
+table p95=92.43ms max=430.47
+analytics p95=14.82ms max=70.82
+graph p95=73.76ms max=145.48
+snapshot p95=73.12ms max=170.67
+checks rate=1 pass=26912 fail=0
+analytics_rate_limited rate=0 pass=0 fail=2901
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-storage-1             5%        28%       125 MiB
+indoor-map-functions-1           2%         5%       350 MiB
+indoor-map-auth-1                0%         3%        13 MiB
+indoor-map-db-1                 24%        59%       438 MiB
+indoor-map-rest-1                4%         7%        58 MiB
+indoor-map-web-1                 6%        16%       632 MiB
+indoor-map-cad-1                 0%         9%        57 MiB
+koneksi database puncak: 25

@@ -150,6 +150,8 @@ services:
       SEND_EMAIL_HOOK_SECRET: ${SEND_EMAIL_HOOK_SECRET}
       LICENSE_VENDOR_URL: ${LICENSE_VENDOR_URL:-}
       APP_VERSION: ${APP_VERSION}
+      # Kiriman analitik per IP per menit; pengunjung di balik satu NAT berbagi batas ini.
+      ANALYTICS_RATE_PER_MINUTE: ${ANALYTICS_RATE_PER_MINUTE:-600}
 
   cad:
     logging: *logging

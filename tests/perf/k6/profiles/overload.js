@@ -5,7 +5,7 @@ import { setupVisitor } from '../scenarios/visitor.js';
 
 export { visitor } from '../scenarios/visitor.js';
 
-const VUS = Number(__ENV.LOAD_OVERLOAD_VISITORS || 3000);
+const VUS = Number(__ENV.LOAD_OVERLOAD_VISITORS || 10000);
 
 export const options = {
   insecureSkipTLSVerify: true,

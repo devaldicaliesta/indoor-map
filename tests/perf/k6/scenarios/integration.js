@@ -5,6 +5,8 @@ import http from 'k6/http';
 import { API, API_KEY, VENUE } from '../lib/common.js';
 
 const BATCH = Number(__ENV.LOAD_API_BATCH || 200);
+// Lokasi baru butuh nama tipe lokasi venue; "Lokasi" adalah tipe bawaan setiap venue baru.
+const TYPE = __ENV.LOAD_API_LOCATION_TYPE || 'Lokasi';
 
 export function integration() {
   const headers = { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' };
@@ -12,8 +14,10 @@ export function integration() {
   const list = http.get(base, { headers, tags: { kind: 'api', name: 'integration-read' } });
   check(list, { 'API baca 200': (r) => r.status === 200 });
   const rows = Array.from({ length: BATCH }, (_, i) => ({
-    code: `K6-${__VU}-${i}`,
-    name: `Lokasi uji ${__VU}-${i}`,
+    // Kode unik per iterasi: 10 iterasi × 200 = 2.000 lokasi berbeda (TC-LOAD-12).
+    code: `K6-${__VU}-${__ITER}-${i}`,
+    name: `Lokasi uji ${__VU}-${__ITER}-${i}`,
+    type: TYPE,
     status: 'active',
   }));
   const upsert = http.put(base, JSON.stringify({ locations: rows }), {

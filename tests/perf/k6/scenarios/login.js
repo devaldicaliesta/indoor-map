@@ -11,7 +11,7 @@ export function login() {
   );
   check(res, { 'masuk 200': (r) => r.status === 200 });
   const token = res.json('access_token');
-  const profile = http.get(`${API}/rest/v1/profiles?select=id,role&limit=1`, {
+  const profile = http.get(`${API}/rest/v1/profiles?select=user_id,role&limit=1`, {
     headers: { apikey: ANON, Authorization: `Bearer ${token}` },
     tags: { kind: 'login' },
   });
