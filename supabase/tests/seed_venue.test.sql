@@ -30,8 +30,8 @@ select is(
 select is(
   (select count(*)::int from public.instruction_templates i join public.venues v on v.id = i.venue_id
    where v.name = 'Venue Contoh'),
-  15,
-  'Venue Contoh punya 15 template instruksi'
+  16,
+  'Venue Contoh punya 16 template instruksi'
 );
 select is(
   (select count(*)::int from public.floors f join public.venues v on v.id = f.venue_id

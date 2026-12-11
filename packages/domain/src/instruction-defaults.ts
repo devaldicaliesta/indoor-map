@@ -11,6 +11,7 @@ export const DEFAULT_INSTRUCTION_TEMPLATES: Record<InstructionAction, Instructio
   turn_right: { id: 'Belok kanan', en: 'Turn right' },
   slight_left: { id: 'Agak ke kiri', en: 'Bear left' },
   slight_right: { id: 'Agak ke kanan', en: 'Bear right' },
+  landmark: { id: 'setelah {landmark}', en: 'after {landmark}' },
   elevator_up: { id: 'Naik lift ke {floor}', en: 'Take the elevator up to {floor}' },
   elevator_down: { id: 'Turun lift ke {floor}', en: 'Take the elevator down to {floor}' },
   escalator_up: { id: 'Naik eskalator ke {floor}', en: 'Take the escalator up to {floor}' },

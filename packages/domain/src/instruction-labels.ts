@@ -8,6 +8,7 @@ export const INSTRUCTION_ACTION_LABELS: Record<InstructionAction, string> = {
   turn_right: 'Belok kanan',
   slight_left: 'Agak ke kiri',
   slight_right: 'Agak ke kanan',
+  landmark: 'Tambahan landmark',
   elevator_up: 'Naik lift',
   elevator_down: 'Turun lift',
   escalator_up: 'Naik eskalator',

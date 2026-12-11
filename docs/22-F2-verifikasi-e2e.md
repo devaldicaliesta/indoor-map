@@ -173,7 +173,7 @@ terbatas, sedangkan pengunjung umum tidak.
 - [x] T-533 · Label kustom — istilah pengganti di menu Admin dan Visitor · TC-ADM-05 → `e2e/evidence/T-533/`
 - [x] T-534 · Duplikasi lantai — salinan atomik lolos validasi, rute di dalamnya jalan · TC-ADM-06, 07 → `e2e/evidence/T-534/`
 - [x] T-536 · Publish terjadwal — terbit pada waktunya, batal saat draft bermasalah, jadwal bisa dibatalkan · TC-ADM-09 s.d. 11, TC-SEC-79 → `e2e/evidence/T-536/`
-- [ ] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`
+- [x] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`
 - [ ] T-542 · Kontrol label — label prioritas tetap tampil · TC-MPX-02 → `e2e/evidence/T-542/`
 - [ ] T-543 · Area temporer — tampil dan hilang sesuai jadwal · TC-MPX-03 → `e2e/evidence/T-543/`
 - [ ] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`

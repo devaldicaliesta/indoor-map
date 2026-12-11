@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GeometrySchema, PolygonSchema, PositionSchema } from './geometry';
+import { DEFAULT_INSTRUCTION_TEMPLATES } from './instruction-defaults';
 import type { RestrictedGraph } from './restricted-graph';
 import {
   INSTRUCTION_ACTIONS,
@@ -100,6 +101,7 @@ const FeatureSchema = z.object({
     modelScale: z.exactOptional(z.number().positive()),
     modelRotation: z.exactOptional(z.number().min(0).max(360)),
     baseHeight: z.exactOptional(z.number().min(0)),
+    landmark: z.exactOptional(z.literal(true)),
   }),
 });
 
@@ -230,7 +232,14 @@ export const SnapshotSchema = z.object({
   searchIndex: z.array(z.object({ kind: z.enum(SEARCH_TARGET_KINDS), id, text })),
   graph: GraphSchema,
   graphPath: text.exactOptional(),
-  instructionTemplates: z.record(z.enum(INSTRUCTION_ACTIONS), z.object({ id: text, en: text })),
+  // Snapshot sebelum aksi `landmark` (T-541) belum memuatnya: memakai teks bawaan.
+  instructionTemplates: z.preprocess(
+    (value) =>
+      typeof value === 'object' && value !== null && !('landmark' in value)
+        ? { ...value, landmark: DEFAULT_INSTRUCTION_TEMPLATES.landmark }
+        : value,
+    z.record(z.enum(INSTRUCTION_ACTIONS), z.object({ id: text, en: text })),
+  ),
   originPoints: z.array(OriginPointSchema),
   infoPoints: z.array(InfoPointSchema),
   enabledFeatures: z.array(text),

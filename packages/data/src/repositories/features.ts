@@ -1,5 +1,6 @@
 import {
   areaM2,
+  canBeLandmark,
   type FeatureKind,
   FeatureKindSchema,
   type FloorId,
@@ -49,6 +50,7 @@ interface FeatureProps {
   modelScale?: unknown;
   modelRotation?: unknown;
   baseHeight?: unknown;
+  landmark?: unknown;
 }
 
 const finiteNumber = (value: unknown): number | undefined =>
@@ -103,6 +105,7 @@ export function mapFeatureRow(row: FeatureRow): Feature<Geometry, MapFeatureProp
   }
   if (props.areaManual && row.area_m2 !== null) properties.areaM2 = Number(row.area_m2);
   if (row.kind === 'model3d') Object.assign(properties, modelProps(props));
+  if (props.landmark === true && canBeLandmark(row.kind)) properties.landmark = true;
   return { type: 'Feature', id: row.id, geometry: geometryFromColumn(row.geom), properties };
 }
 
@@ -154,6 +157,7 @@ export function toFeatureColumns(venueId: VenueId, feature: FloorFeature) {
       ...(p.kind === 'outdoor_area' && p.subtype ? { subtype: p.subtype } : {}),
       ...(p.kind === 'unit' && p.areaM2 !== undefined ? { areaManual: true } : {}),
       ...(p.kind === 'model3d' ? modelProps(p) : {}),
+      ...(p.landmark && canBeLandmark(p.kind) ? { landmark: true } : {}),
     },
   };
 }

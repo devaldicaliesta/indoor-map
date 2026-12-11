@@ -253,6 +253,27 @@ describe('buildSnapshot', () => {
     expect(bare.branding).toEqual({ displayName: null, primaryColor: null, routeColor: null });
   });
 
+  it('tanda landmark hanya untuk fitur bernama dan jenis yang boleh', () => {
+    const source = sampleSnapshotSource();
+    const marked = source.features.map((f) => ({ ...f, landmark: true }));
+    const snapshot = buildSnapshot({ ...source, features: marked });
+    for (const f of snapshot.features.features) {
+      const expected =
+        Boolean(f.properties.name) && !['wall', 'door', 'exit'].includes(f.properties.kind);
+      expect(f.properties.landmark === true, f.properties.kind).toBe(expected);
+    }
+    expect(buildSnapshot(source).features.features.some((f) => f.properties.landmark)).toBe(false);
+  });
+
+  it('snapshot lama tanpa template landmark memakai teks bawaan', () => {
+    const snapshot = JSON.parse(JSON.stringify(buildSnapshot(sampleSnapshotSource())));
+    delete snapshot.instructionTemplates.landmark;
+    expect(parseSnapshot(snapshot).instructionTemplates.landmark).toEqual({
+      id: 'setelah {landmark}',
+      en: 'after {landmark}',
+    });
+  });
+
   it('template instruksi lengkap untuk semua aksi dan fitur lisensi unik', () => {
     const snapshot = buildSnapshot({
       ...sampleSnapshotSource(),

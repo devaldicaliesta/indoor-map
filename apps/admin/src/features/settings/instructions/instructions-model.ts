@@ -36,8 +36,18 @@ export function validateInstruction(
 
 const SAMPLE_FLOOR = { id: 'contoh-lantai', name: 'L2' };
 const SAMPLE = {
-  id: { building: 'Gedung Utama', origin: 'Pintu Utama', destination: 'Ruang 201' },
-  en: { building: 'Main Building', origin: 'Main Entrance', destination: 'Room 201' },
+  id: {
+    building: 'Gedung Utama',
+    origin: 'Pintu Utama',
+    destination: 'Ruang 201',
+    landmark: 'Atrium Utama',
+  },
+  en: {
+    building: 'Main Building',
+    origin: 'Main Entrance',
+    destination: 'Room 201',
+    landmark: 'Main Atrium',
+  },
 };
 
 /** Contoh kalimat aksi dengan nilai rekaan, memakai fungsi teks yang sama dengan test route. */
@@ -54,6 +64,7 @@ export function previewInstruction(
     distanceM: action === 'straight' ? 25 : 0,
   };
   const sample = SAMPLE[language];
+  if (action === 'landmark') step.landmark = sample.landmark;
   return instructionText(step, {
     templates: { [action]: text } as Record<InstructionAction, InstructionText>,
     language,

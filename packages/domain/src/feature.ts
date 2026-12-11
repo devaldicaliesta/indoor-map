@@ -46,6 +46,8 @@ export interface MapFeatureProperties {
   baseHeight?: number;
   /** Area terbatas (hanya koridor dan pintu): disembunyikan dari peta publik. */
   accessGroupId?: string;
+  /** Disebut di instruksi rute ("belok kiri setelah …"); butuh nama. */
+  landmark?: boolean;
 }
 
 /** Bentuk geometri tiap jenis fitur; menentukan alat gambar yang dipakai. */

@@ -127,8 +127,8 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     );
     record(
       'T004-seed-6',
-      '15 template instruksi',
-      count(`select count(*) from instruction_templates where venue_id='${id}'`) === 15,
+      '16 template instruksi',
+      count(`select count(*) from instruction_templates where venue_id='${id}'`) === 16,
     );
     record(
       'T004-seed-7',

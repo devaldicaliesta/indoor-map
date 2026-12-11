@@ -3308,6 +3308,7 @@ export type Database = {
         | 'turn_right'
         | 'slight_left'
         | 'slight_right'
+        | 'landmark'
         | 'elevator_up'
         | 'elevator_down'
         | 'escalator_up'
@@ -3484,6 +3485,7 @@ export const Constants = {
         'turn_right',
         'slight_left',
         'slight_right',
+        'landmark',
         'elevator_up',
         'elevator_down',
         'escalator_up',

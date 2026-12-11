@@ -38,6 +38,7 @@ export const INSTRUCTION_ACTIONS = [
   'turn_right',
   'slight_left',
   'slight_right',
+  'landmark',
   'elevator_up',
   'elevator_down',
   'escalator_up',
@@ -185,6 +186,8 @@ export interface SnapshotFeatureProperties {
   modelScale?: number;
   modelRotation?: number;
   baseHeight?: number;
+  /** Disebut di instruksi rute; hanya fitur bernama. */
+  landmark?: true;
 }
 
 export interface SnapshotModelPlacement {

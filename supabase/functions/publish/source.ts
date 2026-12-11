@@ -70,6 +70,7 @@ function toFeature(r: Row): SourceFeature {
     accessGroupId: strOrNull(r.access_group_id),
     subtype: (strOrNull(props.subtype) ?? null) as SourceFeature['subtype'],
     model: modelOf(props),
+    landmark: props.landmark === true,
   };
 }
 

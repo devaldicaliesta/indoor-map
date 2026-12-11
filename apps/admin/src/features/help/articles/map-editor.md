@@ -33,6 +33,11 @@ yang dimasukkan sebagai fitur. Periksa dan rapikan hasilnya sebelum publish.
 Pilih satu fitur untuk mengisi jenis, kode unit, tinggi 3D, dan [lokasi](/help/locations) yang
 ditautkan. Kode unit yang ganda menjadi temuan validasi.
 
+Centang **Landmark** pada fitur bernama yang mudah dikenali pengunjung (atrium, air mancur,
+loket). Belokan rute dalam 10 m dari fitur itu menyebut namanya, misalnya "Belok kiri setelah
+Atrium Utama". Penanda berjenis landmark selalu disebut bila bernama. Kalimatnya diatur di
+[Pengaturan](/help/settings) → Instruksi, template "Tambahan landmark".
+
 ## Memeriksa sebelum publish
 
 - Tab **Titik masuk** menunjukkan unit yang pintunya belum terhubung ke jalur.

@@ -53,6 +53,7 @@ export interface SourceFeature extends SourceRestriction {
   facilityTypeId: string | null;
   subtype: SnapshotOutdoorSubtype | null;
   model?: SnapshotModelPlacement | null;
+  landmark?: boolean;
 }
 
 export interface SourceField extends SnapshotField, Ordered {

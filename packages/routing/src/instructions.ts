@@ -8,6 +8,7 @@ import {
   type SnapshotLanguage,
   type SnapshotPosition,
 } from '@indoor/domain';
+import { nearestLandmark, type RouteLandmark } from './landmarks';
 import { bearingDeg, type PlanarPoint, simplify, toPlanar, turnDeg } from './polyline';
 import type { ConnectorLeg, RouteSuccess, WalkLeg } from './types';
 
@@ -39,7 +40,16 @@ export interface RouteStep {
   coordinates: SnapshotPosition[];
   /** Jarak berjalan (m) langkah lurus; 0 untuk aksi lain. */
   distanceM: number;
+  /** Nama landmark di dekat titik belok, untuk teks tambahan `landmark`. */
+  landmark?: string;
 }
+
+const TURN_ACTIONS: ReadonlySet<InstructionAction> = new Set([
+  'turn_left',
+  'turn_right',
+  'slight_left',
+  'slight_right',
+]);
 
 type StepFloor = Pick<SnapshotFloor, 'id' | 'buildingId' | 'level'>;
 type StepPlace = Pick<RouteStep, 'floorId' | 'buildingId'>;
@@ -148,6 +158,7 @@ function connectorSteps(
 export function routeSteps(
   route: Pick<RouteSuccess, 'legs'>,
   floors: readonly StepFloor[],
+  landmarks: readonly RouteLandmark[] = [],
 ): RouteStep[] {
   const byId = new Map(floors.map((floor) => [floor.id, floor]));
   const placeOf = (floorId: string): StepPlace => ({
@@ -173,7 +184,15 @@ export function routeSteps(
     if (leg.connectorKind !== 'building_door') heading = null;
   });
   steps.push(pointStep('arrive', placeOf(last.floorId), last.coordinates.at(-1)));
-  return steps;
+  return landmarks.length ? steps.map((step) => withLandmark(step, landmarks)) : steps;
+}
+
+/** Belokan di dekat landmark menyebut landmark itu ("belok kiri setelah Atrium Utama"). */
+function withLandmark(step: RouteStep, landmarks: readonly RouteLandmark[]): RouteStep {
+  const at = step.coordinates[0];
+  if (!TURN_ACTIONS.has(step.action) || !at) return step;
+  const landmark = nearestLandmark(landmarks, step.floorId, at);
+  return landmark ? { ...step, landmark: landmark.name } : step;
 }
 
 export const INSTRUCTION_PLACEHOLDERS = [
@@ -182,12 +201,19 @@ export const INSTRUCTION_PLACEHOLDERS = [
   'building',
   'origin',
   'destination',
+  'landmark',
 ] as const;
 export type InstructionPlaceholder = (typeof INSTRUCTION_PLACEHOLDERS)[number];
 
-/** Placeholder yang bisa dipakai teks sebuah aksi: `{distance}` hanya untuk jalan lurus. */
+/**
+ * Placeholder yang bisa dipakai teks sebuah aksi: `{distance}` hanya untuk jalan lurus, dan teks
+ * tambahan `landmark` hanya memakai `{landmark}`.
+ */
 export function instructionPlaceholders(action: InstructionAction): InstructionPlaceholder[] {
-  return INSTRUCTION_PLACEHOLDERS.filter((name) => name !== 'distance' || action === 'straight');
+  if (action === 'landmark') return ['landmark'];
+  return INSTRUCTION_PLACEHOLDERS.filter(
+    (name) => name !== 'landmark' && (name !== 'distance' || action === 'straight'),
+  );
 }
 
 export interface InstructionContext {
@@ -223,6 +249,8 @@ function placeholderValue(
       return context.origin;
     case 'destination':
       return context.destination;
+    case 'landmark':
+      return step.landmark ?? '';
   }
 }
 
@@ -232,14 +260,21 @@ function placeholderValue(
  * atau tidak tersedia untuk aksinya dibiarkan apa adanya agar terlihat di test route Admin.
  */
 export function instructionText(step: RouteStep, context: InstructionContext): string {
-  const text = context.templates[step.action];
+  const text = fillTemplate(step.action, step, context);
+  // Teks tambahan landmark yang kosong di kedua bahasa berarti venue tidak memakainya.
+  const extra =
+    step.landmark && TURN_ACTIONS.has(step.action)
+      ? fillTemplate('landmark', step, context).trim()
+      : '';
+  return extra ? `${text} ${extra}` : text;
+}
+
+function fillTemplate(action: InstructionAction, step: RouteStep, context: InstructionContext) {
+  const text = context.templates[action];
   const other = context.language === 'id' ? 'en' : 'id';
   const template = text[context.language].trim() ? text[context.language] : text[other];
   const values = new Map<string, string>(
-    instructionPlaceholders(step.action).map((name) => [
-      name,
-      placeholderValue(name, step, context),
-    ]),
+    instructionPlaceholders(action).map((name) => [name, placeholderValue(name, step, context)]),
   );
   return template.replace(/\{(\w+)\}/g, (match, name: string) => values.get(name) ?? match);
 }
