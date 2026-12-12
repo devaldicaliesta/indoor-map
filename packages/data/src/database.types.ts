@@ -3082,6 +3082,7 @@ export type Database = {
           instance_id: string;
           last_checkin_at: string;
           last_version: string;
+          license_revoked: boolean;
           name: string;
           plan: string;
           valid_from: string;

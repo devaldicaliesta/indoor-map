@@ -14,6 +14,8 @@ test.describe.configure({ mode: 'serial' });
 
 async function capture(page: Page, name: string) {
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  // Dialog dan menu memudar masuk/keluar; tanpa menunggu, gambar menangkap keduanya setengah jadi.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: shot(name), fullPage: true });
 }
 
@@ -141,6 +143,8 @@ test.describe('T-592a Verifikasi dua langkah Admin', () => {
     const dialog = page.getByRole('dialog', {
       name: `Reset verifikasi dua langkah ${user.fullName}?`,
     });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
     await capture(page, '07-konfirmasi-reset');
     await dialog.getByRole('button', { name: 'Reset 2FA' }).click();
     await expect(page.getByText(`Verifikasi dua langkah ${user.fullName} direset`)).toBeVisible();

@@ -78,7 +78,11 @@ test.describe('T-595e Aktivasi dengan kunci lisensi dari Vendor Portal', () => {
     expect(sql(`select count(*) from vendor.license_keys where key_hash = '${licenseKey}'`)).toBe(
       '0',
     );
-    await vendor.screenshot({ path: shot('01-kunci-baru'), fullPage: true });
+    await vendor.screenshot({
+      path: shot('01-kunci-baru'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await dialog.getByRole('button', { name: 'Selesai' }).click();
     await expect(dialog.getByRole('row').nth(1)).toContainText('Belum dipakai');
     await vendor.keyboard.press('Escape');
@@ -90,7 +94,7 @@ test.describe('T-595e Aktivasi dengan kunci lisensi dari Vendor Portal', () => {
     await page
       .getByRole('textbox', { name: 'Kunci lisensi' })
       .fill(licenseKey.toLowerCase().replaceAll('-', ' '));
-    await page.screenshot({ path: shot('02-admin-isi-kunci') });
+    await page.screenshot({ path: shot('02-admin-isi-kunci'), animations: 'disabled' });
     await page.getByRole('button', { name: 'Aktifkan' }).click();
     await expect(page.getByText('Lisensi berlaku.')).toBeVisible();
     expect(sql('select source from public.licenses where is_current')).toBe('online');
@@ -103,7 +107,7 @@ test.describe('T-595e Aktivasi dengan kunci lisensi dari Vendor Portal', () => {
     expect(sql(`select payload ->> 'plan' from public.licenses where is_current`)).toBe(
       'professional',
     );
-    await page.screenshot({ path: shot('03-admin-aktif') });
+    await page.screenshot({ path: shot('03-admin-aktif'), animations: 'disabled' });
 
     const again = await activate(licenseKey, instanceId);
     expect(again.status).toBe(200);
@@ -119,7 +123,11 @@ test.describe('T-595e Aktivasi dengan kunci lisensi dari Vendor Portal', () => {
     await expect(used).toContainText(licenseId);
     await expect(used.getByRole('button', { name: /Cabut/ })).toHaveCount(0);
     await expect(dialog).toHaveCSS('opacity', '1');
-    await vendor.screenshot({ path: shot('04-portal-kunci-terpakai'), fullPage: true });
+    await vendor.screenshot({
+      path: shot('04-portal-kunci-terpakai'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await vendor.keyboard.press('Escape');
     const installation = vendor
       .getByRole('region', { name: 'Daftar instalasi' })

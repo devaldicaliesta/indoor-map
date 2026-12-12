@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 delete from app.server_settings where key = 'hosting_mode';
 
-select plan(32);
+select plan(34);
 
 insert into app.server_settings (key, value) values ('hosting_mode', 'true');
 
@@ -84,6 +84,10 @@ select results_eq(
      where id = (select id from ids where key = 'inst') $$,
   $$ values (null::text, null::timestamptz) $$,
   'Instalasi baru belum punya paket sampai lisensi pertama terbit');
+select is(
+  (select license_revoked from public.vendor_installations()
+    where id = (select id from ids where key = 'inst')),
+  false, 'Instalasi tanpa lisensi tidak ditandai dicabut');
 
 select results_eq(
   $$ select instance_id, client from public.vendor_license_target(
@@ -157,6 +161,11 @@ select results_eq(
   $$ select status, revoked_at is not null from public.vendor_licenses(
      (select id from ids where key = 'inst')) where license_id = 'LIC-0002' $$,
   $$ values ('revoked', true) $$, 'Pencabutan menyimpan waktu cabut');
+select results_eq(
+  $$ select plan, license_revoked from public.vendor_installations()
+     where id = (select id from ids where key = 'inst') $$,
+  $$ values ('enterprise', true) $$,
+  'Daftar instalasi menandai lisensi terakhir yang dicabut, paketnya tetap tercatat');
 select throws_ok($$ select public.vendor_license_revoke(
   (select id from ids where key = 'lic2')) $$, 'IM404', null,
   'Lisensi tidak bisa dicabut dua kali');

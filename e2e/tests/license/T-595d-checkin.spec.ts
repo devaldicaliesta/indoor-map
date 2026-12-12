@@ -93,7 +93,11 @@ test.describe('T-595d Check-in instalasi ke Vendor Portal', () => {
     const history = vendor.getByRole('dialog');
     await expect(history.getByRole('row')).toHaveCount(2);
     await expect(history.getByRole('row').nth(1)).toContainText(ip);
-    await vendor.screenshot({ path: shot('04-check-in-instalasi'), fullPage: true });
+    await vendor.screenshot({
+      path: shot('04-check-in-instalasi'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await vendor.keyboard.press('Escape');
 
     await row.getByRole('button', { name: 'Lisensi', exact: true }).click();
@@ -111,6 +115,6 @@ test.describe('T-595d Check-in instalasi ke Vendor Portal', () => {
     await loginAs('super_admin');
     await expect(page).toHaveURL(/\/aktivasi$/);
     await expect(page.getByText('Lisensi dicabut vendor.', { exact: false })).toBeVisible();
-    await page.screenshot({ path: shot('05-admin-dicabut') });
+    await page.screenshot({ path: shot('05-admin-dicabut'), animations: 'disabled' });
   });
 });
