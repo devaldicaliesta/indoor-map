@@ -1,0 +1,12 @@
+Scan denah bersamaan (TC-LOAD-14), 2026-12-12. Gambar 8.000 × 8.000 px (batas atas, 205 KB PNG),
+layanan cad dikunci ke 2 vCPU yang sama dengan server. Puncak memori dari cgroup memory.max_usage_in_bytes.
+
+| cad-converter | 10 scan bersamaan | 30 scan bersamaan |
+| --- | --- | --- |
+| Paket rc.2 (tanpa antrean) | 10 × 200, terlama 3,1 s; memori 225 → puncak 1.127 MiB | - |
+| Tanpa antrean, ambang mmap dikunci | 10 × 200, 2,8 s; puncak 1.024 MiB | 30 × 200, 8,2 s; puncak 2.939 MiB |
+| Antrean 2 pekerjaan, malloc bawaan | 10 × 200, 2,4 s; puncak 779 MiB | 30 × 200, 7,1 s; awal 656, puncak 1.947 MiB (memori tidak kembali) |
+| Antrean 2 pekerjaan + MALLOC_ARENA_MAX=2 | 10 × 200, 2,4 s; puncak 356 MiB | 30 × 200, 7,4 s; awal 172, puncak 416 MiB |
+| Antrean 2 pekerjaan + MALLOC_MMAP_THRESHOLD_=131072 (dipakai) | 10 × 200, 2,7 s; puncak 301 MiB | 30 × 200, 8,1 s; awal 63, puncak 314 MiB |
+
+Satu scan gambar 8.000 px tanpa beban: 0,41 s, puncak 178 MiB.

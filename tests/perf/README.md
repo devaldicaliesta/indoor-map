@@ -54,20 +54,22 @@ Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/prof
 | `visitor` | Buka peta (halaman, bundel JS/CSS, `latest.json`, graf; pengunjung lama hanya revalidasi ETag), lalu tinggal `LOAD_VISITOR_STAY_MIN` menit (bawaan 3) sambil membaca penutupan dan event tiap menit dan mengirim analitik |
 | `admin` | Daftar venue, fitur satu lantai, lokasi, simpan deskripsi lokasi (jeda 3–7 s) |
 | `tables` | Tabel server Lokasi, Penutupan, Riwayat publish, Log audit: cari, filter, pindah halaman (T-503) |
-| `infoPoint` | Heartbeat tiap 30 s (T-561) dan event tiap menit (T-583) |
+| `infoPoint` | Heartbeat tiap 30 s (T-561) dan event tiap menit (T-583); dengan perangkat berpasangan, heartbeat memakai token tiap perangkat bergiliran |
+| `scan` | Scan gambar denah lewat layanan `cad` (`/cad/scan`, T-546) |
 | `integration` | API integrasi: baca lokasi lalu upsert `LOAD_API_BATCH` (bawaan 200) lokasi; hanya bila `LOAD_API_KEY` diisi (T-593) |
 | `login` | Masuk dengan password lalu baca profil |
 
 | Profil | Beban | Test case |
 | --- | --- | --- |
 | `smoke` | 10 pengunjung, 2 Admin, 1 tabel, 1 Info Point, 1 menit; tanpa satu pun gagal | TC-LOAD-01 |
-| `normal` | 200 pengunjung, 20 Admin, 10 tabel, 10 Info Point; naik 1 menit, tahan `LOAD_HOLD` (10m) | TC-LOAD-02, 08, 09, 10 |
+| `normal` | 200 pengunjung, 20 Admin, `LOAD_TABLE_USERS` (10) tabel, `LOAD_INFO_POINTS` (10) Info Point; naik 1 menit, tahan `LOAD_HOLD` (10m). `LOAD_SCANS` > 0 menambah scan denah bersamaan di menit ke-5 | TC-LOAD-02, 08, 09, 10, 14 |
 | `peak` | 1.000 pengunjung + 20 Admin, 10 menit | TC-LOAD-03 |
 | `spike` | 0 → 500 pengunjung dalam 10 s, tahan 1 menit, lalu 50 | TC-LOAD-04 |
 | `soak` | Sama dengan `normal`; jalankan dengan `LOAD_HOLD=4h`. Admin masuk ulang per VU setiap 50 menit karena token berlaku 1 jam | TC-LOAD-05 |
 | `breakpoint` | Naik ke `LOAD_MAX_VISITORS` (10.000) selama `LOAD_RAMP` (20m); berhenti saat gagal > 5% atau p95 > 5 s. k6 menyiapkan semua VU di awal (±7 GB RAM untuk 10.000) | TC-LOAD-06 |
 | `overload` | `LOAD_OVERLOAD_VISITORS` (10.000) dalam 30 s, tahan 2 menit; lulus bila penolakan rapi (503 `server_busy`), tanpa 502/504 | TC-LOAD-15 |
 | `integration` | 20 Admin di tabel server, 20 Admin masuk bersamaan, upsert API | TC-LOAD-11, 12, 13 |
+| `trial` | Situs vendor: 50 pengunjung landing, 20 bot mengirim form trial dari satu IP dengan `X-Forwarded-For` palsu, 10 bot mengisi honeypot, `LOAD_HOLD` (2m) | TC-LOAD-16 |
 
 Jalankan di server uji (butuh akses Docker untuk `docker stats`), setelah data uji diisi:
 
@@ -93,6 +95,26 @@ terlewati. Profil `smoke` dan `normal` juga dijalankan `deploy/release.sh` sebel
 - **Profil `integration`.** Isi `LOAD_API_KEY` dengan kunci dari menu Integrasi (izin
   `locations:read` dan `locations:write`). Lokasi baru memakai tipe `LOAD_API_LOCATION_TYPE`
   (bawaan `Lokasi`). Webhook `location` ke penerima uji membuktikan antrean webhook tuntas.
+- **50 Info Point berpasangan (TC-LOAD-10).** `playwright test --project=info-points` membuat
+  `PERF-IP-01..50` dan memasangkannya seperti perangkat sungguhan; token perangkat ditulis ke
+  `results/info-points.json` (tidak di-commit). Jalankan profil dengan
+  `LOAD_INFO_POINTS=50 LOAD_PAIRED_INFO_POINTS=1`, lalu di menit terakhir
+  `playwright test --project=info-points-check` untuk memastikan semuanya masih online.
+- **Scan denah bersamaan (TC-LOAD-14).** Isi `LOAD_SCANS=3` dan `LOAD_SCAN_IMAGE` dengan berkas
+  PNG/JPG denah besar (mis. 8.000 px); `run.sh` memasangnya ke container k6.
+- **Profil `trial` (TC-LOAD-16).** Situs vendor tidak ada di paket instalasi, jadi profil ini
+  dijalankan langsung dengan k6, tanpa `run.sh`. Jalankan landing (`pnpm --filter @indoor/landing
+  build` lalu `preview`) dan Edge Function `trial-request` dengan SMTP uji, lalu:
+
+  ```sh
+  docker run --rm --network host -v $PWD/tests/perf/k6:/scripts:ro \
+    -e LOAD_TRIAL_URL=http://127.0.0.1:54321/functions/v1/trial-request \
+    -e LOAD_LANDING_URL=http://127.0.0.1:5175/ grafana/k6 run /scripts/profiles/trial.js
+  ```
+
+  Lulus bila landing tidak gagal, `trial_accepted` paling banyak 5 per menit, dan honeypot tidak
+  pernah diterima. Hitung email di penampung SMTP uji: jumlahnya harus sama dengan
+  `trial_accepted`.
 - **Server sibuk di Visitor terpasang (TC-LOAD-15).** `playwright test specs/busy-server.perf.ts`
   memeriksa bahwa pengunjung lama tetap melihat peta dari service worker saat `latest.json`
   dijawab 503.

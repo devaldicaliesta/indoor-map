@@ -1,0 +1,27 @@
+== normal-20261212T070601Z
+reqs=30047 failed=0% (0) vus_max=280
+api p95=8.68ms max=97.42
+asset p95=3.88ms max=12.64
+page p95=1.15ms max=3.81
+analytics p95=15.68ms max=176.36
+graph p95=80.03ms max=139.9
+heartbeat p95=8.96ms max=47.04
+scan p95=0ms max=0
+snapshot p95=63.48ms max=137.9
+table p95=149.69ms max=595.82
+checks rate=1 pass=29408 fail=0
+analytics_rate_limited rate=0 pass=0 fail=2911
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-storage-1             4%        21%       123 MiB
+indoor-map-functions-1           4%        10%       157 MiB
+indoor-map-auth-1                0%         3%        10 MiB
+indoor-map-db-1                 42%       107%       615 MiB
+indoor-map-rest-1                4%         9%        29 MiB
+indoor-map-web-1                 5%        11%       125 MiB
+indoor-map-cad-1                 0%         8%        80 MiB
+koneksi database puncak: 25
+/indoor-map-auth-1 restart=3
+50 Info Point berpasangan (PERF-IP-01..50), heartbeat per 30 s lewat token perangkat:
+1.098 heartbeat, semuanya dijawab status 'paired'. Pemeriksaan di menit ke-9
+(project info-points-check): 50/50 online, jeda heartbeat terpanjang 29,8 s.
+auth restart=3 terjadi saat mesin menyala ulang sebelum uji (database belum siap), bukan selama uji.

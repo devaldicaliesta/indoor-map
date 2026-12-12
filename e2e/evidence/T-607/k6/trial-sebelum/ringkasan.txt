@@ -1,0 +1,10 @@
+== trial-20261212T073528Z
+reqs=828185 failed=0% (26) vus_max=80
+form p95=112.08ms max=429.99
+page p95=15.08ms max=68.72
+checks rate=0.999980680645025 pass=828169 fail=16
+trial_accepted=40 trial_rate_limited=54006 trial_honeypot_rejected=10
+Sebelum perbaikan: batas 5/menit/IP hanya di memori worker Edge Function. Worker diganti saat
+kena batas CPU, hitungan mulai dari nol: 40 permintaan tersimpan dan 40 email terkirim dari satu IP
+dalam 2 menit (seharusnya <= 10). 26 jawaban 5xx WorkerAlreadyRetired. X-Forwarded-For palsu tidak
+berpengaruh: semua baris tercatat dengan IP proxy yang sama.

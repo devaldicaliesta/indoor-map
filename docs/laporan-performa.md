@@ -194,6 +194,9 @@ tangkapan layar: `e2e/evidence/T-607/`.
 | Tabel server (TC-LOAD-11) | 20 Admin di tabel Lokasi, Penutupan, Riwayat publish, Log audit, 3 menit | p95 160 ms per perubahan filter | Lulus |
 | API dan webhook (TC-LOAD-12) | Upsert 2.000 lokasi (10 × 200) lewat API integrasi | Semua 200, p95 389 ms; 10 dari 10 webhook terkirim | Lulus |
 | Login bersamaan (TC-LOAD-13) | 20 Admin masuk bersamaan dengan password | p95 1,5 s | Lulus untuk password; SSO dan 2FA belum diuji beban |
+| 50 Info Point (TC-LOAD-10) | Uji normal dengan 50 Info Point yang benar-benar dipasangkan (token perangkat), 10 menit | 0 gagal dari 30.047. 1.098 heartbeat, semuanya dikenali sebagai perangkat terpasang, p95 9 ms. 50 dari 50 tetap online di menit ke-9 (jeda heartbeat terpanjang 29,8 s) | Lulus |
+| Scan denah bersamaan (TC-LOAD-14) | Uji normal + 3 Admin memindai gambar denah 8.000 × 5.333 px bersamaan di menit ke-5 | 3/3 berhasil, ±2,15 s masing-masing (0,3 s tanpa beban). 0 gagal dari 29.940; p95 jenis lain tetap (graf 80 ms, API 9 ms, tabel 161 ms). RAM `cad` 80 → 159 MiB | Lulus, setelah perbaikan memori |
+| Landing dan form trial (TC-LOAD-16) | 50 pengunjung landing, 20 bot mengirim form dari satu IP dengan `X-Forwarded-For` palsu, 10 bot mengisi honeypot, 2 menit | Landing 0 gagal dari 833.924, p95 14 ms. Form: 10 diterima (5 per menit per IP), 57.983 ditolak 429, honeypot tidak pernah diterima, IP palsu tidak berpengaruh | Lulus, setelah perbaikan batas per IP |
 
 Kelebihan beban, catatan: 12 koneksi yang putus terjadi saat k6 sendiri menjalankan 10.000 VU di
 2 vCPU. Tidak ada respons 502/504 dan tidak ada container yang mati, jadi server menolak dengan
@@ -228,6 +231,35 @@ Ketahanan, catatan:
 | Gateway menimpa `X-Real-IP` dengan alamat koneksi | Header dari klien diteruskan, sehingga batas laju analitik per IP bisa dielakkan | Batas laju memakai alamat sebenarnya |
 | `ANALYTICS_RATE_PER_MINUTE` diteruskan ke container `functions` | Nilai tidak bisa diubah di paket instalasi | Bisa diatur di `.env` |
 
+### Info Point, scan denah, dan form trial (2026-12-12)
+
+- **50 Info Point.** Setiap Info Point uji dipasangkan lewat kode pasang seperti perangkat
+  sungguhan (`tests/perf/specs/info-points.setup.ts`), lalu k6 mengirim heartbeat dengan token
+  masing-masing. CPU database rata-rata 42% satu inti, lebih tinggi dari uji normal pertama (24%).
+  Penyebabnya sama dengan catatan ketahanan: `audit_events` sudah bertambah besar.
+- **Scan denah bersamaan menghabiskan memori.** Satu scan gambar 8.000 × 8.000 px (batas atas)
+  memakai puncak ±180 MiB. Sepuluh scan sekaligus di paket rc.2 memakan 1,1 GiB, 30 scan 2,9 GiB,
+  dan glibc tidak mengembalikan memori itu ke sistem setelahnya. Perbaikannya:
+  - `cad` mengantre konversi, paling banyak 2 sekaligus (`CAD_MAX_JOBS`); yang lain menunggu
+    sampai 60 s (`CAD_QUEUE_SECONDS`), lalu ditolak 503 `busy` dan Admin menampilkan "Server
+    sedang sibuk";
+  - `MALLOC_MMAP_THRESHOLD_=131072` membuat larik gambar besar dikembalikan ke sistem begitu
+    selesai.
+
+  Hasilnya, 30 scan bersamaan memuncak 314 MiB dan kembali ke 63 MiB. Semua scan berhasil, dengan
+  waktu total yang sama (±8 s). Rincian per percobaan ada di
+  `e2e/evidence/T-607/scan-bersamaan.txt`.
+- **Batas form trial bisa dilewati saat diserbu.** Batas 5 kiriman per menit per IP disimpan di
+  memori worker Edge Function. Runtime menjalankan beberapa worker dan mengganti worker yang
+  kehabisan jatah CPU, jadi hitungannya terpecah dan terus mulai dari nol. Akibatnya, 40 permintaan
+  dan 40 email verifikasi lolos dari satu IP dalam 2 menit. Ini bisa dipakai untuk membanjiri
+  kotak masuk orang lain. Kini batasnya diperiksa di database saat permintaan disimpan (migrasi
+  0092, `hosting_request_create`, dengan kunci per IP agar kiriman bersamaan tidak lolos
+  bersama). Sesudah perbaikan: 10 lolos dalam 2 menit, dan 10 email.
+- **Worker Edge Runtime pensiun.** Pada ±480 kiriman per detik, 13 jawaban form adalah 5xx
+  `WorkerAlreadyRetired` dari Edge Runtime lokal. Tidak ada yang tersimpan dan tidak ada email,
+  dan pengunjung landing tidak terdampak, jadi ini dicatat saja.
+
 ### Temuan lain
 
 - **Uji di satu mesin.** Run titik batas pertama berhenti di ±2.100 VU karena `docker-proxy`
@@ -249,11 +281,7 @@ Ketahanan, catatan:
 
 ### Belum diuji
 
-- **TC-LOAD-10.** 50 Info Point; yang diuji 10 Info Point (heartbeat p95 7 ms, ±0,3 permintaan/s).
-- **TC-LOAD-13.** Login lewat SSO dan 2FA di bawah beban; butuh IdP uji.
-- **TC-LOAD-14.** Tiga scan denah bersamaan.
-- **TC-LOAD-16.** Landing page dan form trial. Keduanya ada di situs vendor, bukan di paket
-  instalasi klien.
+- **TC-LOAD-13.** Login lewat SSO dan 2FA di bawah beban; butuh IdP uji (T-592b).
 - **TC-LOAD-17.** Kesehatan sistem belum menampilkan CPU dan RAM. Agen T-597 hanya melapor tiap
   15 menit dan hanya berisi layanan, disk, dan sertifikat, jadi beban tinggi belum memicu
   peringatan. Diusulkan sebagai task lanjutan (`PROGRESS.md`).

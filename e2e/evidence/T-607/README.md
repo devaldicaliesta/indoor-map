@@ -1,6 +1,6 @@
 # Bukti T-607 · Uji beban dan kapasitas server
 
-Tanggal 2026-12-11, paket instalasi `2026.12.0-rc.2`. Lingkungan, cara uji, dan analisis lengkap
+Tanggal 2026-12-11 dan 2026-12-12, paket instalasi `2026.12.0-rc.2`. Lingkungan, cara uji, dan analisis lengkap
 ada di `docs/laporan-performa.md` bagian "Uji beban F2". Server dikunci ke 2 vCPU dan k6 ke 2 vCPU
 lain di mesin yang sama (Intel Xeon 2,3 GHz, 15,7 GB RAM).
 
@@ -27,6 +27,10 @@ CPU 100% = satu inti.
 | `overload` | TC-LOAD-15 | 10.000 dalam 30 s: 7.224 ditolak 503 `server_busy`, 0 respons 502/504, 0 restart, 12 koneksi putus (0,013%) |
 | `integration` | TC-LOAD-11, 12, 13 | 2.000 lokasi lewat API, 10/10 webhook terkirim; 20 login bersamaan p95 1,5 s; tabel server p95 160 ms |
 | `soak` | TC-LOAD-05 | 4 jam beban normal: 0 gagal dari 640.548, memori stabil (database naik karena cache berkas data, RSS Postgres 130 MiB), p95 akhir 118–119% acuan; rincian di `memori.txt` |
+| `info-points` | TC-LOAD-10 | Beban normal + 50 Info Point berpasangan (2026-12-12): 0 gagal dari 30.047, 1.098 heartbeat dikenali, 50/50 online di menit ke-9 |
+| `scan` | TC-LOAD-14 | Beban normal + 3 scan denah bersamaan (2026-12-12): 3/3 berhasil ±2,15 s, p95 jenis lain sama dengan run tanpa scan; rincian memori di `scan-bersamaan.txt` |
+| `trial-sebelum` | TC-LOAD-16 | Form trial diserbu dari satu IP (2026-12-12): 40 permintaan dan 40 email lolos dalam 2 menit karena batas hanya di memori worker |
+| `trial` | TC-LOAD-16 | Sesudah batas per IP di database (migrasi 0092): 10 lolos dalam 2 menit, honeypot 0 lolos, landing 0 gagal dari 833.924 (p95 14 ms) |
 
 ## Perilaku saat server sibuk (TC-LOAD-15)
 
