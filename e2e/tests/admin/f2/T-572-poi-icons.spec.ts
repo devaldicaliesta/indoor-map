@@ -55,7 +55,14 @@ test.describe('T-572 Pustaka ikon POI', () => {
     await dialog.getByLabel('Nama').fill('Apotek Rawat Jalan');
     await expect(dialog.getByRole('img', { name: 'Pratinjau ikon di peta' })).toBeVisible();
     await page.screenshot({ path: shot('04-dipilih-pratinjau') });
-    await dialog.getByRole('button', { name: 'Tambah jenis' }).click();
+    // Pemilih ikon membuat dialog lebih tinggi dari layar: dialog digulir, tombol tetap terjangkau.
+    const save = dialog.getByRole('button', { name: 'Tambah jenis' });
+    expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport();
+    expect(await dialog.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.screenshot({ path: shot('06-dialog-digulir') });
+    await save.click();
     await expect(dialog).toBeHidden();
     const types = await superAdmin.facilityTypes.list(venue.id);
     expect(types.find((t) => t.name === 'Apotek Rawat Jalan')?.icon).toEqual({
