@@ -146,6 +146,12 @@ CPU server masih longgar (`docker stats`).
 | `GATEWAY_MAX_FUNCTIONS` | 100 | Edge Function (publish, impor, lisensi) |
 | `GATEWAY_QUEUE_SECONDS` | 5 | Lama permintaan menunggu antrean sebelum ditolak |
 
+Layanan denah (impor DXF dan scan denah) memproses paling banyak `CAD_MAX_JOBS` berkas bersamaan
+(bawaan 2), karena satu berkas besar memakan satu inti CPU dan ratusan MB memori. Berkas lain
+menunggu giliran sampai `CAD_QUEUE_SECONDS` detik (bawaan 60), lalu Admin melihat pesan
+"Layanan denah sedang sibuk". Naikkan `CAD_MAX_JOBS` hanya di server 8 vCPU ke atas; setelah
+mengubahnya jalankan `docker compose --env-file .env up -d cad`.
+
 Analitik pengunjung (bila dinyalakan) dibatasi `ANALYTICS_RATE_PER_MINUTE` kiriman per alamat IP
 per menit (bawaan 600). Setiap pengunjung mengirim sekitar satu kiriman per menit, jadi bila lebih
 dari ±500 pengunjung bersamaan masuk lewat satu alamat NAT (mis. Wi-Fi tamu yang keluar lewat

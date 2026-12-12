@@ -71,6 +71,8 @@ titik per objek, 30 detik.
 | `ALLOWED_ORIGINS` | Origin Admin, dipisah koma (CORS) |
 | `PORT` | Bawaan `8090` |
 | `ALLOW_ANONYMOUS=1` | Hanya untuk pengembangan: tanpa pemeriksaan sesi |
+| `CAD_MAX_JOBS` | Konversi yang berjalan bersamaan, bawaan `2`; sisanya menunggu giliran |
+| `CAD_QUEUE_SECONDS` | Lama menunggu giliran, bawaan `60`; lewat dari itu dijawab `503` `busy` |
 
 Admin membaca alamat layanan dari `VITE_CAD_CONVERTER_URL`. Tanpa nilai itu, unggah DXF ditolak
 dengan pesan bahwa konversi CAD belum dipasang.

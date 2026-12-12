@@ -67,7 +67,7 @@ const SCAN: Messages = {
   failed: 'Scan denah gagal.',
 };
 
-const STATUS_KINDS: Record<number, 'invalid' | 'forbidden'> = {
+const STATUS_KINDS: Record<number, 'invalid' | 'forbidden' | 'busy'> = {
   400: 'invalid',
   401: 'forbidden',
   // Lisensi instalasi tanpa fitur `cad_import`: layanan menolak walau UI terlewati.
@@ -75,6 +75,8 @@ const STATUS_KINDS: Record<number, 'invalid' | 'forbidden'> = {
   413: 'invalid',
   415: 'invalid',
   422: 'invalid',
+  // Konversi lain sedang berjalan dan antrean terlalu lama: Admin bisa mencoba lagi.
+  503: 'busy',
 };
 
 export function createCadConverterRepository(

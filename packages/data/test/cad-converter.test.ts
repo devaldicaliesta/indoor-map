@@ -75,6 +75,18 @@ describe('klien konversi CAD', () => {
       message: 'Impor denah CAD (DXF) tidak termasuk paket lisensi ini.',
     });
   });
+
+  it('antrean konversi penuh: 503 dari layanan menjadi galat sibuk dengan pesan layanan', async () => {
+    const { fetcher } = stub(503, {
+      code: 'busy',
+      message: 'Layanan denah sedang sibuk. Coba lagi sebentar lagi.',
+    });
+    const cad = createCadConverterRepository(session, 'http://cad.local', fetcher);
+    await expect(cad.inspect(dxf)).rejects.toMatchObject({
+      kind: 'busy',
+      message: 'Layanan denah sedang sibuk. Coba lagi sebentar lagi.',
+    });
+  });
 });
 
 describe('scan denah', () => {

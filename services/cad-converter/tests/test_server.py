@@ -1,5 +1,7 @@
 import json
+import socket
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -105,6 +107,42 @@ class ServerTest(unittest.TestCase):
             request = urllib.request.Request(base + "/health", headers={"Origin": "http://lain"})
             with urllib.request.urlopen(request) as response:
                 self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class QueueTest(unittest.TestCase):
+    def test_conversions_wait_their_turn(self):
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0), make_handler({ORIGIN}, None, max_jobs=1, queue_seconds=0.3)
+        )
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        port = server.server_address[1]
+
+        def scan():
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{port}/scan", data=SIMPLE_PLAN, method="POST"
+            )
+            try:
+                with urllib.request.urlopen(request) as response:
+                    return response.status, json.loads(response.read())
+            except urllib.error.HTTPError as error:
+                return error.code, json.loads(error.read())
+
+        try:
+            # Permintaan pertama memegang satu-satunya giliran selama badannya belum terkirim.
+            holder = socket.create_connection(("127.0.0.1", port))
+            holder.sendall(b"POST /scan HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\n\r\n")
+            time.sleep(0.1)
+            status, body = scan()
+            self.assertEqual((status, body["code"]), (503, "busy"))
+            # Giliran dilepas setelah permintaan pertama selesai, lalu yang berikutnya diproses.
+            holder.sendall(b"abcd")
+            self.assertIn(b"415", holder.recv(1024))
+            holder.close()
+            status, body = scan()
+            self.assertEqual((status, body["widthPx"]), (200, 1200))
         finally:
             server.shutdown()
             server.server_close()

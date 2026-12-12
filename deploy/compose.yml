@@ -161,6 +161,9 @@ services:
       ALLOWED_ORIGINS: https://${ADMIN_DOMAIN}
       SUPABASE_URL: http://web:8000
       SUPABASE_ANON_KEY: ${ANON_KEY}
+      # Konversi berkas denah yang berjalan bersamaan; sisanya antre (deploy/README.md).
+      CAD_MAX_JOBS: ${CAD_MAX_JOBS:-2}
+      CAD_QUEUE_SECONDS: ${CAD_QUEUE_SECONDS:-60}
 
   web:
     logging: *logging
