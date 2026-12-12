@@ -55,13 +55,21 @@ export function ssoMetadataProblem(xml: string): string | null {
   return null;
 }
 
+// Paket domain tanpa lib DOM (URLSearchParams); kode galat GoTrue hanya huruf dan garis bawah.
+function queryValue(search: string, name: string): string | null {
+  for (const pair of search.replace(/^\?/, '').split('&')) {
+    const [key, value] = pair.split('=');
+    if (key === name && value) return value;
+  }
+  return null;
+}
+
 /**
  * Pesan untuk galat yang dikembalikan GoTrue setelah IdP. GoTrue mengarahkannya ke Site URL
  * sebagai query (`/?error=access_denied&error_code=signup_disabled`); `null` bila tidak ada galat.
  */
 export function ssoRedirectError(search: string): string | null {
-  const params = new URLSearchParams(search.replace(/^\?/, ''));
-  const code = params.get('error_code') ?? params.get('error');
+  const code = queryValue(search, 'error_code') ?? queryValue(search, 'error');
   if (!code) return null;
   if (code === 'signup_disabled') {
     return 'Akun SSO Anda belum didaftarkan di Admin. Minta Super Admin mendaftarkan email Anda beserta role-nya.';
