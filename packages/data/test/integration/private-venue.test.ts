@@ -165,6 +165,7 @@ describe.runIf(url && anonKey && serviceKey)('peta privat (T-556b)', () => {
     });
     expect(await publicStatus(`${venueId}/v1.json`)).toBeGreaterThanOrEqual(400);
     expect(await publicStatus(`${venueId}/${graphPath}`)).toBeGreaterThanOrEqual(400);
+    expect(await publicStatus(`${venueId}/${graphPath}.gz`)).toBeGreaterThanOrEqual(400);
     const marker = await fetch(
       anonDb.storage.from('snapshots').getPublicUrl(`${venueId}/latest.json`).data.publicUrl,
     );
@@ -201,6 +202,7 @@ describe.runIf(url && anonKey && serviceKey)('peta privat (T-556b)', () => {
       expect.arrayContaining(['v1.json', 'v2.json', 'latest.json']),
     );
     expect(await publicStatus(`${venueId}/v2.json`)).toBeGreaterThanOrEqual(400);
+    expect((await privateFiles()).filter((name) => name.endsWith('.gz'))).toEqual([]);
     expect((await admin.publications.activeSnapshot(venueId))?.version).toBe(2);
     expect((await member.snapshots.latest(venueId)).version).toBe(2);
 

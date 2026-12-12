@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { VenueId } from '@indoor/domain';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createRepositories } from '../../src/client';
@@ -71,5 +72,37 @@ describe.runIf(url && anonKey && serviceKey)('lantai (Supabase lokal)', () => {
     expect((await data.floors.list(building.id)).map((f) => f.name)).toEqual(['L1', 'B1']);
     const features = await service.from('features').select('id').eq('floor_id', gf.id);
     expect(features.data).toEqual([]);
+  });
+
+  it('duplikasi: kode unit diganti, bentrok ditolak sebagai konflik, salinan muncul di daftar', async () => {
+    const db = newDb(anonKey);
+    await db.auth.signInWithPassword({ email: `admin-${suffix}@floors.test`, password: PASSWORD });
+    const data = createRepositories(db);
+    const [building] = await data.buildings.list(venueId as VenueId);
+    if (!building) throw new Error('gedung uji tidak ada');
+    const src = await data.floors.create(building.id, { name: 'L2', level: 2, heightM: 4 });
+    const unit = (code: string, x: number) => ({
+      venue_id: venueId,
+      floor_id: src.id,
+      kind: 'unit' as const,
+      unit_code: code,
+      geom: `SRID=4326;POLYGON((${x} -6.1, ${x + 0.0001} -6.1, ${x + 0.0001} -6.1001, ${x} -6.1001, ${x} -6.1))`,
+    });
+    await service.from('features').insert([unit('G-L2-01', 106.8), unit('G-L2-02', 106.8002)]);
+    expect((await data.floors.unitCodes(src.id)).sort()).toEqual(['G-L2-01', 'G-L2-02']);
+
+    await expect(
+      data.floors.duplicate(src.id, { name: 'L3', level: 3, codeFind: 'L2', codeReplace: 'L2' }),
+    ).rejects.toMatchObject({ kind: 'conflict' });
+
+    const copy = await data.floors.duplicate(src.id, {
+      name: ' L3 ',
+      level: 3,
+      codeFind: 'L2',
+      codeReplace: 'L3',
+    });
+    expect(copy).toMatchObject({ name: 'L3', level: 3, featureCount: 2, buildingId: building.id });
+    expect((await data.floors.unitCodes(copy.id)).sort()).toEqual(['G-L3-01', 'G-L3-02']);
+    expect((await data.floors.list(building.id)).map((f) => f.name)).toContain('L3');
   });
 });

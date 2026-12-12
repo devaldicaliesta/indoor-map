@@ -7,6 +7,7 @@ import { data } from '../../app/data-client';
 import { AuthLayout, FormNotice } from './auth-layout';
 import { markActivity } from './idle-sign-out';
 import { clearLoginNotice, peekLoginNotice, readFromPath } from './navigation-notice';
+import { peekSsoRedirectError, SsoLoginForm, useSsoLoginAvailable } from './sso-login';
 
 export function LoginPage() {
   const location = useLocation();
@@ -20,6 +21,10 @@ export function LoginPage() {
   const [notice] = useState(peekLoginNotice);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const ssoAvailable = useSsoLoginAvailable();
+  // Kembali dari IdP dengan galat (mis. akun belum didaftarkan): tampil di form SSO.
+  const [ssoError] = useState(peekSsoRedirectError);
+  const [sso, setSso] = useState(ssoError !== null);
 
   if (profile.data) return <Navigate to={from ?? '/'} replace />;
 
@@ -39,6 +44,14 @@ export function LoginPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  if (sso) {
+    return (
+      <AuthLayout title="Masuk dengan SSO" description="Gunakan akun kantor Anda.">
+        <SsoLoginForm initialError={ssoError} onPassword={() => setSso(false)} />
+      </AuthLayout>
+    );
   }
 
   return (
@@ -63,6 +76,11 @@ export function LoginPage() {
         <Button type="submit" variant="primary" disabled={pending}>
           {pending ? 'Memeriksa…' : 'Masuk'}
         </Button>
+        {ssoAvailable ? (
+          <Button type="button" onClick={() => setSso(true)}>
+            Masuk dengan SSO
+          </Button>
+        ) : null}
         <Link to="/forgot-password" className="text-ink underline underline-offset-4">
           Lupa password?
         </Link>

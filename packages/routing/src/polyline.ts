@@ -16,7 +16,7 @@ export function toPlanar(points: readonly SnapshotPosition[]): PlanarPoint[] {
   return points.map(([lng, lat]) => [(lng - lng0) * kx, (lat - lat0) * ky]);
 }
 
-function segmentDistance(p: PlanarPoint, a: PlanarPoint, b: PlanarPoint): number {
+export function segmentDistance(p: PlanarPoint, a: PlanarPoint, b: PlanarPoint): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const length2 = dx * dx + dy * dy;

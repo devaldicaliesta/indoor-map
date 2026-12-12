@@ -9,6 +9,9 @@ const settings: DisplaySettings = {
   colors: { unit: '#ffe9a8' },
   camera: null,
   branding: EMPTY_BRANDING,
+  labels: {},
+  entrances: [],
+  stack: { enabled: true, gapM: 3, opacity: 0.4 },
 };
 
 describe('formulir tampilan', () => {
@@ -30,7 +33,22 @@ describe('formulir tampilan', () => {
       defaultMode: '2d',
       heights: settings.heights,
       colors: settings.colors,
+      stack: settings.stack,
     });
+  });
+
+  it('jarak lantai bertumpuk diperiksa hanya saat dinyalakan', () => {
+    const values = toFormValues(settings);
+    expect(values.stack).toEqual({ enabled: true, gapM: '3', opacity: 0.4 });
+    values.stack.gapM = '25';
+    expect(validate(values).stackGap).toMatch(/0 sampai 20 m/);
+    values.stack.gapM = '1,5';
+    expect(validate(values).stackGap).toBeUndefined();
+    expect(toPatch(values).stack.gapM).toBe(1.5);
+    values.stack = { enabled: false, gapM: 'x', opacity: 0.4 };
+    expect(validate(values).stackGap).toBeUndefined();
+    expect(toPatch(values).stack).toEqual({ enabled: false, gapM: 2, opacity: 0.4 });
+    expect(toPatch(values, 5).stack.gapM).toBe(5);
   });
 
   it('tinggi dan warna salah diberi pesan cara memperbaiki', () => {
@@ -55,6 +73,7 @@ describe('formulir tampilan', () => {
       defaultMode: '3d',
       heights: { unit: 6.25, wall: 5, outdoor_area: 0 },
       colors: { unit: '#ffe9a8', wall: '#222aaa' },
+      stack: settings.stack,
     });
   });
 });

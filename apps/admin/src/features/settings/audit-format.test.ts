@@ -55,6 +55,19 @@ describe('describeAuditDetails', () => {
     );
   });
 
+  it('SSO: akun dengan role-nya, penyedia dengan domain dan IdP', () => {
+    const registered = event('sso_account_registered', { role: 'editor', provider_id: 'x' });
+    expect(describeAuditDetails({ ...registered, target })).toBe(
+      'Renée Ümmü (renee@contoh.id) · Editor',
+    );
+    expect(describeAuditDetails(registered)).toBe('Pengguna terhapus (Editor)');
+    expect(
+      describeAuditDetails(
+        event('sso_provider_added', { domains: ['kampus.ac.id'], entity_id: 'https://idp' }),
+      ),
+    ).toBe('kampus.ac.id · https://idp');
+  });
+
   it('persetujuan EULA menyebut versi, pemegang lisensi, dan lisensinya', () => {
     expect(
       describeAuditDetails(
@@ -74,6 +87,30 @@ describe('describeAuditDetails', () => {
       'Versi 4 · RS Harapan',
     );
     expect(describeAuditDetails(event('publish', {}))).toBe('');
+  });
+
+  it('publish terjadwal menyebut venue, waktu di zona venue, dan alasan gagal', () => {
+    expect(
+      describeAuditDetails(
+        event('publish_schedule_failed', {
+          venue: 'RS Uji',
+          run_at: '2026-12-11T13:00:00Z',
+          timezone: 'Asia/Jakarta',
+          error: 'Publish dibatalkan: 2 Error validasi harus diperbaiki dulu.',
+        }),
+      ),
+    ).toMatch(/^RS Uji · jadwal 11 Des 2026,? 20[.:]00 WIB · Publish dibatalkan/);
+    expect(
+      describeAuditDetails(event('publish', { version: 3, venue: 'RS Uji', schedule_id: 'x' })),
+    ).toBe('Versi 3 · RS Uji · sesuai jadwal');
+  });
+
+  it('duplikasi lantai menyebut lantai asal, lantai baru, dan jumlah objek', () => {
+    expect(
+      describeAuditDetails(
+        event('floor_duplicated', { source_name: 'GF', name: 'L1', features: 120, nodes: 80 }),
+      ),
+    ).toBe('GF → L1 · 120 objek peta');
   });
 
   it('rollback menyebut versi baru, versi asalnya, dan venue', () => {

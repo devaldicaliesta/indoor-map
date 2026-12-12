@@ -1,0 +1,14 @@
+indoor-map-web-1 Up 22 minutes
+indoor-map-cad-1 Up 22 minutes (healthy)
+indoor-map-functions-1 Up 22 minutes
+indoor-map-storage-1 Up About an hour (healthy)
+indoor-map-auth-1 Up About an hour (healthy)
+indoor-map-rest-1 Up About an hour
+indoor-map-db-1 Up About an hour (healthy)
+/indoor-map-web-1 restart=0
+/indoor-map-cad-1 restart=0
+/indoor-map-functions-1 restart=0
+/indoor-map-storage-1 restart=0
+/indoor-map-auth-1 restart=0
+/indoor-map-rest-1 restart=0
+/indoor-map-db-1 restart=0

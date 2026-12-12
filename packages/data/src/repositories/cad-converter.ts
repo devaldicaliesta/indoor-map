@@ -28,6 +28,15 @@ export interface CadRender {
   extents: number[];
 }
 
+/** Layer DXF untuk impor vektor. */
+export interface CadVectorLayers {
+  /** Layer gambar denah aktif: vektor dipetakan ke bingkai gambar itu. */
+  frame: readonly string[];
+  walls: readonly string[];
+  /** Kosong = ruang dicari dari daerah tertutup di antara dinding. */
+  rooms: readonly string[];
+}
+
 /** Layanan `services/cad-converter`; berkas dikirim apa adanya dan tidak disimpan di sana. */
 export interface CadConverterRepository {
   /** `false` bila alamat layanan belum diatur di instalasi ini. */
@@ -36,6 +45,8 @@ export interface CadConverterRepository {
   /** SVG layer terpilih, sisi terpanjang `maxPx` piksel. */
   render(file: Blob, layers: string[], maxPx?: number): Promise<CadRender>;
   scan(image: Blob, sensitivity: ScanSensitivity): Promise<ScanResult>;
+  /** Dinding dan ruang dari layer DXF, dalam piksel gambar denah yang dirender dari `frame`. */
+  vectors(file: Blob, layers: CadVectorLayers, maxPx?: number): Promise<ScanResult>;
 }
 
 interface Messages {
@@ -56,7 +67,7 @@ const SCAN: Messages = {
   failed: 'Scan denah gagal.',
 };
 
-const STATUS_KINDS: Record<number, 'invalid' | 'forbidden'> = {
+const STATUS_KINDS: Record<number, 'invalid' | 'forbidden' | 'busy'> = {
   400: 'invalid',
   401: 'forbidden',
   // Lisensi instalasi tanpa fitur `cad_import`: layanan menolak walau UI terlewati.
@@ -64,6 +75,8 @@ const STATUS_KINDS: Record<number, 'invalid' | 'forbidden'> = {
   413: 'invalid',
   415: 'invalid',
   422: 'invalid',
+  // Konversi lain sedang berjalan dan antrean terlalu lama: Admin bisa mencoba lagi.
+  503: 'busy',
 };
 
 export function createCadConverterRepository(
@@ -120,6 +133,17 @@ export function createCadConverterRepository(
       );
       const result = readScanResult(body);
       if (!result) throw new DataError('unknown', { message: 'Balasan scan denah tidak terbaca.' });
+      return result;
+    },
+    async vectors(file, layers, maxPx = 4000) {
+      const query = new URLSearchParams([
+        ...layers.frame.map((layer) => ['frame', layer]),
+        ...layers.walls.map((layer) => ['wall', layer]),
+        ...layers.rooms.map((layer) => ['room', layer]),
+        ['maxPx', String(maxPx)],
+      ]);
+      const result = readScanResult(await post<unknown>(`/vectors?${query}`, file));
+      if (!result) throw new DataError('unknown', { message: 'Balasan vektor DXF tidak terbaca.' });
       return result;
     },
   };

@@ -2,6 +2,7 @@ import {
   type BuildingId,
   BuildingIdSchema,
   type Floor,
+  type FloorDuplicateInput,
   type FloorId,
   FloorIdSchema,
   type FloorInput,
@@ -10,6 +11,7 @@ import {
 } from '@indoor/domain';
 import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
+import { fetchAllPages } from '../pagination';
 import type { Db } from '../supabase';
 
 const COLUMNS =
@@ -57,6 +59,13 @@ export interface FloorsRepository {
   remove(id: FloorId): Promise<void>;
   /** Lantai yang tampil pertama untuk gedung ini. */
   setDefault(buildingId: BuildingId, floorId: FloorId): Promise<void>;
+  /** Kode unit di lantai ini, untuk menyusun penggantian kode saat duplikasi. */
+  unitCodes(id: FloorId): Promise<string[]>;
+  /**
+   * Salinan fitur, node, dan edge lantai ke lantai baru di gedung yang sama, atomik di server.
+   * Konektor, titik asal, Info Point, denah, dan tautan lokasi tidak ikut.
+   */
+  duplicate(id: FloorId, input: FloorDuplicateInput): Promise<Floor>;
 }
 
 export function createFloorsRepository(db: Db): FloorsRepository {
@@ -123,6 +132,31 @@ export function createFloorsRepository(db: Db): FloorsRepository {
         .select('id');
       if (error) throw toDataError(error);
       if (!data[0]) throw new DataError('forbidden');
+    },
+
+    async unitCodes(id) {
+      const rows = await fetchAllPages((from, to) =>
+        db
+          .from('features')
+          .select('unit_code')
+          .eq('floor_id', id)
+          .not('unit_code', 'is', null)
+          .order('id')
+          .range(from, to),
+      );
+      return rows.flatMap((row) => (row.unit_code ? [row.unit_code] : []));
+    },
+
+    async duplicate(id, input) {
+      const { data, error } = await db.rpc('duplicate_floor', {
+        p_floor_id: id,
+        p_name: input.name.trim(),
+        p_level: input.level,
+        p_code_find: input.codeFind,
+        p_code_replace: input.codeReplace,
+      });
+      if (error) throw toDataError(error);
+      return fetchOne(FloorIdSchema.parse(data));
     },
   };
 }

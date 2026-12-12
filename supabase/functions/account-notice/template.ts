@@ -100,6 +100,19 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
         ],
       };
     }
+    case 'load_high': {
+      const load = Number(details.load_15) || 0;
+      const cpus = Number(details.cpus) || 0;
+      return {
+        subject: `Peringatan ${PRODUCT}: beban server tinggi`,
+        paragraphs: [
+          greeting,
+          `Beban server ${PRODUCT} tinggi: load rata-rata 15 menit ${load.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} untuk ${cpus} inti CPU, RAM tersedia ${Number(details.memory_available_percent) || 0}%. Peringatan dikirim bila load melebihi jumlah inti atau RAM tersedia di bawah 10%.`,
+          'Pengunjung bisa mulai menunggu lama atau melihat pesan "Server sedang sibuk". Periksa layanan yang memakai CPU atau RAM berlebih (docker stats), lalu pertimbangkan menambah vCPU atau RAM sesuai panduan ukuran server.',
+          HEALTH_PAGE,
+        ],
+      };
+    }
     case 'license_reminder': {
       const days = Number(details.days_left) || 0;
       const until = dateText(details.valid_until);
@@ -115,6 +128,17 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
     }
     case 'publish': {
       const venue = str(details.venue, 'venue');
+      if (details.origin === 'scheduled_failed') {
+        const runAt = dateTimeText(details.run_at, details.timezone);
+        return {
+          subject: `Publish terjadwal ${venue} gagal`,
+          paragraphs: [
+            greeting,
+            `Publish terjadwal peta ${venue}${runAt ? ` pada ${runAt}` : ''} dibatalkan: ${sentence(str(details.error, 'alasan tidak diketahui'))}`,
+            'Versi yang sedang dibaca pengunjung tidak berubah. Perbaiki draft di halaman Publish, lalu terbitkan atau jadwalkan lagi.',
+          ],
+        };
+      }
       const actor = str(details.actor, 'pengguna lain');
       const at = dateTimeText(details.at, details.timezone);
       const action =
@@ -125,7 +149,7 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
         subject: `Peta ${venue} ${details.origin === 'rollback' ? 'dikembalikan' : 'diterbitkan'}`,
         paragraphs: [
           greeting,
-          `Peta ${venue} ${action} oleh ${actor}${at ? ` pada ${at}` : ''}. Pengunjung melihat versi ini saat membuka peta berikutnya.`,
+          `Peta ${venue} ${action} ${details.scheduled === true ? 'sesuai jadwal dari' : 'oleh'} ${actor}${at ? ` pada ${at}` : ''}. Pengunjung melihat versi ini saat membuka peta berikutnya.`,
         ],
       };
     }

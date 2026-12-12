@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LabelSettings } from './label-settings.ts';
 import { normalizeUnitCode } from './unit-code.ts';
 
 /** Sama dengan enum `feature_kind` di migrasi 0001. */
@@ -46,6 +47,14 @@ export interface MapFeatureProperties {
   baseHeight?: number;
   /** Area terbatas (hanya koridor dan pintu): disembunyikan dari peta publik. */
   accessGroupId?: string;
+  /** Disebut di instruksi rute ("belok kiri setelah …"); butuh nama. */
+  landmark?: boolean;
+  /** Letak, prioritas, dan rentang zoom label (unit dan fasilitas). */
+  label?: LabelSettings;
+  /** Fitur temporer: tampil di Visitor sejak waktu ini (ISO). */
+  activeFrom?: string;
+  /** Fitur temporer: hilang dari Visitor mulai waktu ini (ISO). */
+  activeUntil?: string;
 }
 
 /** Bentuk geometri tiap jenis fitur; menentukan alat gambar yang dipakai. */

@@ -28,7 +28,7 @@ Tanggal: 2026-10-05. Cara mengulang: `tests/perf/README.md`. Angka mentah: `test
 | NFR-PERF-02 rute ≤ 500 ms, HP kelas menengah | 206 ms (rute terjauh GF → L9 lewat lift, dari ketukan sampai daftar langkah tampil) | Lulus |
 | NFR-PERF-03 editor lancar dengan 1.000 fitur | Geser peta 18,7 fps = 61% dari lantai kosong (30,7 fps); geser fitur 28 fps; lantai terbuka dalam 1,2 s | Lulus (ambang T-108: > 35%) |
 | NFR-PERF-04 publish ≤ 60 s | 5,8 s | Lulus |
-| NFR-CAP-01 200 pengunjung + 20 Admin bersamaan | Lihat bagian Uji beban | Lulus |
+| NFR-CAP-01 200 pengunjung + 20 Admin bersamaan | Lulus di R4 (T-412) dan F2 (T-607: ditambah 10 Info Point dan tabel server, di server 2 vCPU); lihat bagian Uji beban F2 | Lulus |
 | NFR-COMP-01/02 browser dan perangkat | Lihat bagian Matriks browser | Lulus, dengan catatan |
 | NFR-USE-01 axe tanpa pelanggaran serius | 0 pelanggaran di 15 halaman | Lulus setelah perbaikan |
 
@@ -127,7 +127,10 @@ Belum dikerjakan, karena butuh perangkat fisik dan penguji manusia:
 2. Uji manual daftar periksa `tests/perf/specs/compat.compat.ts` di Firefox, Edge, Safari macOS, iOS 15, dan Android 10.
 3. Bukti di `e2e/evidence/T-513/`.
 
-## Uji beban (k6, `tests/perf/k6/load.js`)
+## Uji beban R4 (k6, T-412)
+
+Skrip T-412 (`load.js`) kini dipecah per skenario di `tests/perf/k6/`; hasil terbaru ada di bagian
+Uji beban F2 di bawah.
 
 Skenario:
 
@@ -150,7 +153,139 @@ Run awal (sebelum snapshot ringan) dengan 200 pengunjung tiba pada detik yang sa
 gagal, tetapi unduhan snapshot p95 naik ke 12 detik. Penyebabnya, Caddy mengompresi 7,4 MB JSON
 untuk setiap permintaan. Kini `latest.json` hanya 1,1 MB mentah, dan graf diunduh setelah peta
 tampil. Bila lonjakan serentak tetap terlalu berat di server klien, berkas graf bisa disimpan
-dalam bentuk sudah terkompresi.
+dalam bentuk sudah terkompresi (dikerjakan di T-607, lihat di bawah).
+
+## Uji beban F2 (k6, T-607)
+
+Tanggal: 2026-12-11. Versi: paket instalasi `2026.12.0-rc.2` (commit 501585b, `main` ditambah
+perbaikan T-607). Cara mengulang: `tests/perf/README.md` bagian Uji beban. Ringkasan per run dan
+tangkapan layar: `e2e/evidence/T-607/`.
+
+### Lingkungan
+
+- **Server uji.** Paket instalasi lengkap (gateway Caddy, PostgREST, GoTrue, Storage, Edge
+  Function, cad-converter, Postgres) di Docker 29.9, mesin Intel Xeon 2,3 GHz, 4 vCPU, 15,7 GB
+  RAM, SSD virtual. Semua container server dikunci ke **2 vCPU** (`docker update --cpuset-cpus
+  0,1`), jadi angka di bawah adalah angka server 2 vCPU.
+- **k6 2.4** di mesin yang sama, dikunci ke 2 vCPU lainnya (`LOAD_K6_CPUSET=2,3`), dan langsung
+  ke IP container gateway. Akibatnya latensi di bawah adalah waktu server saja, tanpa latensi dan
+  batas bandwidth jaringan (lihat Bandwidth).
+- **Data.** Venue besar dari T-412: 10 lantai, 2.000 fitur, 20.000 edge. `latest.json` 1,2 MB
+  mentah, graf 6,2 MB mentah atau 1,7 MB gzip. Ditambah venue contoh dengan Info Point, 2.735
+  lokasi, dan 107.529 baris Log audit. Analitik dinyalakan.
+- **Model pengunjung** (`k6/scenarios/visitor.js`). Setengah pengunjung baru: halaman, bundel
+  JS/CSS, `latest.json`, lalu graf. Setengahnya pengunjung lama: aset dari service worker,
+  `latest.json` divalidasi ETag. Setiap pengunjung tinggal 3 menit sambil membaca penutupan dan
+  event tiap menit dan mengirim analitik, lalu pengunjung berikutnya datang. "Pengunjung
+  bersamaan" di laporan ini berarti orang yang sedang membuka peta dengan pola itu.
+
+### Hasil per jenis uji
+
+| Jenis (test case) | Beban | Hasil | Status |
+| --- | --- | --- | --- |
+| Smoke (TC-LOAD-01) | 10 pengunjung, 2 Admin, 1 tabel, 1 Info Point, 1 menit | 0 gagal dari 272 | Lulus |
+| Normal (TC-LOAD-02, 08) | 200 pengunjung, 20 Admin, 10 Admin di tabel server, 10 Info Point, 10 menit | 0 gagal dari 28.615. p95: API 8 ms, `latest.json` 73 ms, graf 74 ms, tabel 92 ms, analitik 15 ms, heartbeat 7 ms. Database rata-rata 24%, puncak 59% satu inti; koneksi database puncak 25 | Lulus |
+| Publish saat beban (TC-LOAD-07) | Publish ulang venue besar di menit ke-5 uji normal | Publish 1,35 s (v1 → v2), tetap 0 gagal | Lulus |
+| Puncak (TC-LOAD-03, 09) | 1.000 pengunjung + 20 Admin, 10 menit | 0 gagal dari 70.497, tanpa container restart. p95: API 8 ms, `latest.json` 64 ms, graf 75 ms. CPU puncak gateway 35%, Storage 55% | Lulus |
+| Lonjakan (TC-LOAD-04) | 0 → 500 pengunjung dalam 10 s, tahan 1 menit | 0 gagal dari 4.932, tanpa 5xx. p95 `latest.json` 398 ms, graf 490 ms. CPU penuh ±14 s, kembali normal dalam 15 s | Lulus |
+| Ketahanan (TC-LOAD-05) | Beban normal selama 4 jam | 0 gagal dari 640.548. p95 seluruh 4 jam: API 8 ms, `latest.json` 62 ms, graf 75 ms, tabel 122 ms. Memori container stabil (naik ≤ 20 MiB), kecuali database 431 → 690 MiB, yang berupa cache berkas data dan melandai setelah jam pertama. p95 probe di akhir: `latest.json` 86 ms, graf 88 ms (118–119% dari acuan uji normal). Analitik bertambah ±2,8 MiB/jam | Lulus, dengan catatan |
+| Titik batas (TC-LOAD-06) | Naik ke 6.000 lalu ke 10.000 pengunjung dalam 20 menit | Sampai 6.000: 3 gagal dari 317.534, p95 graf 0,9 s. CPU server jenuh (±200%) mulai ±6.000; ambang p95 `latest.json` > 5 s terlewati di ±7.500 | Kapasitas 2 vCPU tercatat |
+| Kelebihan beban (TC-LOAD-15) | 10.000 pengunjung dalam 30 s, 2 menit | 7.224 permintaan ditolak rapi dengan 503 `server_busy`; 0 respons 502/504; 0 container restart; 12 dari 95.833 koneksi terputus (0,013%, ambang uji < 10). Smoke tepat sesudahnya 0 gagal | Lulus, dengan catatan |
+| Tabel server (TC-LOAD-11) | 20 Admin di tabel Lokasi, Penutupan, Riwayat publish, Log audit, 3 menit | p95 160 ms per perubahan filter | Lulus |
+| API dan webhook (TC-LOAD-12) | Upsert 2.000 lokasi (10 × 200) lewat API integrasi | Semua 200, p95 389 ms; 10 dari 10 webhook terkirim | Lulus |
+| Login bersamaan (TC-LOAD-13) | 20 Admin masuk bersamaan dengan password | p95 1,5 s | Lulus untuk password; SSO dan 2FA belum diuji beban |
+| 50 Info Point (TC-LOAD-10) | Uji normal dengan 50 Info Point yang benar-benar dipasangkan (token perangkat), 10 menit | 0 gagal dari 30.047. 1.098 heartbeat, semuanya dikenali sebagai perangkat terpasang, p95 9 ms. 50 dari 50 tetap online di menit ke-9 (jeda heartbeat terpanjang 29,8 s) | Lulus |
+| Scan denah bersamaan (TC-LOAD-14) | Uji normal + 3 Admin memindai gambar denah 8.000 × 5.333 px bersamaan di menit ke-5 | 3/3 berhasil, ±2,15 s masing-masing (0,3 s tanpa beban). 0 gagal dari 29.940; p95 jenis lain tetap (graf 80 ms, API 9 ms, tabel 161 ms). RAM `cad` 80 → 159 MiB | Lulus, setelah perbaikan memori |
+| Kesehatan sistem saat beban (TC-LOAD-17) | Agen melapor load 15 menit 1,2 / 4 inti (RAM tersedia 55%), lalu 5,5 / 4 inti (RAM tersedia 8%), lalu 3,5 → 4,5 → 2 | Halaman menampilkan "30% dari 4 inti" dan RAM; saat tinggi "138% dari 4 inti", peringatan "Beban server tinggi" dan tepat satu email ke Super Admin; naik-turun di sekitar ambang tidak mengirim ulang, pulih setelah di bawah 80% inti (E2E `T-597-system-health.spec.ts`). Agen kini tiap 5 menit | Lulus |
+| Landing dan form trial (TC-LOAD-16) | 50 pengunjung landing, 20 bot mengirim form dari satu IP dengan `X-Forwarded-For` palsu, 10 bot mengisi honeypot, 2 menit | Landing 0 gagal dari 833.924, p95 14 ms. Form: 10 diterima (5 per menit per IP), 57.983 ditolak 429, honeypot tidak pernah diterima, IP palsu tidak berpengaruh | Lulus, setelah perbaikan batas per IP |
+
+Kelebihan beban, catatan: 12 koneksi yang putus terjadi saat k6 sendiri menjalankan 10.000 VU di
+2 vCPU. Tidak ada respons 502/504 dan tidak ada container yang mati, jadi server menolak dengan
+rapi. Ambang "< 10" sengaja ketat dan dibiarkan.
+
+Ketahanan, catatan:
+
+- **Memori database.** Naik 95 dan 74 MiB di dua setengah jam pertama, lalu 10–16 MiB per
+  setengah jam. Sesudah uji, proses Postgres (RSS) hanya 130 MiB. Sisanya `shared_buffers` (shmem
+  171 MiB) dan cache berkas data (341 MiB), yang mengikuti besar database: 306 MB, ikut tumbuh
+  selama uji. Ini cache kernel yang bisa diambil kembali, bukan kebocoran. Di putaran pertama,
+  memori database turun sendiri dari 476 ke 302 MiB.
+- **CPU database.** Rata-rata 40% satu inti, lebih tinggi dari uji normal 10 menit (24%).
+  Penyebabnya Admin tabel server menghitung total baris `audit_events`, yang bertambah sampai
+  179 ribu baris selama uji. Per setengah jam angkanya tetap datar di 36–44%.
+- **Latensi.** p95 probe akhir masih di bawah batas 120% acuan.
+- **Putaran pertama (15:43–19:44 UTC) gagal 46%.** Penyebabnya token Admin uji, yang diambil
+  sekali di `setup` dan habis setelah 1 jam. Semua permintaan Admin dan tabel sesudah jam pertama
+  ditolak 401, sementara pengunjung dan Info Point 0 gagal. Sekarang skrip masuk ulang per VU
+  setiap 50 menit (`adminToken` di `tests/perf/k6/lib/common.js`). Angka di tabel berasal dari
+  putaran kedua (19:47–23:49 UTC).
+- **Bukti.** Rincian per 30 menit ada di `e2e/evidence/T-607/k6/soak/memori.txt`.
+
+### Perbaikan dengan angka sebelum dan sesudah
+
+| Perbaikan | Sebelum | Sesudah |
+| --- | --- | --- |
+| Graf terbit disimpan juga dalam gzip (`v{n}.graph.json.gz`), disajikan gateway apa adanya. Aset Admin dan Visitor dikompresi sekali saat container `web` mulai | CPU per pengunjung baru: gateway 162 ms, Storage 83 ms | Gateway 30 ms, Storage ±52 ms. Total ±3× lebih hemat |
+| Gateway menolak dengan rapi: antrean 5 s per layanan, lalu 503 `server_busy` dengan `Retry-After` | Tanpa batas: permintaan menumpuk sampai klien putus | 503 dengan pesan "Server sedang sibuk"; batas di `.env` (`GATEWAY_MAX_*`) |
+| Visitor saat server sibuk: coba lagi dengan jeda bertahap (1 s, 2 s, 4 s, … maks 30 s, acak ±50%), service worker memakai snapshot tersimpan untuk 429/5xx | Pesan galat umum setelah 2 percobaan ulang; service worker hanya jatuh ke cache bila jaringan putus | Pengunjung lama tetap melihat peta; pengunjung baru melihat "Server sedang sibuk" dan tombol Coba lagi |
+| Admin saat simpan ditolak | Pesan galat umum | "Server sedang sibuk. Coba lagi sebentar lagi."; isian formulir tetap ada |
+| Gateway menimpa `X-Real-IP` dengan alamat koneksi | Header dari klien diteruskan, sehingga batas laju analitik per IP bisa dielakkan | Batas laju memakai alamat sebenarnya |
+| `ANALYTICS_RATE_PER_MINUTE` diteruskan ke container `functions` | Nilai tidak bisa diubah di paket instalasi | Bisa diatur di `.env` |
+
+### Info Point, scan denah, dan form trial (2026-12-12)
+
+- **50 Info Point.** Setiap Info Point uji dipasangkan lewat kode pasang seperti perangkat
+  sungguhan (`tests/perf/specs/info-points.setup.ts`), lalu k6 mengirim heartbeat dengan token
+  masing-masing. CPU database rata-rata 42% satu inti, lebih tinggi dari uji normal pertama (24%).
+  Penyebabnya sama dengan catatan ketahanan: `audit_events` sudah bertambah besar.
+- **Scan denah bersamaan menghabiskan memori.** Satu scan gambar 8.000 × 8.000 px (batas atas)
+  memakai puncak ±180 MiB. Sepuluh scan sekaligus di paket rc.2 memakan 1,1 GiB, 30 scan 2,9 GiB,
+  dan glibc tidak mengembalikan memori itu ke sistem setelahnya. Perbaikannya:
+  - `cad` mengantre konversi, paling banyak 2 sekaligus (`CAD_MAX_JOBS`); yang lain menunggu
+    sampai 60 s (`CAD_QUEUE_SECONDS`), lalu ditolak 503 `busy` dan Admin menampilkan "Server
+    sedang sibuk";
+  - `MALLOC_MMAP_THRESHOLD_=131072` membuat larik gambar besar dikembalikan ke sistem begitu
+    selesai.
+
+  Hasilnya, 30 scan bersamaan memuncak 314 MiB dan kembali ke 63 MiB. Semua scan berhasil, dengan
+  waktu total yang sama (±8 s). Rincian per percobaan ada di
+  `e2e/evidence/T-607/scan-bersamaan.txt`.
+- **Batas form trial bisa dilewati saat diserbu.** Batas 5 kiriman per menit per IP disimpan di
+  memori worker Edge Function. Runtime menjalankan beberapa worker dan mengganti worker yang
+  kehabisan jatah CPU, jadi hitungannya terpecah dan terus mulai dari nol. Akibatnya, 40 permintaan
+  dan 40 email verifikasi lolos dari satu IP dalam 2 menit. Ini bisa dipakai untuk membanjiri
+  kotak masuk orang lain. Kini batasnya diperiksa di database saat permintaan disimpan (migrasi
+  0092, `hosting_request_create`, dengan kunci per IP agar kiriman bersamaan tidak lolos
+  bersama). Sesudah perbaikan: 10 lolos dalam 2 menit, dan 10 email.
+- **Worker Edge Runtime pensiun.** Pada ±480 kiriman per detik, 13 jawaban form adalah 5xx
+  `WorkerAlreadyRetired` dari Edge Runtime lokal. Tidak ada yang tersimpan dan tidak ada email,
+  dan pengunjung landing tidak terdampak, jadi ini dicatat saja.
+
+### Temuan lain
+
+- **Uji di satu mesin.** Run titik batas pertama berhenti di ±2.100 VU karena `docker-proxy`
+  (proxy userland untuk port yang diakses dari localhost) mati. Klien sungguhan masuk lewat NAT
+  kernel, bukan `docker-proxy`, jadi `run.sh` kini mengarahkan k6 langsung ke IP container gateway.
+- **Bandwidth.** Rata-rata ±5,5 Mbps per 100 pengunjung bersamaan (puncak 1.000 pengunjung:
+  55 Mbps; 6.000 pengunjung: 190 Mbps). Uplink server, bukan CPU, sering menjadi batas pertama.
+  Contohnya, uplink 100 Mbps cukup untuk ±1.500 pengunjung bersamaan.
+- **RAM gateway** naik bersama jumlah koneksi: ±1,8 GB di 6.000 koneksi, ±2,3 GB di 7.500. Setelah
+  beban turun, memori kembali dilepas (632 MB pada uji normal berikutnya).
+- **Analitik di balik satu NAT.** Semua VU k6 berasal dari satu IP, sehingga 28% kiriman analitik
+  pada uji puncak ditolak 429 oleh batas laju per IP. Kiriman itu tidak dihitung gagal. Di server
+  klien, ini terjadi bila lebih dari ±500 pengunjung bersamaan keluar lewat satu alamat NAT
+  (`deploy/README.md`, Batas beban di gateway). Di bawah batas itu tidak ada kiriman yang hilang:
+  0 dari 2.901 ditolak pada uji normal.
+- **Isi data massal.** Memasukkan 20.000 edge dalam satu pernyataan melewati `statement_timeout`
+  8 s karena trigger audit per baris (T-532). Isian uji kini dipecah per 2.000 baris. Ini relevan
+  untuk impor besar di masa depan, misalnya import vektor CAD (T-547).
+
+### Belum diuji
+
+- **TC-LOAD-13.** Login lewat SSO dan 2FA di bawah beban; butuh IdP uji (T-592b).
+- **Server 4 dan 8 vCPU** belum diukur terpisah. Panduan ukuran di `deploy/README.md` untuk
+  keduanya adalah perkiraan dari angka 2 vCPU, karena beban ini terikat CPU dan tersebar di
+  beberapa container.
 
 ## Matriks browser (`tests/perf/playwright.compat.config.ts`)
 

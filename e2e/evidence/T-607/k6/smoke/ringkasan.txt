@@ -1,0 +1,13 @@
+== smoke-20261211T150627Z
+reqs=272 failed=0% (0) vus_max=14
+checks rate=1 pass=256 fail=0
+analytics_rate_limited rate=0 pass=0 fail=20
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-storage-1             0%         2%       107 MiB
+indoor-map-functions-1           1%         8%       288 MiB
+indoor-map-auth-1                0%         2%        11 MiB
+indoor-map-db-1                  3%        25%       396 MiB
+indoor-map-rest-1                0%         1%        58 MiB
+indoor-map-web-1                 1%         9%      1943 MiB
+indoor-map-cad-1                 0%         3%        62 MiB
+koneksi database puncak: 37

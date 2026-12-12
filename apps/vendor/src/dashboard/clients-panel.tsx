@@ -155,6 +155,11 @@ function InstallationsTable({
                 </TableCell>
                 <TableCell>
                   {inst.plan ?? 'Belum berlisensi'}
+                  {inst.licenseRevoked ? (
+                    <StatusDot tone="danger" className="ms-2">
+                      Dicabut
+                    </StatusDot>
+                  ) : null}
                   {inst.validFrom && inst.validUntil ? (
                     <span className="block text-ink-muted text-sm">
                       {formatDate(inst.validFrom)} – {formatDate(inst.validUntil)}

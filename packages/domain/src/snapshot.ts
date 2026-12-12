@@ -1,4 +1,5 @@
 import type { OpeningHours } from './hours.ts';
+import type { LabelSettings } from './label-settings.ts';
 /**
  * Format snapshot publish yang dibaca Visitor dan Info Point (03-arsitektur.md "Format
  * snapshot"). Builder-nya di `snapshot-builder.ts`, skema zod-nya di `snapshot-schema.ts`.
@@ -38,6 +39,7 @@ export const INSTRUCTION_ACTIONS = [
   'turn_right',
   'slight_left',
   'slight_right',
+  'landmark',
   'elevator_up',
   'elevator_down',
   'escalator_up',
@@ -119,7 +121,14 @@ export interface SnapshotDisplay {
   heights: Partial<Record<SnapshotFeatureKind, number>>;
   /** Warna `#rrggbb` per jenis; jenis yang tidak disebut memakai warna default. */
   colors: Partial<Record<SnapshotFeatureKind, string>>;
+  /** Lantai di atas lantai aktif tampil tembus pandang di 3D; tidak ada = mati. */
+  stack?: { gapM: number; opacity: number };
 }
+
+/** Istilah pengganti per bahasa, mis. `{ location: { id: 'Ruang & Layanan' } }`. */
+export type SnapshotLabels = Partial<
+  Record<'location' | 'event', Partial<Record<'id' | 'en', string>>>
+>;
 
 /** Branding venue; tidak ada di snapshot yang diterbitkan sebelum branding dibuat. */
 export interface SnapshotBranding {
@@ -143,6 +152,16 @@ export interface SnapshotVenue {
   camera: SnapshotCamera | null;
   display: SnapshotDisplay;
   branding?: SnapshotBranding;
+  /** Istilah pengganti (T-533); tidak ada bila venue memakai istilah bawaan. */
+  labels?: SnapshotLabels;
+  /** Pintu masuk dan titik drop-off; tidak ada bila venue belum menandainya. */
+  entrances?: SnapshotEntrance[];
+}
+
+export interface SnapshotEntrance {
+  kind: 'entrance' | 'dropoff';
+  name: string;
+  coordinates: SnapshotPosition;
 }
 
 export interface SnapshotBuilding {
@@ -178,6 +197,13 @@ export interface SnapshotFeatureProperties {
   modelScale?: number;
   modelRotation?: number;
   baseHeight?: number;
+  /** Disebut di instruksi rute; hanya fitur bernama. */
+  landmark?: true;
+  /** Hanya unit dan fasilitas, dan hanya bila ada pengaturannya. */
+  label?: LabelSettings;
+  /** Fitur temporer: Visitor menyembunyikannya di luar rentang ini (ISO UTC) tanpa publish ulang. */
+  activeFrom?: string;
+  activeUntil?: string;
 }
 
 export interface SnapshotModelPlacement {

@@ -17,6 +17,7 @@ import {
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { NavLink, useMatch } from 'react-router';
 import { useFeature } from '../../features/license/queries';
+import { useModuleLabel } from '../module-label';
 import { MODULE_NAV } from '../navigation';
 import { useSidebar } from './sidebar-store';
 
@@ -77,7 +78,8 @@ function ModuleItem({
   access: ModuleAccess;
   collapsed: boolean;
 }) {
-  const { path, label, icon: Icon, feature, readOnlyByDesign } = MODULE_NAV[module];
+  const { path, icon: Icon, feature, readOnlyByDesign } = MODULE_NAV[module];
+  const label = useModuleLabel(module);
   const readOnly = access === 'read' && !readOnlyByDesign;
   return feature ? (
     <FeatureItem feature={feature}>

@@ -1,5 +1,17 @@
 import { z } from 'zod';
+import {
+  FLOOR_STACK_GAP_MAX_M,
+  FLOOR_STACK_OPACITY_MAX,
+  FLOOR_STACK_OPACITY_MIN,
+} from './floor-stack';
 import { GeometrySchema, PolygonSchema, PositionSchema } from './geometry';
+import { DEFAULT_INSTRUCTION_TEMPLATES } from './instruction-defaults';
+import {
+  LABEL_PLACEMENTS,
+  LABEL_PRIORITY_LEVELS,
+  LABEL_ZOOM_MAX,
+  LABEL_ZOOM_MIN,
+} from './label-settings';
 import type { RestrictedGraph } from './restricted-graph';
 import {
   INSTRUCTION_ACTIONS,
@@ -18,6 +30,7 @@ import {
   type Snapshot,
   type SnapshotGraph,
 } from './snapshot';
+import { ENTRANCE_KINDS, ENTRANCE_NAME_MAX, VENUE_ENTRANCES_MAX } from './venue-entrances';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const SpanSchema = z.object({ opens: time, closes: time });
@@ -27,6 +40,7 @@ const HoursSchema = z.object({
 });
 
 const id = z.string().min(1);
+const labelZoom = z.number().int().min(LABEL_ZOOM_MIN).max(LABEL_ZOOM_MAX);
 const text = z.string();
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const nullableText = z.string().nullable();
@@ -48,6 +62,12 @@ const VenueSchema = z.object({
     defaultMode: z.enum(SNAPSHOT_DISPLAY_MODES),
     heights: byKind(z.number().min(0)),
     colors: byKind(text),
+    stack: z.exactOptional(
+      z.object({
+        gapM: z.number().min(0).max(FLOOR_STACK_GAP_MAX_M),
+        opacity: z.number().min(FLOOR_STACK_OPACITY_MIN).max(FLOOR_STACK_OPACITY_MAX),
+      }),
+    ),
   }),
   branding: z.exactOptional(
     z.object({
@@ -55,6 +75,23 @@ const VenueSchema = z.object({
       primaryColor: hexColor.nullable(),
       routeColor: hexColor.nullable(),
     }),
+  ),
+  labels: z.exactOptional(
+    z.partialRecord(
+      z.enum(['location', 'event']),
+      z.partialRecord(z.enum(['id', 'en']), z.string().min(1).max(120)),
+    ),
+  ),
+  entrances: z.exactOptional(
+    z
+      .array(
+        z.object({
+          kind: z.enum(ENTRANCE_KINDS),
+          name: z.string().min(1).max(ENTRANCE_NAME_MAX),
+          coordinates: PositionSchema,
+        }),
+      )
+      .max(VENUE_ENTRANCES_MAX),
   ),
 });
 
@@ -94,6 +131,17 @@ const FeatureSchema = z.object({
     modelScale: z.exactOptional(z.number().positive()),
     modelRotation: z.exactOptional(z.number().min(0).max(360)),
     baseHeight: z.exactOptional(z.number().min(0)),
+    landmark: z.exactOptional(z.literal(true)),
+    label: z.exactOptional(
+      z.object({
+        placement: z.exactOptional(z.enum(LABEL_PLACEMENTS)),
+        priority: z.exactOptional(z.enum(LABEL_PRIORITY_LEVELS)),
+        minZoom: z.exactOptional(labelZoom),
+        maxZoom: z.exactOptional(labelZoom),
+      }),
+    ),
+    activeFrom: z.exactOptional(z.iso.datetime({ offset: true })),
+    activeUntil: z.exactOptional(z.iso.datetime({ offset: true })),
   }),
 });
 
@@ -224,7 +272,14 @@ export const SnapshotSchema = z.object({
   searchIndex: z.array(z.object({ kind: z.enum(SEARCH_TARGET_KINDS), id, text })),
   graph: GraphSchema,
   graphPath: text.exactOptional(),
-  instructionTemplates: z.record(z.enum(INSTRUCTION_ACTIONS), z.object({ id: text, en: text })),
+  // Snapshot sebelum aksi `landmark` (T-541) belum memuatnya: memakai teks bawaan.
+  instructionTemplates: z.preprocess(
+    (value) =>
+      typeof value === 'object' && value !== null && !('landmark' in value)
+        ? { ...value, landmark: DEFAULT_INSTRUCTION_TEMPLATES.landmark }
+        : value,
+    z.record(z.enum(INSTRUCTION_ACTIONS), z.object({ id: text, en: text })),
+  ),
   originPoints: z.array(OriginPointSchema),
   infoPoints: z.array(InfoPointSchema),
   enabledFeatures: z.array(text),

@@ -1,0 +1,11 @@
+== trial-20261212T074121Z
+reqs=891949 failed=0% (16) vus_max=80
+page p95=14.24ms max=94.94
+form p95=104.45ms max=352.02
+checks rate=0.9999854251756547 pass=891936 fail=13
+trial_accepted=10 trial_rate_limited=57983 trial_honeypot_rejected=16
+Sesudah perbaikan (migrasi 0092, batas per IP diperiksa di hosting_request_create):
+10 permintaan tersimpan dan 10 email terkirim dari satu IP dalam 2 menit (5 per menit).
+Honeypot tidak pernah diterima. 13 jawaban form 5xx WorkerAlreadyRetired dari Edge Runtime
+lokal saat ±480 kiriman/detik; tidak ada yang tersimpan atau mengirim email.
+Landing page: 833.924 request, 0 gagal, p95 14 ms.

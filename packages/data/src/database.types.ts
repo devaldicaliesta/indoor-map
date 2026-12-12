@@ -516,17 +516,20 @@ export type Database = {
           connector_id: string;
           floor_id: string;
           node_id: string;
+          node_reused: boolean;
         };
         ComputedFields: never;
         Insert: {
           connector_id: string;
           floor_id: string;
           node_id: string;
+          node_reused?: boolean;
         };
         Update: {
           connector_id?: string;
           floor_id?: string;
           node_id?: string;
+          node_reused?: boolean;
         };
         Relationships: [
           {
@@ -610,7 +613,10 @@ export type Database = {
           camera: Json | null;
           colors: NonNullable<Json>;
           default_mode: Database['public']['Enums']['display_mode'];
+          entrances: NonNullable<Json>;
           heights: NonNullable<Json>;
+          labels: NonNullable<Json>;
+          stack: NonNullable<Json>;
           updated_at: string;
           venue_id: string;
         };
@@ -620,7 +626,10 @@ export type Database = {
           camera?: Json | null;
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
+          entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
+          labels?: NonNullable<Json>;
+          stack?: NonNullable<Json>;
           updated_at?: string;
           venue_id: string;
         };
@@ -629,7 +638,10 @@ export type Database = {
           camera?: Json | null;
           colors?: NonNullable<Json>;
           default_mode?: Database['public']['Enums']['display_mode'];
+          entrances?: NonNullable<Json>;
           heights?: NonNullable<Json>;
+          labels?: NonNullable<Json>;
+          stack?: NonNullable<Json>;
           updated_at?: string;
           venue_id?: string;
         };
@@ -2020,6 +2032,77 @@ export type Database = {
           },
         ];
       };
+      publish_schedules: {
+        Row: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          publication_id?: string | null;
+          publication_version?: number | null;
+          run_at: string;
+          started_at?: string | null;
+          status?: string;
+          venue_id: string;
+        };
+        Update: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          publication_id?: string | null;
+          publication_version?: number | null;
+          run_at?: string;
+          started_at?: string | null;
+          status?: string;
+          venue_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'publish_schedules_cancelled_by_fkey';
+            columns: ['cancelled_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'publish_schedules_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'publish_schedules_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       search_aliases: {
         Row: {
           category_id: string | null;
@@ -2431,6 +2514,30 @@ export type Database = {
         Args: { p_change: Json; p_location_ids: string[]; p_venue_id: string };
         Returns: string;
       };
+      cancel_publish_schedule: {
+        Args: { p_schedule_id: string };
+        Returns: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'publish_schedules';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_api_key: {
         Args: { p_name: string; p_scopes: string[]; p_venue_ids?: string[] };
         Returns: Json;
@@ -2448,6 +2555,16 @@ export type Database = {
       };
       delete_connector: { Args: { p_id: string }; Returns: undefined };
       delete_webhook: { Args: { p_id: string }; Returns: undefined };
+      duplicate_floor: {
+        Args: {
+          p_code_find?: string;
+          p_code_replace?: string;
+          p_floor_id: string;
+          p_level: number;
+          p_name: string;
+        };
+        Returns: string;
+      };
       eula_status: { Args: Record<PropertyKey, never>; Returns: string };
       hosting_lifecycle_authorized: { Args: { p_secret: string }; Returns: boolean };
       hosting_lifecycle_expired: {
@@ -2649,6 +2766,14 @@ export type Database = {
         }[];
       };
       publish_commit: { Args: { p_publication_id: string }; Returns: undefined };
+      publish_schedule_authorized: { Args: { p_secret: string }; Returns: boolean };
+      publish_schedules_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          venue_id: string;
+        }[];
+      };
       redeliver_webhook: { Args: { p_delivery_id: string }; Returns: undefined };
       release_edit_lock: { Args: { p_floor_id: string }; Returns: undefined };
       remove_field_definition: { Args: { p_id: string }; Returns: undefined };
@@ -2695,6 +2820,44 @@ export type Database = {
           p_venue_id: string;
         };
         Returns: string;
+      };
+      schedule_publish: {
+        Args: { p_notes?: string; p_run_at: string; p_venue_id: string };
+        Returns: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          notes: string | null;
+          publication_id: string | null;
+          publication_version: number | null;
+          run_at: string;
+          started_at: string | null;
+          status: string;
+          venue_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'publish_schedules';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      scheduled_publish_begin: {
+        Args: { p_schedule_id: string };
+        Returns: {
+          notes: string;
+          publication_id: string;
+          published_at: string;
+          venue_id: string;
+          version: number;
+        }[];
+      };
+      scheduled_publish_finish: {
+        Args: { p_error?: string; p_schedule_id: string };
+        Returns: boolean;
       };
       search_audit_events: {
         Args: {
@@ -2827,6 +2990,38 @@ export type Database = {
       set_venue_privacy: { Args: { p_private: boolean; p_venue_id: string }; Returns: boolean };
       smtp_password_for_sending: { Args: Record<PropertyKey, never>; Returns: string };
       smtp_password_is_set: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sso_account_register: {
+        Args: {
+          p_email: string;
+          p_full_name: string;
+          p_provider_id: string;
+          p_role: Database['public']['Enums']['app_role'];
+        };
+        Returns: string;
+      };
+      sso_accounts_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          full_name: string;
+          is_active: boolean;
+          last_sign_in_at: string;
+          provider_id: string;
+          role: Database['public']['Enums']['app_role'];
+          user_id: string;
+        }[];
+      };
+      sso_login_available: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sso_providers_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accounts: number;
+          created_at: string;
+          domains: string[];
+          entity_id: string;
+          id: string;
+        }[];
+      };
       system_health: { Args: Record<PropertyKey, never>; Returns: Json };
       take_over_edit_lock: { Args: { p_floor_id: string }; Returns: undefined };
       trial_status: {
@@ -2919,6 +3114,7 @@ export type Database = {
           instance_id: string;
           last_checkin_at: string;
           last_version: string;
+          license_revoked: boolean;
           name: string;
           plan: string;
           valid_from: string;
@@ -3151,6 +3347,7 @@ export type Database = {
         | 'turn_right'
         | 'slight_left'
         | 'slight_right'
+        | 'landmark'
         | 'elevator_up'
         | 'elevator_down'
         | 'escalator_up'
@@ -3327,6 +3524,7 @@ export const Constants = {
         'turn_right',
         'slight_left',
         'slight_right',
+        'landmark',
         'elevator_up',
         'elevator_down',
         'escalator_up',

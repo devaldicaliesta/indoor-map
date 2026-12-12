@@ -25,11 +25,17 @@ type Row = Record<string, unknown>;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+// Venue besar uji performa (20.000 edge) melewati batas waktu statement pengguna (8 s) bila diisi
+// sekaligus, karena setiap baris dicatat trigger audit; dipecah seperti impor sungguhan.
+const INSERT_CHUNK = 2000;
+
 async function insert(db: Db, table: keyof Database['public']['Tables'], rows: Row[]) {
-  if (rows.length === 0) return;
-  // biome-ignore lint/suspicious/noExplicitAny: baris disusun dinamis dari fixture; tipe dicek database.
-  const { error } = await db.from(table).insert(rows as any);
-  if (error) throw new Error(`Gagal mengisi ${table}: ${error.message}`);
+  for (let start = 0; start < rows.length; start += INSERT_CHUNK) {
+    const chunk = rows.slice(start, start + INSERT_CHUNK);
+    // biome-ignore lint/suspicious/noExplicitAny: baris disusun dinamis dari fixture; tipe dicek database.
+    const { error } = await db.from(table).insert(chunk as any);
+    if (error) throw new Error(`Gagal mengisi ${table}: ${error.message}`);
+  }
 }
 
 const point = (coordinates: readonly number[]) => ({ type: 'Point', coordinates });

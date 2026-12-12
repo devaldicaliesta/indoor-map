@@ -22,6 +22,7 @@ export type {
   CadInspection,
   CadLayer,
   CadRender,
+  CadVectorLayers,
 } from './repositories/cad-converter';
 export type { CategoriesRepository, CategoryWithUsage } from './repositories/categories';
 export type { ClosurePageFilters, ClosuresRepository } from './repositories/closures';
@@ -90,6 +91,7 @@ export type {
   PublicationsRepository,
   PublishResult,
 } from './repositories/publications';
+export type { PublishSchedulesRepository } from './repositories/publish-schedules';
 export {
   PRIVATE_NO_ACCESS,
   PRIVATE_VENUE,
@@ -97,6 +99,12 @@ export {
   type SnapshotsRepository,
   TRIAL_ENDED,
 } from './repositories/snapshots';
+export type {
+  RegisterSsoAccountInput,
+  SsoAccount,
+  SsoRepository,
+  SsoServiceProvider,
+} from './repositories/sso';
 export type { SystemHealthRepository } from './repositories/system-health';
 export type { SystemSettingsRepository } from './repositories/system-settings';
 export type { TourProgressRepository } from './repositories/tours';

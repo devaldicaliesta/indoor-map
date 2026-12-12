@@ -70,6 +70,9 @@ function toFeature(r: Row): SourceFeature {
     accessGroupId: strOrNull(r.access_group_id),
     subtype: (strOrNull(props.subtype) ?? null) as SourceFeature['subtype'],
     model: modelOf(props),
+    landmark: props.landmark === true,
+    label: props.label as SourceFeature['label'],
+    temporary: { activeFrom: props.activeFrom, activeUntil: props.activeUntil },
   };
 }
 
@@ -171,7 +174,7 @@ export async function readSource(
     ),
     rest.select<Row>(
       'display_settings',
-      `select=default_mode,heights,colors,camera,branding&${byVenue}&order=venue_id`,
+      `select=default_mode,heights,colors,camera,branding,labels,entrances,stack&${byVenue}&order=venue_id`,
     ),
     installation(),
     rest.select<Row>(
@@ -256,6 +259,9 @@ export async function readSource(
           colors: settings.colors,
           camera: settings.camera,
           branding: settings.branding,
+          labels: settings.labels,
+          entrances: settings.entrances,
+          stack: settings.stack,
         }
       : null,
     buildings: buildings.map((b) => ({

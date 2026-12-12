@@ -34,6 +34,7 @@ import { useTextMode } from '../features/text-mode/text-mode';
 import { ShowMapButton, TextModeSkipLink } from '../features/text-mode/text-mode-controls';
 import { useExplorerTour } from '../features/venue/use-explorer-tour';
 import { useVenueBranding } from '../features/venue/use-venue-branding';
+import { useVenueLabels } from '../features/venue/use-venue-labels';
 import { VenueInfo } from '../features/venue/venue-info';
 import { applyVenueLanguage, showLanguage } from '../i18n';
 import { useInfoPointMode } from '../infopoint/info-point-mode';
@@ -86,14 +87,15 @@ function Loading() {
   );
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
+  const busy = error instanceof DataError && error.kind === 'busy';
   return (
     <VisitorShell>
       <div className="grid justify-items-start gap-3">
         <PanelMessage
-          title={t('venue.loadFailedTitle')}
-          description={t('venue.loadFailedDescription')}
+          title={busy ? t('venue.busyTitle') : t('venue.loadFailedTitle')}
+          description={busy ? t('venue.busyDescription') : t('venue.loadFailedDescription')}
         />
         <Button onClick={onRetry}>{t('venue.retry')}</Button>
       </div>
@@ -129,7 +131,7 @@ function VenueView({ venueId }: { venueId: VenueId }) {
         </VisitorShell>
       );
     }
-    return <LoadFailed onRetry={() => void snapshot.refetch()} />;
+    return <LoadFailed error={snapshot.error} onRetry={() => void snapshot.refetch()} />;
   }
 
   return <SnapshotExplorer key={venueId} snapshot={snapshot.data} link={link} />;
@@ -180,6 +182,7 @@ function VenueExplorer({
 }) {
   const { t } = useTranslation();
   const brand = useVenueBranding(snapshot);
+  useVenueLabels(snapshot);
   const tour = useExplorerTour(brand.name, autoTour);
   useLiveClosures(snapshot);
   useEdgeHours();
@@ -241,7 +244,7 @@ function SlugVenueView({ slug }: { slug: VenueSlug }) {
     if (venue.error instanceof DataError && venue.error.kind === 'not_found') {
       return <Unavailable />;
     }
-    return <LoadFailed onRetry={() => void venue.refetch()} />;
+    return <LoadFailed error={venue.error} onRetry={() => void venue.refetch()} />;
   }
   return <VenueView venueId={venue.data} />;
 }

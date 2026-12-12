@@ -55,6 +55,9 @@ describe.runIf(url && anonKey && serviceKey)('pengaturan tampilan (Supabase loka
       colors: {},
       camera: null,
       branding: { displayName: null, primaryColor: null, routeColor: null },
+      labels: {},
+      entrances: [],
+      stack: { enabled: false, gapM: 2, opacity: 0.25 },
     });
 
     const camera = {
@@ -87,5 +90,12 @@ describe.runIf(url && anonKey && serviceKey)('pengaturan tampilan (Supabase loka
         branding: { ...branding, displayName: 'Bukan Editor' },
       }),
     ).rejects.toMatchObject({ kind: 'forbidden' });
+
+    const labels = { location: { id: 'Ruang & Layanan', en: 'Rooms & Services' } };
+    expect((await admin.displaySettings.update(venue.id, { labels })).labels).toEqual(labels);
+    expect((await editor.displaySettings.get(venue.id)).labels).toEqual(labels);
+    await expect(editor.displaySettings.update(venue.id, { labels: {} })).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
   });
 });

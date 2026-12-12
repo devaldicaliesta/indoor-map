@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Laporan Kesehatan sistem (Admin → Kesehatan sistem): status layanan, versi, disk, dan
-# sertifikat HTTPS ditulis ke database lewat app.health_report (migrasi 0061). Dijalankan cron
-# tiap 15 menit; peringatan dan email diputuskan database.
+# Laporan Kesehatan sistem (Admin → Kesehatan sistem): status layanan, versi, disk, sertifikat
+# HTTPS, beban CPU, dan RAM ditulis ke database lewat app.health_report (migrasi 0061, 0093).
+# Dijalankan cron tiap 5 menit; peringatan dan email diputuskan database.
 #   ./health-report.sh                 kirim laporan sekarang (mencetak JSON yang dikirim)
 #   ./health-report.sh --pasang-jadwal pasang/perbarui jadwal cron backup dan laporan
 set -euo pipefail
@@ -59,7 +59,30 @@ cert_json() {
   printf '{"domain":"%s","expires_at":"%s"}' "$(clean "$ADMIN_DOMAIN")" "$expires"
 }
 
-report=$(printf '{"version":"%s","services":%s,"disks":%s,"cert":%s}' \
-  "$(clean "${APP_VERSION:-}")" "$(services_json)" "$(disks_json)" "$(cert_json)")
+# Load average 1/5/15 menit dan jumlah inti CPU yang bisa dipakai host.
+load_json() {
+  local one five fifteen
+  read -r one five fifteen _ </proc/loadavg 2>/dev/null || { printf 'null'; return; }
+  printf '{"one":%s,"five":%s,"fifteen":%s,"cpus":%d}' \
+    "$(clean "$one")" "$(clean "$five")" "$(clean "$fifteen")" "$(nproc)"
+}
+
+# MemAvailable (bukan MemFree): RAM yang bisa dipakai tanpa swap, termasuk cache yang bisa dilepas.
+memory_json() {
+  local key value _ total='' available=''
+  while read -r key value _; do
+    case $key in
+      MemTotal:) total=$value ;;
+      MemAvailable:) available=$value ;;
+    esac
+  done </proc/meminfo
+  [ -n "$total" ] && [ -n "$available" ] || { printf 'null'; return; }
+  # /proc/meminfo dalam kB; dikali di bash agar angka besar tidak berubah jadi notasi ilmiah.
+  printf '{"total":%d,"available":%d}' "$((total * 1024))" "$((available * 1024))"
+}
+
+report=$(printf '{"version":"%s","services":%s,"disks":%s,"cert":%s,"load":%s,"memory":%s}' \
+  "$(clean "${APP_VERSION:-}")" "$(services_json)" "$(disks_json)" "$(cert_json)" \
+  "$(load_json)" "$(memory_json)")
 printf "select app.health_report(:'report'::jsonb);\n" | db_psql -v report="$report" -f - >/dev/null
 printf '%s\n' "$report"

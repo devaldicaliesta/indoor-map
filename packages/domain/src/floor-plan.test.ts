@@ -7,6 +7,7 @@ import {
   MAX_RASTER_WIDTH_PX,
   naturalWidthM,
   pdfRenderScale,
+  suggestWallLayers,
 } from './floor-plan';
 
 const file = (name: string, type: string, size = 1000) => ({ name, type, size });
@@ -126,5 +127,20 @@ describe('checkFloorPlanPlacement', () => {
       checkFloorPlanPlacement({ corners: [...corners.slice(0, 3), [200, 0]], opacity: 1.2 }),
     ).toEqual(['corners_invalid', 'opacity_range']);
     expect(checkFloorPlanPlacement({ corners, opacity: Number.NaN })).toEqual(['opacity_range']);
+  });
+});
+
+describe('suggestWallLayers', () => {
+  it('layer dinding berisi gambar dicentang; layer lain dan layer kosong tidak', () => {
+    expect(
+      suggestWallLayers([
+        { name: 'A-WALL', entities: 12 },
+        { name: 'DINDING', entities: 3 },
+        { name: 'Tembok Bata', entities: 1 },
+        { name: 'A-WALL-PATT', entities: 0 },
+        { name: 'PINTU', entities: 4 },
+        { name: 'GRID', entities: 9 },
+      ]),
+    ).toEqual(['A-WALL', 'DINDING', 'Tembok Bata']);
   });
 });

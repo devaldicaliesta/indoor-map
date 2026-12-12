@@ -1,0 +1,9 @@
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-storage-1            44%        75%       195 MiB
+indoor-map-functions-1          22%        40%       324 MiB
+indoor-map-auth-1                0%         3%        11 MiB
+indoor-map-db-1                 15%        28%       376 MiB
+indoor-map-rest-1               20%        54%        64 MiB
+indoor-map-web-1                41%        85%      2312 MiB
+indoor-map-cad-1                 0%         9%        65 MiB
+koneksi database puncak: 41

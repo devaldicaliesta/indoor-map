@@ -3,8 +3,8 @@
     "name": "PanduArah"
   },
   "search": {
-    "label": "Search locations",
-    "placeholder": "Search places…",
+    "label": "Search $t(term.locationInline)",
+    "placeholder": "Search $t(term.locationInline)…",
     "placeholderIn": "Search {{name}}…",
     "clear": "Clear search",
     "results": "Search results",
@@ -52,6 +52,8 @@
     "unavailableDescription": "This venue has not published its map yet. Ask the nearest staff member for directions.",
     "loadFailedTitle": "The map could not be loaded",
     "loadFailedDescription": "Check your internet connection, then try again.",
+    "busyTitle": "The server is busy",
+    "busyDescription": "Many people are opening the map right now. Wait a moment, then try again.",
     "retry": "Try again",
     "serviceInactiveTitle": "Map service unavailable",
     "serviceInactiveDescription": "This venue’s digital map is currently unavailable. Ask the nearest staff member for directions.",
@@ -80,7 +82,7 @@
     "continueTitle": "Continue on your phone",
     "continueDescription": "Scan this QR code to take the same route on your phone.",
     "offline": "Offline",
-    "playlist": "Events & Deals",
+    "playlist": "$t(term.event)",
     "playlistQr": "Event details QR for your phone",
     "playlistScan": "Scan for details on your phone",
     "playlistTouch": "Touch the screen for directions and the map"
@@ -91,6 +93,10 @@
     "description": "This map is updated whenever the building manager publishes a new version.",
     "version": "Map version",
     "publishedAt": "Published",
+    "entrances": "Entrances and drop-off",
+    "entrance": "Entrance",
+    "dropoff": "Drop-off",
+    "directions": "Directions to {{name}} in Google Maps (opens another app)",
     "poweredBy": "Powered by {{tagline}}",
     "openSource": "Open-source licenses"
   },
@@ -99,7 +105,7 @@
     "nearest": "Route to the nearest {{name}}",
     "nearestMissing": "No route to a {{name}} from your starting point.",
     "directoryChip": "A–Z",
-    "directoryTitle": "All places A–Z",
+    "directoryTitle": "All $t(term.locationInline) A–Z",
     "openDirectory": "Open the A–Z list",
     "hint": "Search for a place name or unit code, pick a category, or open the A–Z list.",
     "closeList": "Close list",
@@ -130,8 +136,8 @@
     "missingDescription": "Go back and search again by name or unit code."
   },
   "events": {
-    "chip": "Events & Deals",
-    "heading": "Events & Deals",
+    "chip": "$t(term.event)",
+    "heading": "$t(term.event)",
     "live": "Happening now",
     "soon": "Coming up",
     "empty": "No events or deals in the next 7 days.",
@@ -342,5 +348,9 @@
     "skip": "Open text mode: search and directions without the map",
     "showMap": "Show map",
     "toggle": "Text mode: search and directions without the map"
+  },
+  "term": {
+    "locationInline": "locations",
+    "event": "Events & Deals"
   }
 }

@@ -63,10 +63,12 @@ Image dasar diperbarui saat build (`apk upgrade` untuk `web`, `apt-get upgrade` 
 Tidak ada.
 
 **Caddy dibangun ulang.** Biner Caddy resmi 2.11.9 membawa `golang.org/x/net` 0.60.0
-(CVE-2026-78661), dan belum ada rilis Caddy yang lebih baru. Tahap `caddy` di
-`deploy/Dockerfile` membangun Caddy 2.11.9 yang sama dengan `xcaddy` dan
-`--replace golang.org/x/net=golang.org/x/net@v0.62.0`, lalu image `web` memakai biner itu. Bila
-Caddy merilis versi dengan x/net ≥ 0.62.0, kembalikan ke biner resmi (hapus tahap `caddy`).
+(CVE-2026-78661) dan `github.com/klauspost/compress` 1.20.1 (CVE-2026-116591), dan belum ada rilis
+Caddy yang lebih baru. Tahap `caddy` di `deploy/Dockerfile` membangun Caddy 2.11.9 yang sama dengan
+`xcaddy`, `--replace golang.org/x/net=golang.org/x/net@v0.62.0`, dan
+`--replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.5`. Image `web` lalu
+memakai biner itu. Bila Caddy merilis versi dengan x/net ≥ 0.62.0 dan compress ≥ 1.20.2, kembalikan
+ke biner resmi (hapus tahap `caddy`).
 
 ## Riwayat perbaikan
 
@@ -81,3 +83,4 @@ Caddy merilis versi dengan x/net ≥ 0.62.0, kembalikan ke biner resmi (hapus ta
 | 2026-11-09 | Image `cad` `python:3.12-slim`: zlib1g CVE-2026-76844, CVE-2026-85091 (high) | `apt-get upgrade` saat build |
 | 2026-11-23 | Image `web`: CVE-2026-116587 (go-jose 4.1.5), CVE-2026-78669, CVE-2026-78667, CVE-2026-97031, CVE-2026-111943 (Go 1.26.8) di biner Caddy | Sudah hilang di `caddy:2.11.9-alpine` (Go 1.27.3, go-jose 4.1.6; Trivy 0.76.2 tanpa pengecualian), pengecualiannya dihapus |
 | 2026-11-24 | Image `web`: CVE-2026-78661 (x/net 0.60.0 di biner Caddy 2.11.9, high) | Caddy 2.11.9 dibangun ulang dengan x/net 0.62.0 (`xcaddy`); Trivy 0.76.2 tanpa pengecualian: nol temuan high/critical; pengecualian dihapus |
+| 2026-12-12 | Image `web`: CVE-2026-116591 (klauspost/compress 1.20.1 di biner Caddy 2.11.9, high; DoS lewat input zstd) | Caddy 2.11.9 dibangun ulang juga dengan compress 1.20.5 (`xcaddy`); Trivy 0.76.2 tanpa pengecualian: nol temuan high/critical di biner Caddy |

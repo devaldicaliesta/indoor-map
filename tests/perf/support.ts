@@ -47,7 +47,7 @@ export async function throttle(
 
 /** Hasil pengukuran ditulis ke results/<nama>.json untuk laporan. */
 export function record(name: string, value: unknown) {
-  writeFileSync(`results/${name}.json`, JSON.stringify(value, null, 2));
+  writeFileSync(`results/${name}.json`, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 export const median = (values: number[]) => {

@@ -26,10 +26,14 @@ export type FloorInputProblem = 'name_required' | 'level_integer' | 'height_rang
 
 export const FLOOR_HEIGHT_RANGE = { min: 2, max: 30 } as const;
 
+/** Level terjauh dari GF, ke atas maupun ke bawah. */
+export const FLOOR_LEVEL_MAX = 200;
+
 export function checkFloorInput(input: FloorInput): FloorInputProblem[] {
   const problems: FloorInputProblem[] = [];
   if (!input.name.trim()) problems.push('name_required');
-  if (!Number.isInteger(input.level) || Math.abs(input.level) > 200) problems.push('level_integer');
+  if (!Number.isInteger(input.level) || Math.abs(input.level) > FLOOR_LEVEL_MAX)
+    problems.push('level_integer');
   if (!(input.heightM >= FLOOR_HEIGHT_RANGE.min && input.heightM <= FLOOR_HEIGHT_RANGE.max)) {
     problems.push('height_range');
   }

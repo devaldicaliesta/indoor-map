@@ -116,7 +116,7 @@ describe.runIf(url && anonKey && serviceKey)('sumber uji rute (Supabase lokal)',
       { code: 'IP-1', name: 'Kios Info', floorId: upper.id, coordinates: [106.8272, -6.17535] },
     ]);
 
-    // Venue baru mendapat 15 template bawaan dari trigger.
+    // Venue baru mendapat 16 template bawaan dari trigger.
     const templates = await viewer.instructionTemplates.get(venue.id);
     expect(Object.keys(templates).sort()).toEqual([...INSTRUCTION_ACTIONS].sort());
     expect(templates.elevator_up).toEqual({

@@ -71,6 +71,7 @@ Database eksternal mungkin sudah dimigrasi ke versi $version: minta DBA memulihk
 install_release_files "$new_dir" "$DEPLOY_DIR"
 set_env APP_VERSION "$version"
 set_env IMAGE_PREFIX "$prefix"
+ensure_saml_key
 load_env
 say "Menjalankan versi $version"
 dc up -d --remove-orphans || rollback

@@ -43,18 +43,18 @@ record_backup() {
     printf 'Hasil backup tidak tercatat di database.\n' >&2
 }
 
-# Jadwal cron: backup harian 02.30 dan laporan kesehatan tiap 15 menit.
+# Jadwal cron: backup harian 02.30 dan laporan kesehatan tiap 5 menit.
 install_schedules() {
   if [ ! -w /etc/cron.d ]; then
-    say "PERINGATAN: tidak bisa menulis /etc/cron.d. Jadwalkan $DEPLOY_DIR/backup.sh harian dan $DEPLOY_DIR/health-report.sh tiap 15 menit secara manual."
+    say "PERINGATAN: tidak bisa menulis /etc/cron.d. Jadwalkan $DEPLOY_DIR/backup.sh harian dan $DEPLOY_DIR/health-report.sh tiap 5 menit secara manual."
     return 0
   fi
   local path='PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
   printf '# Backup harian PanduArah (backup.sh), retensi 14 hari.\n%s\n30 2 * * * root %s >>%s/backup.log 2>&1\n' \
     "$path" "$DEPLOY_DIR/backup.sh" "$BACKUP_DIR" >/etc/cron.d/indoor-map-backup
-  printf '# Laporan Kesehatan sistem PanduArah (health-report.sh).\n%s\n*/15 * * * * root %s >/dev/null 2>>%s/health-report.log\n' \
+  printf '# Laporan Kesehatan sistem PanduArah (health-report.sh).\n%s\n*/5 * * * * root %s >/dev/null 2>>%s/health-report.log\n' \
     "$path" "$DEPLOY_DIR/health-report.sh" "$BACKUP_DIR" >/etc/cron.d/indoor-map-health
-  say "Backup harian pukul 02.30 dan laporan kesehatan tiap 15 menit terjadwal (/etc/cron.d)."
+  say "Backup harian pukul 02.30 dan laporan kesehatan tiap 5 menit terjadwal (/etc/cron.d)."
 }
 
 load_env() {
@@ -72,6 +72,18 @@ set_env() {
   else
     printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
   fi
+}
+
+# Kunci penanda tangan SAML GoTrue untuk SSO Admin (T-592b): RSA 2048 PKCS#1 DER base64, format
+# yang diminta GOTRUE_SAML_PRIVATE_KEY. Dibuat sekali per instalasi (juga saat upgrade dari versi
+# tanpa SSO) dan tidak pernah diganti: sertifikatnya ada di metadata yang sudah dipasang di IdP klien.
+ensure_saml_key() {
+  [ -z "${SAML_PRIVATE_KEY:-}" ] || return 0
+  local key
+  key=$(openssl genrsa 2048 2>/dev/null | openssl rsa -traditional -outform DER 2>/dev/null | base64 -w0)
+  [ -n "$key" ] || die "Kunci SAML gagal dibuat (openssl)."
+  set_env SAML_PRIVATE_KEY "$key"
+  export SAML_PRIVATE_KEY=$key
 }
 
 # Versi dan nama image dari release.env di folder rilis (dibuat build-release.sh).

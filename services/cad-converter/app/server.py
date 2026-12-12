@@ -3,6 +3,8 @@
 POST /inspect          badan = DXF → {layers, unit, metersPerUnit, extents}
 POST /render?layer=…   badan = DXF → {svg, widthPx, heightPx, extents}
 POST /scan?sensitivity= badan = PNG/JPG → {widthPx, heightPx, rooms, walls} dalam piksel
+POST /vectors?frame=…&wall=…&room=… badan = DXF → {widthPx, heightPx, rooms, walls} dalam piksel
+    gambar denah yang dirender dari layer `frame`
 GET  /health
 """
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -20,16 +23,22 @@ import cv2
 
 from app.converter import ConversionError, inspect_dxf, render_svg
 from app.scan import scan_image
+from app.vectors import extract_vectors
 
 # Sama dengan batas berkas denah di Admin dan bucket Storage.
 MAX_BYTES = 50 * 1024 * 1024
+
+# Satu konversi berkas besar memakan satu inti CPU dan ratusan MB memori, jadi yang berjalan
+# bersamaan dibatasi; permintaan lain menunggu giliran, lalu ditolak "sibuk" bila terlalu lama.
+MAX_JOBS = int(os.environ.get("CAD_MAX_JOBS", "2"))
+QUEUE_SECONDS = float(os.environ.get("CAD_QUEUE_SECONDS", "60"))
 
 # Hasil pemeriksaan token: "ok", "unauthorized" (sesi tidak sah), atau "forbidden" (lisensi
 # instalasi tidak memuat fitur impor CAD).
 TokenCheck = Callable[[str], str]
 
 CAD_FEATURE = "cad_import"
-PATHS = ("/inspect", "/render", "/scan")
+PATHS = ("/inspect", "/render", "/scan", "/vectors")
 LOCKED = {
     "/scan": "Scan denah termasuk fitur Impor denah CAD (DXF) yang tidak ada di paket lisensi ini.",
 }
@@ -84,7 +93,14 @@ def supabase_access_check(url: str, anon_key: str) -> TokenCheck:
     return check
 
 
-def make_handler(allowed_origins: set[str], check_token: TokenCheck | None):
+def make_handler(
+    allowed_origins: set[str],
+    check_token: TokenCheck | None,
+    max_jobs: int = MAX_JOBS,
+    queue_seconds: float = QUEUE_SECONDS,
+):
+    jobs = threading.BoundedSemaphore(max_jobs)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "cad-converter"
 
@@ -155,22 +171,41 @@ def make_handler(allowed_origins: set[str], check_token: TokenCheck | None):
             if length > MAX_BYTES:
                 self._fail(413, "too_large", "Berkas terlalu besar. Maksimal 50 MB.")
                 return
-            data = self.rfile.read(length)
+            # Badan dibaca setelah dapat giliran agar antrean tidak menahan banyak berkas di memori.
+            if not jobs.acquire(timeout=queue_seconds):
+                self._fail(503, "busy", "Layanan denah sedang sibuk. Coba lagi sebentar lagi.")
+                return
             try:
-                query = parse_qs(url.query)
-                if url.path == "/inspect":
-                    self._json(200, inspect_dxf(data).as_json())
-                elif url.path == "/scan":
-                    self._json(200, scan_image(data, query.get("sensitivity", ["medium"])[0]))
-                else:
-                    max_px = int(query.get("maxPx", ["4000"])[0])
-                    self._json(200, render_svg(data, query.get("layer", []), max_px))
-            except ConversionError as error:
-                self._fail(ERROR_STATUS.get(error.code, 422), error.code, error.message)
-            except ValueError:
-                self._fail(400, "invalid", "Parameter tidak valid.")
-            except (cv2.error, MemoryError):
-                self._fail(422, "scan_failed", "Gambar tidak bisa dipindai. Coba gambar lain atau kepekaan lain.")
+                data = self.rfile.read(length)
+                try:
+                    query = parse_qs(url.query)
+                    if url.path == "/inspect":
+                        self._json(200, inspect_dxf(data).as_json())
+                    elif url.path == "/scan":
+                        self._json(200, scan_image(data, query.get("sensitivity", ["medium"])[0]))
+                    elif url.path == "/vectors":
+                        max_px = int(query.get("maxPx", ["4000"])[0])
+                        self._json(
+                            200,
+                            extract_vectors(
+                                data,
+                                query.get("frame", []),
+                                query.get("wall", []),
+                                query.get("room", []),
+                                max_px,
+                            ),
+                        )
+                    else:
+                        max_px = int(query.get("maxPx", ["4000"])[0])
+                        self._json(200, render_svg(data, query.get("layer", []), max_px))
+                except ConversionError as error:
+                    self._fail(ERROR_STATUS.get(error.code, 422), error.code, error.message)
+                except ValueError:
+                    self._fail(400, "invalid", "Parameter tidak valid.")
+                except (cv2.error, MemoryError):
+                    self._fail(422, "scan_failed", "Gambar tidak bisa dipindai. Coba gambar lain atau kepekaan lain.")
+            finally:
+                jobs.release()
 
     return Handler
 

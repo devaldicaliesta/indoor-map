@@ -32,7 +32,8 @@ const columns: DataColumn<LicenseHistoryEntry>[] = [
 /** Daftar lisensi yang pernah dipasang, terbaru dulu. */
 export function LicenseHistory() {
   const history = useLicenseHistory();
-  const table = useTableState({ filters: [] });
+  // Satu halaman dengan tabel kuota: kunci URL sendiri agar pencarian tidak saling menyaring.
+  const table = useTableState({ filters: [], prefix: 'riwayat_' });
   const result = queryRows(history.data ?? [], table.state, {
     text: (l) => [l.licenseId, l.plan, l.client, SOURCE_LABELS[l.source]],
   });

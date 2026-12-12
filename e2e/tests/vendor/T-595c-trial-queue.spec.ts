@@ -90,7 +90,7 @@ test.describe('T-595c Vendor Portal: antrean trial on-premise', () => {
     const rejectedRow = queue.getByRole('row').filter({ hasText: rejected.instanceId });
     await expect(approvedRow).toContainText('Menunggu');
     await expect(rejectedRow).toContainText('Menunggu');
-    await page.screenshot({ path: shot('01-antrean'), fullPage: true });
+    await page.screenshot({ path: shot('01-antrean'), fullPage: true, animations: 'disabled' });
 
     await approvedRow
       .getByRole('button', { name: `Setujui trial ${approved.institution}` })
@@ -104,7 +104,7 @@ test.describe('T-595c Vendor Portal: antrean trial on-premise', () => {
       approveDialog.getByRole('button', { name: 'Setujui dan kirim lisensi' }),
     ).toBeDisabled();
     await days.fill('20');
-    await page.screenshot({ path: shot('02-setujui'), fullPage: true });
+    await page.screenshot({ path: shot('02-setujui'), fullPage: true, animations: 'disabled' });
     await approveDialog.getByRole('button', { name: 'Setujui dan kirim lisensi' }).click();
     await expect(page.getByText(`dikirim ke ${approved.email}`)).toBeVisible();
     await expect(approvedRow).toContainText('Disetujui');
@@ -141,7 +141,7 @@ test.describe('T-595c Vendor Portal: antrean trial on-premise', () => {
       .filter({ hasText: approved.instanceId });
     await expect(installationRow).toContainText(approved.institution);
     await expect(installationRow).toContainText('trial');
-    await page.screenshot({ path: shot('03-disetujui'), fullPage: true });
+    await page.screenshot({ path: shot('03-disetujui'), fullPage: true, animations: 'disabled' });
 
     const again = await submitTrial({ ...approved, email: `lain-${tag}@lain-${tag}.test` }, ip);
     expect(again).toEqual({
@@ -164,6 +164,6 @@ test.describe('T-595c Vendor Portal: antrean trial on-premise', () => {
     );
     expect(rejection.text).toContain('Alasan: Data instansi belum bisa diverifikasi');
     expect(rejection.attachments).toHaveLength(0);
-    await page.screenshot({ path: shot('04-ditolak'), fullPage: true });
+    await page.screenshot({ path: shot('04-ditolak'), fullPage: true, animations: 'disabled' });
   });
 });

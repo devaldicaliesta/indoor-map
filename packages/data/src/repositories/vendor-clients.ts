@@ -131,6 +131,7 @@ export function createVendorClientsRepository(db: Db): VendorClientsRepository {
         plan: row.plan,
         validFrom: row.valid_from,
         validUntil: row.valid_until,
+        licenseRevoked: row.license_revoked,
         lastVersion: row.last_version,
         lastCheckinAt: row.last_checkin_at,
         createdAt: row.created_at,

@@ -1,0 +1,26 @@
+== normal-20261212T071837Z
+reqs=29940 failed=0% (0) vus_max=283
+scan p95=2157.87ms max=2158.27
+graph p95=80.08ms max=124.08
+heartbeat p95=9ms max=234.41
+page p95=1.52ms max=12.43
+snapshot p95=72.65ms max=119.2
+asset p95=4.41ms max=56.75
+table p95=160.58ms max=714.28
+analytics p95=16.75ms max=429.79
+api p95=8.85ms max=335.44
+checks rate=1 pass=29322 fail=0
+analytics_rate_limited rate=0 pass=0 fail=2916
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-storage-1             5%        23%       128 MiB
+indoor-map-functions-1           4%        18%       173 MiB
+indoor-map-auth-1                0%         3%        10 MiB
+indoor-map-db-1                 41%        88%       672 MiB
+indoor-map-rest-1                4%        11%        29 MiB
+indoor-map-web-1                 6%        17%       127 MiB
+indoor-map-cad-1                 0%         8%       159 MiB
+koneksi database puncak: 26
+/indoor-map-auth-1 restart=3
+Beban normal + 3 scan denah bersamaan (8.000 x 5.333 px) di menit ke-5: 3/3 dijawab 200,
+masing-masing ±2,15 s (0,28–0,33 s tanpa beban). cad RAM 80 -> 159 MiB.
+auth restart=3 terjadi saat mesin menyala ulang sebelum uji, bukan selama uji.

@@ -60,7 +60,11 @@ test.describe('T-595b Vendor Portal: lisensi', () => {
 
     const installationRow = page.getByRole('row').filter({ hasText: instanceId });
     await expect(installationRow).toContainText('Belum berlisensi');
-    await page.screenshot({ path: shot('01-klien-instalasi'), fullPage: true });
+    await page.screenshot({
+      path: shot('01-klien-instalasi'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     await installationRow.getByRole('button', { name: 'Lisensi', exact: true }).click();
     const licenseDialog = page.getByRole('dialog');
@@ -69,7 +73,11 @@ test.describe('T-595b Vendor Portal: lisensi', () => {
     await licenseDialog.getByLabel('Paket').fill('professional');
     await licenseDialog.getByRole('spinbutton', { name: 'Info Point' }).fill('2');
     await licenseDialog.getByRole('checkbox', { name: 'Tampilan 3D' }).check();
-    await page.screenshot({ path: shot('02-form-lisensi'), fullPage: true });
+    await page.screenshot({
+      path: shot('02-form-lisensi'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     const first = await downloadedLicense(page, () =>
       licenseDialog.getByRole('button', { name: 'Terbitkan dan unduh' }).click(),
     );
@@ -103,7 +111,11 @@ test.describe('T-595b Vendor Portal: lisensi', () => {
     const secondRow = licenseDialog.getByRole('row').filter({ hasText: secondId });
     await expect(secondRow).toContainText('Berlaku');
     await expect(secondRow).toContainText(staffEmail);
-    await page.screenshot({ path: shot('03-riwayat-lisensi'), fullPage: true });
+    await page.screenshot({
+      path: shot('03-riwayat-lisensi'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     await secondRow.getByRole('button', { name: 'Cabut' }).click();
     await expect(licenseDialog.getByRole('alertdialog')).toContainText(
@@ -113,10 +125,17 @@ test.describe('T-595b Vendor Portal: lisensi', () => {
     await expect(page.getByText(`Lisensi ${secondId} dicabut.`)).toBeVisible();
     await expect(secondRow).toContainText('Dicabut');
     await expect(secondRow.getByRole('button', { name: 'Cabut' })).toHaveCount(0);
-    await page.screenshot({ path: shot('04-dicabut'), fullPage: true });
+    await page.screenshot({ path: shot('04-dicabut'), fullPage: true, animations: 'disabled' });
 
     await page.keyboard.press('Escape');
     await expect(installationRow).toContainText('enterprise');
+    await expect(installationRow).toContainText('Dicabut');
+    await installationRow.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: shot('05-instalasi-dicabut'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     expect(
       sql(`select count(*) from vendor.licenses l join vendor.installations i

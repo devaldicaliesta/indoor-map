@@ -17,6 +17,7 @@ const PUBLIC_FUNCTIONS = new Set([
   'account-notice',
   'license-checkin',
   'license-service',
+  'publish',
   'webhook-dispatch',
 ]);
 const NAME = /^[a-z][a-z0-9-]*$/;

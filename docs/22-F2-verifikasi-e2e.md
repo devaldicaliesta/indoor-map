@@ -119,7 +119,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-598 · Notifikasi email — preferensi per jenis, berhenti berlangganan, pengingat lisensi · TC-OPS-18, 19 → `e2e/evidence/T-598/`
 - [ ] T-603 · Uji keamanan — CI gagal pada kerentanan tinggi, laporan pentest (M) · TC-KOM-04 → `e2e/evidence/T-603/` (T-603a: TC-KOM-04; T-603b: laporan pentest)
 - [x] T-604 · Proses rilis — rilis percobaan dari tag sampai arsip dan changelog (M) · TC-KOM-05 → `e2e/evidence/T-604/`
-- [ ] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
+- [x] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
 - [ ] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
 
 **Alur gabungan F2.2** (`admin/f2/F2.2-alur-gabungan.spec.ts`): Admin dengan 2FA wajib masuk
@@ -170,15 +170,15 @@ terbatas, sedangkan pengunjung umum tidak.
 
 ### F2.5 · Penyempurnaan
 
-- [ ] T-533 · Label kustom — istilah pengganti di menu Admin dan Visitor · TC-ADM-05 → `e2e/evidence/T-533/`
-- [ ] T-534 · Duplikasi lantai — salinan atomik lolos validasi, rute di dalamnya jalan · TC-ADM-06, 07 → `e2e/evidence/T-534/`
-- [ ] T-536 · Publish terjadwal — terbit pada waktunya, batal saat draft bermasalah, jadwal bisa dibatalkan · TC-ADM-09 s.d. 11, TC-SEC-79 → `e2e/evidence/T-536/`
-- [ ] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`
-- [ ] T-542 · Kontrol label — label prioritas tetap tampil · TC-MPX-02 → `e2e/evidence/T-542/`
-- [ ] T-543 · Area temporer — tampil dan hilang sesuai jadwal · TC-MPX-03 → `e2e/evidence/T-543/`
-- [ ] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`
-- [ ] T-546 · Pintu masuk venue — tautan Google Maps · TC-MPX-06 → `e2e/evidence/T-546/`
-- [ ] T-547 · Import vektor CAD — unit draft lolos validasi · TC-MPX-07 → `e2e/evidence/T-547/`
+- [x] T-533 · Label kustom — istilah pengganti di menu Admin dan Visitor · TC-ADM-05 → `e2e/evidence/T-533/`
+- [x] T-534 · Duplikasi lantai — salinan atomik lolos validasi, rute di dalamnya jalan · TC-ADM-06, 07 → `e2e/evidence/T-534/`
+- [x] T-536 · Publish terjadwal — terbit pada waktunya, batal saat draft bermasalah, jadwal bisa dibatalkan · TC-ADM-09 s.d. 11, TC-SEC-79 → `e2e/evidence/T-536/`
+- [x] T-541 · Landmark — langkah menyebut landmark · TC-MPX-01 → `e2e/evidence/T-541/`
+- [x] T-542 · Kontrol label — label prioritas tetap tampil · TC-MPX-02 → `e2e/evidence/T-542/`
+- [x] T-543 · Area temporer — tampil dan hilang sesuai jadwal · TC-MPX-03 → `e2e/evidence/T-543/`
+- [x] T-545 · Warna kategori dan lantai bertumpuk — tampil di Visitor setelah publish · TC-MPX-05 → `e2e/evidence/T-545/`
+- [x] T-546 · Pintu masuk venue — tautan Google Maps · TC-MPX-06 → `e2e/evidence/T-546/`
+- [x] T-547 · Import vektor CAD — unit draft lolos validasi · TC-MPX-07 → `e2e/evidence/T-547/`
 - [ ] T-549 · Scan AI — akurasi dan waktu dibanding tahap 1 (M) · TC-MPX-12, 13 → `e2e/evidence/T-549/`
 - [ ] T-563 · Mode aksesibilitas Info Point — kontrol di sepertiga bawah, kembali normal saat idle · TC-DEV-05 → `e2e/evidence/T-563/`
 
@@ -191,7 +191,8 @@ warna per kategori, area temporer, dan langkah rute yang menyebut landmark.
 Uji fungsi di atas memakai satu atau dua pengguna. Uji beban membuktikan server klien tetap
 melayani saat **banyak orang mengakses bersamaan**, misalnya jam besuk rumah sakit, hari
 pertama kuliah, acara besar, atau banyak pengunjung memindai QR serentak. Dasarnya k6 dari T-412
-(`tests/perf/k6/load.js`, NFR-CAP-01: 200 pengunjung + 20 Admin), diperluas di T-607.
+(NFR-CAP-01: 200 pengunjung + 20 Admin), diperluas di T-607 menjadi skenario per peran dan
+profil per jenis uji di `tests/perf/k6/`.
 
 **Jenis uji** (rincian dan target di `16-test-case.md` §15.14):
 

@@ -16,10 +16,20 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: shot(name), fullPage: true });
 }
 
-/** Laporan agen `deploy/health-report.sh`, dengan disk dan sertifikat yang bisa diatur. */
-function report(usedPercent: number, certDays: number) {
+/** Beban CPU (load 15 menit, 4 inti) dan RAM tersedia (persen dari 16 GB). */
+interface Load {
+  fifteen: number;
+  memoryPercent: number;
+}
+
+/** Laporan agen `deploy/health-report.sh`, dengan disk, sertifikat, dan beban yang bisa diatur. */
+function report(usedPercent: number, certDays: number, load?: Load) {
   const expires = new Date(Date.now() + certDays * 86_400_000).toISOString();
   const json = JSON.stringify({
+    ...(load && {
+      load: { one: load.fifteen, five: load.fifteen, fifteen: load.fifteen, cpus: 4 },
+      memory: { total: 16e9, available: load.memoryPercent * 16e7 },
+    }),
     version: '1.4.0',
     services: [
       { name: 'db', state: 'running', health: 'healthy' },
@@ -43,6 +53,15 @@ async function alertMails(): Promise<string[]> {
   );
   const { messages } = (await response.json()) as { messages: { Subject: string }[] };
   return messages.map((m) => m.Subject);
+}
+
+/** Isi teks email peringatan terbaru untuk Super Admin seed. */
+async function latestAlertText(): Promise<string> {
+  const query = `to:"${ACCOUNTS.super_admin.email}" subject:"Peringatan PanduArah"`;
+  const search = await fetch(`${env.mailpitUrl}/api/v1/search?query=${encodeURIComponent(query)}`);
+  const { messages } = (await search.json()) as { messages: { ID: string }[] };
+  const message = await fetch(`${env.mailpitUrl}/api/v1/message/${messages[0]?.ID ?? ''}`);
+  return ((await message.json()) as { Text: string }).Text;
 }
 
 test.describe('T-597 Kesehatan sistem', () => {
@@ -111,6 +130,50 @@ test.describe('T-597 Kesehatan sistem', () => {
     await expect(page.getByText('Semua pemeriksaan normal.')).toBeVisible();
     expect((await alertMails()).length - before).toBe(3);
     await capture(page, '04-pulih');
+  });
+
+  test('TC-LOAD-17: beban CPU dan RAM tampil; beban tinggi → peringatan dan satu email', async ({
+    page,
+    loginAs,
+  }) => {
+    test.setTimeout(90_000);
+    const before = (await alertMails()).length;
+    report(62, 60, { fifteen: 1.2, memoryPercent: 55 });
+
+    await loginAs('super_admin');
+    await page.goto('/system-health');
+    await expect(page.getByText('Semua pemeriksaan normal.')).toBeVisible();
+    await expect(page.getByText('30% dari 4 inti')).toBeVisible();
+    await expect(page.getByText('55% tersedia')).toBeVisible();
+    await capture(page, '06-beban-normal');
+
+    report(62, 60, { fifteen: 5.5, memoryPercent: 8 });
+    await page.getByRole('button', { name: 'Muat ulang' }).click();
+    await expect(page.getByRole('list', { name: 'Peringatan' })).toContainText(
+      'Beban server tinggi: load 15 menit 5,50 untuk 4 inti CPU, RAM tersedia 8%',
+    );
+    await expect(page.getByText('138% dari 4 inti')).toBeVisible();
+    await capture(page, '07-beban-tinggi');
+
+    await expect
+      .poll(async () => (await alertMails()).length - before, { timeout: 20_000 })
+      .toBe(1);
+    expect((await alertMails())[0]).toBe('Peringatan PanduArah: beban server tinggi');
+    expect(await latestAlertText()).toContain(
+      'load rata-rata 15 menit 5,50 untuk 4 inti CPU, RAM tersedia 8%',
+    );
+    await page.goto(`${env.mailpitUrl}/`);
+    await page.getByText('Peringatan PanduArah: beban server tinggi').first().click();
+    await expect(page.getByText('beban server tinggi').first()).toBeVisible();
+    await page.screenshot({ path: shot('08-email-beban-tinggi'), fullPage: true });
+
+    // Beban naik-turun di sekitar ambang tidak mengirim email lagi; pulih setelah di bawah 80%.
+    report(62, 60, { fifteen: 3.5, memoryPercent: 40 });
+    report(62, 60, { fifteen: 4.5, memoryPercent: 40 });
+    report(62, 60, { fifteen: 2, memoryPercent: 40 });
+    await page.goto('/system-health');
+    await expect(page.getByText('Semua pemeriksaan normal.')).toBeVisible();
+    expect((await alertMails()).length - before).toBe(1);
   });
 
   test('TC-SEC-76: hanya Super Admin yang membaca Kesehatan sistem', async ({ page, loginAs }) => {

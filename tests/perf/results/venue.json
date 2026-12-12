@@ -1,16 +1,16 @@
 {
-  "venueId": "be5d2045-acb3-4434-83a5-d59808287bef",
-  "originCode": "5e70d54eb0fa",
-  "targetLocationId": "f4ae38d2-710a-416e-8a33-d26369febf3f",
+  "venueId": "8c9b9c12-dc2a-437b-a493-9f42f16a9344",
+  "originCode": "0bf08e41010f",
+  "targetLocationId": "6791b490-204a-410b-ac97-3cc402a3d01f",
   "targetName": "Lokasi 0490",
-  "insertedMs": 10939,
-  "publishMs": 6083,
-  "latestBytes": 1202318,
-  "denseVenueName": "Perf Lantai Padat muuqb3e9",
+  "insertedMs": 36034,
+  "publishMs": 1201,
+  "latestBytes": 1202331,
+  "denseVenueName": "Perf Lantai Padat mxj2v7wy",
   "sample": {
-    "venueId": "a8e6ab78-e008-44a4-ac6c-82f302074cf8",
-    "name": "Perf Contoh muuqb3e9",
-    "originCode": "97b79e4c10d4",
-    "infoPointCode": "IP-LOBI-a8e6ab78"
+    "venueId": "191cfcef-c61a-4b44-b7fa-233ec9281a23",
+    "name": "Perf Contoh mxj2v7wy",
+    "originCode": "12557adf3024",
+    "infoPointCode": "IP-LOBI-191cfcef"
   }
 }

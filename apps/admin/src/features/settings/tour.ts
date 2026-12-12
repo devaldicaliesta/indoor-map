@@ -29,6 +29,13 @@ export const SETTINGS_TOUR: AdminTour = {
       side: 'bottom',
     },
     {
+      target: 'settings-tab-labels',
+      title: 'Label istilah',
+      description:
+        'Nama menu dan istilah venue ini, misalnya “Lokasi” menjadi “Ruang & Layanan”, di Admin dan Visitor.',
+      side: 'bottom',
+    },
+    {
       target: 'settings-tab-instructions',
       title: 'Instruksi',
       description:
@@ -48,6 +55,14 @@ export const SETTINGS_TOUR: AdminTour = {
       title: 'Sistem',
       description:
         'Pengaturan seluruh instalasi: alamat Visitor, peta dasar, server email, privasi data, analitik, dan verifikasi dua langkah.',
+      side: 'bottom',
+    },
+    {
+      target: 'settings-tab-sso',
+      requires: 'settings.system',
+      title: 'SSO',
+      description:
+        'Masuk dengan akun kantor lewat IdP SAML: penyedia per domain email dan akun yang boleh masuk beserta role-nya.',
       side: 'bottom',
     },
     {
