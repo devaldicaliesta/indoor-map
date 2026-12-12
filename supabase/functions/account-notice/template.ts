@@ -100,6 +100,19 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
         ],
       };
     }
+    case 'load_high': {
+      const load = Number(details.load_15) || 0;
+      const cpus = Number(details.cpus) || 0;
+      return {
+        subject: `Peringatan ${PRODUCT}: beban server tinggi`,
+        paragraphs: [
+          greeting,
+          `Beban server ${PRODUCT} tinggi: load rata-rata 15 menit ${load.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} untuk ${cpus} inti CPU, RAM tersedia ${Number(details.memory_available_percent) || 0}%. Peringatan dikirim bila load melebihi jumlah inti atau RAM tersedia di bawah 10%.`,
+          'Pengunjung bisa mulai menunggu lama atau melihat pesan "Server sedang sibuk". Periksa layanan yang memakai CPU atau RAM berlebih (docker stats), lalu pertimbangkan menambah vCPU atau RAM sesuai panduan ukuran server.',
+          HEALTH_PAGE,
+        ],
+      };
+    }
     case 'license_reminder': {
       const days = Number(details.days_left) || 0;
       const until = dateText(details.valid_until);

@@ -11,11 +11,24 @@ export const HEALTH_THRESHOLDS = {
   certDays: 14,
   /** Backup gagal sekian kali berturut-turut memicu peringatan. */
   backupFailures: 2,
-  /** Agen melapor tiap 15 menit; dua laporan terlewat berarti agen atau cron bermasalah. */
-  reportStaleMinutes: 30,
+  /** Load 15 menit di atas jumlah inti × angka ini memicu peringatan beban. */
+  loadPerCpu: 1,
+  /** Peringatan beban baru pulih setelah load turun ke jumlah inti × angka ini. */
+  loadRecoverPerCpu: 0.8,
+  /** RAM tersedia di bawah persentase ini memicu peringatan beban. */
+  memoryAvailablePercent: 10,
+  /** Peringatan beban baru pulih setelah RAM tersedia kembali ke persentase ini. */
+  memoryRecoverPercent: 15,
+  /** Agen melapor tiap 5 menit; tiga laporan terlewat berarti agen atau cron bermasalah. */
+  reportStaleMinutes: 15,
 } as const;
 
-export const HEALTH_ALERT_KINDS = ['backup_failed', 'disk_high', 'cert_expiring'] as const;
+export const HEALTH_ALERT_KINDS = [
+  'backup_failed',
+  'disk_high',
+  'cert_expiring',
+  'load_high',
+] as const;
 export type HealthAlertKind = (typeof HEALTH_ALERT_KINDS)[number];
 
 export interface HealthAlert {
@@ -37,6 +50,19 @@ export interface DiskUsage {
   usedBytes: number;
 }
 
+/** Load average host dalam 1, 5, dan 15 menit terakhir. */
+export interface LoadAverage {
+  one: number;
+  five: number;
+  fifteen: number;
+}
+
+export interface MemoryUsage {
+  totalBytes: number;
+  /** RAM yang bisa dipakai tanpa swap (`MemAvailable`), termasuk cache yang bisa dilepas. */
+  availableBytes: number;
+}
+
 export interface ServerReport {
   reportedAt: string;
   appVersion: string | null;
@@ -44,6 +70,10 @@ export interface ServerReport {
   disks: DiskUsage[];
   certDomain: string | null;
   certExpiresAt: string | null;
+  /** `null` bila agen versi lama belum melaporkan beban. */
+  cpuCount: number | null;
+  load: LoadAverage | null;
+  memory: MemoryUsage | null;
 }
 
 export interface BackupRun {
@@ -78,6 +108,27 @@ export function isReportStale(report: ServerReport, nowMs: number): boolean {
   return nowMs - Date.parse(report.reportedAt) > HEALTH_THRESHOLDS.reportStaleMinutes * 60_000;
 }
 
+/** Load 15 menit dibanding jumlah inti, dalam persen (100 = semua inti sibuk). */
+export function loadPercent(report: ServerReport): number | null {
+  if (!report.load || !report.cpuCount) return null;
+  return Math.round((report.load.fifteen / report.cpuCount) * 100);
+}
+
+export function memoryAvailablePercent(memory: MemoryUsage): number {
+  return memory.totalBytes > 0 ? Math.floor((memory.availableBytes / memory.totalBytes) * 100) : 0;
+}
+
+/** Beban di atas ambang peringatan (tanpa histeresis; peringatan resmi dari database). */
+export function isLoadHigh(report: ServerReport): boolean {
+  return (
+    (report.load !== null &&
+      report.cpuCount !== null &&
+      report.load.fifteen > report.cpuCount * HEALTH_THRESHOLDS.loadPerCpu) ||
+    (report.memory !== null &&
+      memoryAvailablePercent(report.memory) < HEALTH_THRESHOLDS.memoryAvailablePercent)
+  );
+}
+
 /** Layanan berjalan dan tidak dilaporkan tidak sehat oleh health check-nya. */
 export function isServiceUp(service: ServiceStatus): boolean {
   return service.state === 'running' && service.health !== 'unhealthy';
@@ -104,7 +155,26 @@ const ReportRowSchema = z.object({
   disks: z.array(z.object({ path: z.string(), total_bytes: z.number(), used_bytes: z.number() })),
   cert_domain: z.string().nullable(),
   cert_expires_at: z.string().nullable(),
+  // Kolom dari migrasi 0093; null sampai agen versi baru melapor.
+  cpu_count: z.number().nullish(),
+  load_1: z.number().nullish(),
+  load_5: z.number().nullish(),
+  load_15: z.number().nullish(),
+  memory_total_bytes: z.number().nullish(),
+  memory_available_bytes: z.number().nullish(),
 });
+
+type ReportRow = z.infer<typeof ReportRowSchema>;
+
+function loadOf(row: ReportRow): LoadAverage | null {
+  if (row.load_1 == null || row.load_5 == null || row.load_15 == null) return null;
+  return { one: row.load_1, five: row.load_5, fifteen: row.load_15 };
+}
+
+function memoryOf(row: ReportRow): MemoryUsage | null {
+  if (row.memory_total_bytes == null || row.memory_available_bytes == null) return null;
+  return { totalBytes: row.memory_total_bytes, availableBytes: row.memory_available_bytes };
+}
 
 export const SystemHealthRowSchema = z
   .object({
@@ -133,6 +203,9 @@ export const SystemHealthRowSchema = z
         })),
         certDomain: row.report.cert_domain,
         certExpiresAt: row.report.cert_expires_at,
+        cpuCount: row.report.cpu_count ?? null,
+        load: loadOf(row.report),
+        memory: memoryOf(row.report),
       },
       backups: row.backups.map((b) => ({
         finishedAt: b.finished_at,

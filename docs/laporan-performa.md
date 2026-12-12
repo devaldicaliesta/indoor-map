@@ -196,6 +196,7 @@ tangkapan layar: `e2e/evidence/T-607/`.
 | Login bersamaan (TC-LOAD-13) | 20 Admin masuk bersamaan dengan password | p95 1,5 s | Lulus untuk password; SSO dan 2FA belum diuji beban |
 | 50 Info Point (TC-LOAD-10) | Uji normal dengan 50 Info Point yang benar-benar dipasangkan (token perangkat), 10 menit | 0 gagal dari 30.047. 1.098 heartbeat, semuanya dikenali sebagai perangkat terpasang, p95 9 ms. 50 dari 50 tetap online di menit ke-9 (jeda heartbeat terpanjang 29,8 s) | Lulus |
 | Scan denah bersamaan (TC-LOAD-14) | Uji normal + 3 Admin memindai gambar denah 8.000 × 5.333 px bersamaan di menit ke-5 | 3/3 berhasil, ±2,15 s masing-masing (0,3 s tanpa beban). 0 gagal dari 29.940; p95 jenis lain tetap (graf 80 ms, API 9 ms, tabel 161 ms). RAM `cad` 80 → 159 MiB | Lulus, setelah perbaikan memori |
+| Kesehatan sistem saat beban (TC-LOAD-17) | Agen melapor load 15 menit 1,2 / 4 inti (RAM tersedia 55%), lalu 5,5 / 4 inti (RAM tersedia 8%), lalu 3,5 → 4,5 → 2 | Halaman menampilkan "30% dari 4 inti" dan RAM; saat tinggi "138% dari 4 inti", peringatan "Beban server tinggi" dan tepat satu email ke Super Admin; naik-turun di sekitar ambang tidak mengirim ulang, pulih setelah di bawah 80% inti (E2E `T-597-system-health.spec.ts`). Agen kini tiap 5 menit | Lulus |
 | Landing dan form trial (TC-LOAD-16) | 50 pengunjung landing, 20 bot mengirim form dari satu IP dengan `X-Forwarded-For` palsu, 10 bot mengisi honeypot, 2 menit | Landing 0 gagal dari 833.924, p95 14 ms. Form: 10 diterima (5 per menit per IP), 57.983 ditolak 429, honeypot tidak pernah diterima, IP palsu tidak berpengaruh | Lulus, setelah perbaikan batas per IP |
 
 Kelebihan beban, catatan: 12 koneksi yang putus terjadi saat k6 sendiri menjalankan 10.000 VU di
@@ -282,9 +283,6 @@ Ketahanan, catatan:
 ### Belum diuji
 
 - **TC-LOAD-13.** Login lewat SSO dan 2FA di bawah beban; butuh IdP uji (T-592b).
-- **TC-LOAD-17.** Kesehatan sistem belum menampilkan CPU dan RAM. Agen T-597 hanya melapor tiap
-  15 menit dan hanya berisi layanan, disk, dan sertifikat, jadi beban tinggi belum memicu
-  peringatan. Diusulkan sebagai task lanjutan (`PROGRESS.md`).
 - **Server 4 dan 8 vCPU** belum diukur terpisah. Panduan ukuran di `deploy/README.md` untuk
   keduanya adalah perkiraan dari angka 2 vCPU, karena beban ini terikat CPU dan tersebar di
   beberapa container.

@@ -43,18 +43,18 @@ record_backup() {
     printf 'Hasil backup tidak tercatat di database.\n' >&2
 }
 
-# Jadwal cron: backup harian 02.30 dan laporan kesehatan tiap 15 menit.
+# Jadwal cron: backup harian 02.30 dan laporan kesehatan tiap 5 menit.
 install_schedules() {
   if [ ! -w /etc/cron.d ]; then
-    say "PERINGATAN: tidak bisa menulis /etc/cron.d. Jadwalkan $DEPLOY_DIR/backup.sh harian dan $DEPLOY_DIR/health-report.sh tiap 15 menit secara manual."
+    say "PERINGATAN: tidak bisa menulis /etc/cron.d. Jadwalkan $DEPLOY_DIR/backup.sh harian dan $DEPLOY_DIR/health-report.sh tiap 5 menit secara manual."
     return 0
   fi
   local path='PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
   printf '# Backup harian PanduArah (backup.sh), retensi 14 hari.\n%s\n30 2 * * * root %s >>%s/backup.log 2>&1\n' \
     "$path" "$DEPLOY_DIR/backup.sh" "$BACKUP_DIR" >/etc/cron.d/indoor-map-backup
-  printf '# Laporan Kesehatan sistem PanduArah (health-report.sh).\n%s\n*/15 * * * * root %s >/dev/null 2>>%s/health-report.log\n' \
+  printf '# Laporan Kesehatan sistem PanduArah (health-report.sh).\n%s\n*/5 * * * * root %s >/dev/null 2>>%s/health-report.log\n' \
     "$path" "$DEPLOY_DIR/health-report.sh" "$BACKUP_DIR" >/etc/cron.d/indoor-map-health
-  say "Backup harian pukul 02.30 dan laporan kesehatan tiap 15 menit terjadwal (/etc/cron.d)."
+  say "Backup harian pukul 02.30 dan laporan kesehatan tiap 5 menit terjadwal (/etc/cron.d)."
 }
 
 load_env() {

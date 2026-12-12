@@ -214,7 +214,7 @@ HTTPS, pilih salah satu saat instalasi:
    - memuat image dari `images.tar` (lalu menghapus arsip image itu) atau menarik image versi
      paket dari registry;
    - menjalankan layanan dan migrasi, lalu mengisi alamat Edge Function untuk database;
-   - menjadwalkan backup harian dan laporan Kesehatan sistem tiap 15 menit.
+   - menjadwalkan backup harian dan laporan Kesehatan sistem tiap 5 menit.
 
    Untuk otomasi tanpa terminal, isi variabel lingkungan `ADMIN_DOMAIN`, `VISITOR_DOMAIN`,
    `API_DOMAIN`, `TLS_MODE` (`auto`/`files`/`internal`), `ACME_EMAIL` (untuk `auto`), dan
@@ -337,9 +337,10 @@ sudo /opt/panduarah/backup.sh
 
 ### Kesehatan sistem
 
-`health-report.sh` berjalan tiap 15 menit lewat `/etc/cron.d/indoor-map-health` dan menulis ke
-database: status setiap layanan, versi aplikasi, ruang disk (direktori data Docker dan folder
-instalasi), serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin.
+`health-report.sh` berjalan tiap 5 menit lewat `/etc/cron.d/indoor-map-health` dan menulis ke
+database: status setiap layanan, versi aplikasi, beban CPU (load rata-rata 1/5/15 menit dan
+jumlah inti), RAM total dan tersedia, ruang disk (direktori data Docker dan folder instalasi),
+serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin.
 `backup.sh` mencatat hasil setiap backup (berhasil, atau langkah yang gagal). Super Admin
 melihat semuanya di Admin → **Kesehatan sistem**, bersama check-in lisensi terakhir.
 
@@ -347,11 +348,14 @@ Setiap Super Admin aktif menerima email (SMTP Pengaturan → Sistem) sekali per 
 
 - backup gagal 2 kali berturut-turut;
 - disk terpakai lebih dari 85%;
+- beban server tinggi: load 15 menit di atas jumlah inti CPU, atau RAM tersedia di bawah 10%
+  (dianggap pulih setelah load turun di bawah 80% jumlah inti dan RAM tersedia minimal 15%, agar
+  beban yang naik-turun di sekitar batas tidak mengirim email berulang);
 - sertifikat HTTPS berakhir kurang dari 14 hari lagi.
 
-Kejadian yang sudah pulih (backup berhasil, disk dikosongkan, sertifikat diperbarui) ditutup
+Kejadian yang sudah pulih (backup berhasil, disk dikosongkan, sertifikat diperbarui, beban turun) ditutup
 otomatis; kejadian berikutnya memicu email lagi. Bila halaman menyebut laporan terakhir lebih
-dari 30 menit lalu, periksa cron dan `backups/health-report.log`. Laporan manual:
+dari 15 menit lalu, periksa cron dan `backups/health-report.log`. Laporan manual:
 
 ```sh
 sudo /opt/panduarah/health-report.sh
