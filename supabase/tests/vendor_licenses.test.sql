@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 delete from app.server_settings where key = 'hosting_mode';
 
-select plan(30);
+select plan(32);
 
 insert into app.server_settings (key, value) values ('hosting_mode', 'true');
 
@@ -46,6 +46,10 @@ set local role authenticated;
 select pg_temp.as_user('b6500000-0000-4000-8000-0000000000aa', 'aal2');
 select throws_ok($$ select public.vendor_client_create('A', 'RS A', 'a@rs.id') $$, '42501', null,
   'Admin biasa tidak bisa menambah klien');
+select throws_ok($$ select * from public.vendor_clients() $$, '42501', null,
+  'Admin biasa tidak bisa membaca data klien');
+select throws_ok($$ select * from public.vendor_installations() $$, '42501', null,
+  'Admin biasa tidak bisa membaca data instalasi');
 
 select pg_temp.as_user('b6500000-0000-4000-8000-0000000000f1', 'aal1');
 select throws_ok($$ select public.vendor_client_create('A', 'RS A', 'a@rs.id') $$, '42501', null,
