@@ -56,6 +56,10 @@ docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} 
   -e LOAD_OVERLOAD_VISITORS -e LOAD_VISITOR_STAY_MIN -e LOAD_RETURNING_RATIO -e LOAD_API_KEY -e LOAD_API_LOCATION_TYPE \
   grafana/k6 run --summary-export /out/summary.json "/scripts/profiles/$profile.js" 2>&1 |
   tee "$out/k6.log" || status=$?
+# k6 menyimpan hasil setup (token Admin) di summary.json; dibuang agar hasil aman dijadikan bukti.
+if [ -f "$out/summary.json" ]; then
+  node -e "const f=process.argv[1],fs=require('fs'),s=JSON.parse(fs.readFileSync(f));delete s.setup_data;fs.writeFileSync(f,JSON.stringify(s,null,2))" "$out/summary.json"
+fi
 # Container yang restart selama uji = gagal (TC-LOAD-03).
 docker ps --filter name=indoor-map- --format '{{.Names}} {{.Status}}' >"$out/containers.txt"
 docker inspect -f '{{.Name}} restart={{.RestartCount}}' $(docker ps -q --filter name=indoor-map-) >>"$out/containers.txt"

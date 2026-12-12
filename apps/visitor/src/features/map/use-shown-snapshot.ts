@@ -1,6 +1,6 @@
 import { hiddenFeatureKey, type Snapshot } from '@indoor/domain';
 import { useMemo } from 'react';
-import { useNow } from '../events/use-live-events';
+import { useNow } from '../events/use-now';
 
 // Jadwal fitur temporer berpresisi menit; jam diperiksa sesering itu.
 const TEMPORARY_TICK_MS = 60_000;

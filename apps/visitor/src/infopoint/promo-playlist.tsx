@@ -15,8 +15,8 @@ import {
   EVENT_REFRESH_MS,
   eventsQuery,
   occurrenceText,
-  useNow,
 } from '../features/events/use-live-events';
+import { useNow } from '../features/events/use-now';
 import { QrCode } from './qr-code';
 
 export function usePlaylistListings(
