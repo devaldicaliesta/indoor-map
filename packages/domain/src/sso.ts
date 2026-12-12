@@ -49,13 +49,23 @@ export function ssoMetadataProblem(xml: string): string | null {
   if (!xml.includes('EntityDescriptor')) {
     return 'Tempel metadata XML dari IdP (berisi EntityDescriptor).';
   }
-  if (new TextEncoder().encode(xml).length > SSO_MAX_METADATA_BYTES) {
+  if (utf8Length(xml) > SSO_MAX_METADATA_BYTES) {
     return 'Metadata IdP terlalu besar (maks. 256 KB).';
   }
   return null;
 }
 
-// Paket domain tanpa lib DOM (URLSearchParams); kode galat GoTrue hanya huruf dan garis bawah.
+// Paket domain tanpa lib DOM (TextEncoder, URLSearchParams), dan juga diimpor Edge Function Deno.
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+// Kode galat GoTrue hanya huruf dan garis bawah, jadi tidak perlu di-decode.
 function queryValue(search: string, name: string): string | null {
   for (const pair of search.replace(/^\?/, '').split('&')) {
     const [key, value] = pair.split('=');
