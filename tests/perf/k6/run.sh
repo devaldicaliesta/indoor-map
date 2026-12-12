@@ -17,6 +17,21 @@ api_domain=$(sed -n 's/^API_DOMAIN=//p' "$install_dir/.env")
 visitor_domain=$(sed -n 's/^VISITOR_DOMAIN=//p' "$install_dir/.env")
 read_json() { node -e "const v=require(process.argv[1]);console.log(process.argv[2].split('.').reduce((o,k)=>o?.[k],v)??'')" "$venue_json" "$1"; }
 
+# TC-LOAD-10: Info Point berpasangan dari `playwright test --project=info-points`, satu per VU.
+info_point_devices=''
+if [ "${LOAD_PAIRED_INFO_POINTS:-}" = 1 ]; then
+  devices_json="$here/../results/info-points.json"
+  [ -f "$devices_json" ] || { echo "Pasangkan Info Point uji dulu (playwright test --project=info-points)." >&2; exit 2; }
+  info_point_devices=$(node -e "console.log(JSON.stringify(require(process.argv[1]).devices))" "$devices_json")
+fi
+
+# TC-LOAD-14: gambar denah untuk scan bersamaan (LOAD_SCANS), dipasang ke container k6.
+scan_mount=()
+if [ -n "${LOAD_SCAN_IMAGE:-}" ]; then
+  [ -f "$LOAD_SCAN_IMAGE" ] || { echo "LOAD_SCAN_IMAGE $LOAD_SCAN_IMAGE tidak ada." >&2; exit 2; }
+  scan_mount=(-v "$(cd "$(dirname "$LOAD_SCAN_IMAGE")" && pwd)/$(basename "$LOAD_SCAN_IMAGE"):/scan/denah.png:ro")
+fi
+
 out="$here/../results/load/$profile-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$out"
 {
@@ -46,12 +61,13 @@ hosts=()
 status=0
 # LOAD_K6_CPUSET memisahkan inti k6 dari server bila keduanya satu mesin (mis. 2,3).
 # shellcheck disable=SC2086
-docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} "${hosts[@]}" --user "$(id -u):$(id -g)" -v "$here:/scripts:ro" -v "$out:/out" \
+docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} "${hosts[@]}" "${scan_mount[@]}" --user "$(id -u):$(id -g)" -v "$here:/scripts:ro" -v "$out:/out" \
   -e LOAD_API_URL="https://$api_domain" -e LOAD_VISITOR_URL="https://$visitor_domain" \
   -e LOAD_ANON_KEY="$anon" -e LOAD_VENUE_ID="$(read_json venueId)" \
   -e LOAD_LOCATION_ID="$(read_json targetLocationId)" \
   -e LOAD_INFO_POINT_VENUE_ID="$(read_json sample.venueId)" \
   -e LOAD_INFO_POINT_CODE="$(read_json sample.infoPointCode)" \
+  -e LOAD_INFO_POINT_DEVICES="$info_point_devices" -e LOAD_INFO_POINTS -e LOAD_TABLE_USERS -e LOAD_SCANS \
   -e LOAD_EMAIL -e LOAD_PASSWORD -e LOAD_HOLD -e LOAD_VISITORS -e LOAD_MAX_VISITORS -e LOAD_RAMP \
   -e LOAD_OVERLOAD_VISITORS -e LOAD_VISITOR_STAY_MIN -e LOAD_RETURNING_RATIO -e LOAD_API_KEY -e LOAD_API_LOCATION_TYPE \
   grafana/k6 run --summary-export /out/summary.json "/scripts/profiles/$profile.js" 2>&1 |

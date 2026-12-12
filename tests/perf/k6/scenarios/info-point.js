@@ -3,13 +3,24 @@ import { check, sleep } from 'k6';
 import http from 'k6/http';
 import { API, anonHeaders, gzip, INFO_POINT_CODE, INFO_POINT_VENUE } from '../lib/common.js';
 
+// Perangkat berpasangan (kode + token) dari run.sh; tanpa itu semua VU memakai satu kode tanpa
+// token, sehingga heartbeat hanya dibaca dan tidak mencatat status perangkat.
+const DEVICES = JSON.parse(__ENV.LOAD_INFO_POINT_DEVICES || '[]');
+
+function device() {
+  return DEVICES.length
+    ? DEVICES[(__VU - 1) % DEVICES.length]
+    : { code: INFO_POINT_CODE, token: '' };
+}
+
 function heartbeat() {
+  const { code, token } = device();
   const res = http.post(
     `${API}/rest/v1/rpc/info_point_heartbeat`,
     JSON.stringify({
       p_venue_id: INFO_POINT_VENUE,
-      p_code: INFO_POINT_CODE,
-      p_token: '',
+      p_code: code,
+      p_token: token,
       p_loaded_version: 1,
     }),
     {
@@ -18,6 +29,7 @@ function heartbeat() {
     },
   );
   check(res, { 'heartbeat 200': (r) => r.status === 200 });
+  if (token) check(res, { 'perangkat dikenali': (r) => r.json('0.status') === 'paired' });
 }
 
 /** Satu menit layar Info Point: dua heartbeat dan satu pembacaan event. */

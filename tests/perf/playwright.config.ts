@@ -14,6 +14,8 @@ export default defineConfig({
   projects: [
     { name: 'seed', testMatch: /seed\.setup\.ts/ },
     { name: 'republish', testMatch: /republish\.setup\.ts/ },
+    { name: 'info-points', testMatch: /info-points\.setup\.ts/, grep: /seed:/ },
+    { name: 'info-points-check', testMatch: /info-points\.setup\.ts/, grep: /check:/ },
     { name: 'perf', testMatch: /\.perf\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
 });
