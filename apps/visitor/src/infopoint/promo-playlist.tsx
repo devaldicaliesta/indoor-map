@@ -11,11 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data } from '../data/client';
-import {
-  EVENT_REFRESH_MS,
-  eventsQuery,
-  occurrenceText,
-} from '../features/events/use-live-events';
+import { EVENT_REFRESH_MS, eventsQuery, occurrenceText } from '../features/events/use-live-events';
 import { useNow } from '../features/events/use-now';
 import { QrCode } from './qr-code';
 

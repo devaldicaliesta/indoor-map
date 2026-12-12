@@ -1,8 +1,4 @@
-import {
-  FLOOR_STACK_OPACITY_MAX,
-  FLOOR_STACK_OPACITY_MIN,
-  lockedFeatureMessage,
-} from '@indoor/domain';
+import { FLOOR_STACK_OPACITY_MAX, FLOOR_STACK_OPACITY_MIN } from '@indoor/domain';
 import {
   Input,
   Label,
@@ -93,7 +89,9 @@ export function StackFields({
           {error}
         </p>
       ) : null}
-      {allow3d ? null : <p className="text-ink-muted text-sm">{lockedFeatureMessage('3d')}</p>}
+      {allow3d ? null : (
+        <p className="text-ink-muted text-sm">Lantai bertumpuk hanya tampil di mode 3D.</p>
+      )}
     </fieldset>
   );
 }

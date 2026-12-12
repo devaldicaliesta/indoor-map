@@ -34,28 +34,26 @@ const ZOOM_FLOOR = 0;
 const ZOOM_CEILING = 24;
 
 type TextAnchor = 'center' | 'top' | 'bottom' | 'left' | 'right';
-const PLACEMENT: Record<Exclude<LabelPlacement, 'center'>, [TextAnchor, [number, number]]> = {
-  below: ['top', [0, 1]],
-  above: ['bottom', [0, -1]],
-  left: ['right', [-1, 0]],
-  right: ['left', [1, 0]],
+const PLACEMENT: Record<Exclude<LabelPlacement, 'center'>, TextAnchor> = {
+  below: 'top',
+  above: 'bottom',
+  left: 'right',
+  right: 'left',
 };
 
 /**
- * Jangkar dan geser teks (em). Lokasi berikon: nama di bawah ikon kategorinya kecuali diatur
+ * Jangkar dan jarak teks dari titik label (em, searah jangkar). Lokasi berikon: nama di bawah ikon kategorinya kecuali diatur
  * lain, berjarak dari ikon; tanpa ikon: nama di tengah unit, digeser sedikit bila diatur.
  */
 export function textPlacement(
   placement: LabelPlacement | undefined,
   hasIcon: boolean,
-): { anchor: TextAnchor; offset: [number, number] } {
+): { anchor: TextAnchor; offset: number } {
   const side = placement ?? (hasIcon ? 'below' : 'center');
   // Ikon dan teks satu kotak tabrakan: "tengah" di atas ikon akan menutupinya.
   if (side === 'center')
-    return hasIcon ? textPlacement('below', true) : { anchor: 'center', offset: [0, 0] };
-  const [anchor, [x, y]] = PLACEMENT[side];
-  const gap = hasIcon ? 0.9 : 0.3;
-  return { anchor, offset: [x * gap, y * gap] };
+    return hasIcon ? textPlacement('below', true) : { anchor: 'center', offset: 0 };
+  return { anchor: PLACEMENT[side], offset: hasIcon ? 0.9 : 0.3 };
 }
 
 export function labelFontFaces(font: LabelFont): FontFacesSpecification {
@@ -84,7 +82,9 @@ export function labelLayer(font: LabelFont): SymbolLayerSpecification {
       'icon-padding': 2,
       'text-field': ['case', ['==', kind, 'location'], ['get', 'name'], ''],
       'text-anchor': ['get', 'textAnchor'],
-      'text-offset': ['get', 'textOffset'],
+      // Properti fitur GeoJSON berupa larik diubah MapLibre menjadi teks, jadi geser teks
+      // memakai satu angka yang arahnya mengikuti jangkar.
+      'text-radial-offset': ['get', 'textOffset'],
       'text-font': [font.name],
       'text-size': ['interpolate', ['linear'], ['zoom'], 17, 12, 20, 14],
       'text-max-width': 8,
@@ -113,7 +113,7 @@ function labelProperties(label: MapLabel) {
       ...common,
       icon: facilityIconId(label.facilityTypeId),
       textAnchor: 'center',
-      textOffset: [0, 0],
+      textOffset: 0,
     };
   }
   const { anchor, offset } = textPlacement(label.placement, label.categoryId !== null);

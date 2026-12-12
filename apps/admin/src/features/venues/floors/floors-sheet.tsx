@@ -182,7 +182,7 @@ export function FloorsSheet({
       header: 'Aksi',
       className: 'text-right',
       cell: (floor) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex flex-wrap justify-end gap-1">
           <Button size="sm" onClick={() => setPlanFor(floor)}>
             Denah
           </Button>

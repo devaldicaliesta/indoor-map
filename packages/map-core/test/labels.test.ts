@@ -50,7 +50,8 @@ describe('label Visitor', () => {
     expect(paint?.['text-halo-width']).toBe(1.5);
     expect(layout?.['icon-image']).toEqual(['get', 'icon']);
     expect(layout?.['text-anchor']).toEqual(['get', 'textAnchor']);
-    expect(layout?.['text-offset']).toEqual(['get', 'textOffset']);
+    expect(layout?.['text-radial-offset']).toEqual(['get', 'textOffset']);
+    expect(layout?.['text-offset']).toBeUndefined();
   });
 
   it('ikon fasilitas editor yang selalu tampil tidak dipakai Visitor', () => {
@@ -104,7 +105,7 @@ describe('label Visitor', () => {
           maxZoom: 24,
           // Ikon POI lokasi di atas namanya, seperti penanda peta indoor komersial.
           textAnchor: 'top',
-          textOffset: [0, 0.9],
+          textOffset: 0.9,
         },
       },
       {
@@ -119,7 +120,7 @@ describe('label Visitor', () => {
           minZoom: 0,
           maxZoom: 24,
           textAnchor: 'center',
-          textOffset: [0, 0],
+          textOffset: 0,
         },
       },
       {
@@ -133,7 +134,7 @@ describe('label Visitor', () => {
           minZoom: 0,
           maxZoom: 24,
           textAnchor: 'center',
-          textOffset: [0, 0],
+          textOffset: 0,
         },
       },
     ]);
@@ -176,12 +177,12 @@ describe('pengaturan label per fitur', () => {
   });
 
   it('posisi nama: bawaan di bawah ikon atau di tengah unit, bisa diatur ke empat sisi', () => {
-    expect(textPlacement(undefined, true)).toEqual({ anchor: 'top', offset: [0, 0.9] });
-    expect(textPlacement(undefined, false)).toEqual({ anchor: 'center', offset: [0, 0] });
-    expect(textPlacement('above', true)).toEqual({ anchor: 'bottom', offset: [0, -0.9] });
-    expect(textPlacement('right', false)).toEqual({ anchor: 'left', offset: [0.3, 0] });
+    expect(textPlacement(undefined, true)).toEqual({ anchor: 'top', offset: 0.9 });
+    expect(textPlacement(undefined, false)).toEqual({ anchor: 'center', offset: 0 });
+    expect(textPlacement('above', true)).toEqual({ anchor: 'bottom', offset: 0.9 });
+    expect(textPlacement('right', false)).toEqual({ anchor: 'left', offset: 0.3 });
     // Tengah di atas ikon akan menutupi ikon: tetap di bawahnya.
-    expect(textPlacement('center', true)).toEqual({ anchor: 'top', offset: [0, 0.9] });
+    expect(textPlacement('center', true)).toEqual({ anchor: 'top', offset: 0.9 });
     const [located] = labelCollection([
       {
         kind: 'location',
@@ -194,7 +195,9 @@ describe('pengaturan label per fitur', () => {
         placement: 'left',
       },
     ]).features;
-    expect(located?.properties).toMatchObject({ textAnchor: 'right', textOffset: [-0.9, 0] });
+    expect(located?.properties).toMatchObject({ textAnchor: 'right', textOffset: 0.9 });
+    // MapLibre mengubah larik dan objek di properti GeoJSON menjadi teks; ekspresi `get` lalu gagal.
+    expect(Object.values(located?.properties ?? {}).some((v) => typeof v === 'object')).toBe(false);
   });
 });
 
