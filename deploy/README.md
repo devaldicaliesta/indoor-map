@@ -209,7 +209,7 @@ HTTPS, pilih salah satu saat instalasi:
    - menanyakan domain, mode HTTPS, dan alamat layanan lisensi vendor (boleh kosong untuk
      aktivasi manual);
    - membangkitkan semua rahasia di server ini, tanpa kredensial bawaan: password database,
-     JWT, kunci anon/service, dan rahasia hook email Auth `v1,whsec_…`;
+     JWT, kunci anon/service, rahasia hook email Auth `v1,whsec_…`, dan kunci SAML untuk SSO;
    - membuat `/opt/panduarah/.env` dengan izin 600;
    - memuat image dari `images.tar` (lalu menghapus arsip image itu) atau menarik image versi
      paket dari registry;
@@ -232,6 +232,33 @@ Menjalankan `install.sh` ulang aman: `.env` yang sudah ada dipakai lagi.
 
 Alamat API dan kunci anon tidak ada di dalam image. Container `web` mengisinya ke build statis
 Admin dan Visitor setiap kali mulai, dari `.env`.
+
+### SSO (masuk dengan akun kantor)
+
+Admin bisa masuk lewat IdP SAML 2.0 milik klien: Microsoft Entra ID, Google Workspace, ADFS
+(Active Directory), Keycloak, atau IdP SAML lain. LDAP/AD dipakai lewat IdP yang membaca
+direktori itu (ADFS untuk AD, Keycloak dengan federasi LDAP); Admin tidak terhubung ke LDAP
+langsung. Jaringan tertutup tetap bisa: server tidak perlu menghubungi IdP, hanya browser
+pengguna yang perlu menjangkau keduanya.
+
+1. Di Admin, Super Admin membuka **Pengaturan → SSO** dan memberikan dua alamat di bagian "Data
+   untuk pengelola IdP" ke pengelola IdP:
+   - Entity ID/metadata: `https://<domain API>/auth/v1/sso/saml/metadata`;
+   - ACS (Reply URL): `https://<domain API>/auth/v1/sso/saml/acs`.
+
+   NameID berupa email, atau IdP mengirim atribut `email`.
+2. Pengelola IdP memberikan metadata XML IdP. Super Admin menempelnya di **Tambah penyedia**
+   beserta domain email pengguna (misalnya `rs-klien.co.id`).
+3. Super Admin mendaftarkan setiap akun SSO di **Daftarkan akun SSO**: nama, email, dan role. Role
+   ditentukan di Admin, bukan di IdP. Akun SSO memakai kuota pengguna lisensi, dan satu email
+   hanya bisa memakai password **atau** SSO.
+4. Pengguna memilih **Masuk dengan SSO** di halaman masuk dan mengetik email kantornya. Email yang
+   belum didaftarkan ditolak server walaupun berhasil masuk di IdP.
+
+Akun SSO dinonaktifkan atau dihapus di menu Pengguna; verifikasi dua langkah yang diwajibkan
+untuk role-nya tetap berlaku setelah IdP. Penyedia hanya bisa dihapus setelah semua akunnya
+dihapus. Kunci SAML (`SAML_PRIVATE_KEY` di `.env`) dibuat sekali oleh `install.sh` atau
+`upgrade.sh` dan jangan diganti: sertifikatnya ada di metadata yang sudah dipasang di IdP.
 
 ### Database PostgreSQL milik klien
 

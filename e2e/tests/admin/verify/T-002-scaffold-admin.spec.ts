@@ -15,7 +15,7 @@ test.describe('T-002 Scaffold Admin', () => {
     expect(new URL(page.url()).port).toBe('5173');
     await expect(page).toHaveTitle('Admin · PanduArah');
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeVisible();
     await page.screenshot({ path: shot('01-admin-login'), fullPage: true });
 
     // Route terlindungi tanpa sesi diarahkan ke login.

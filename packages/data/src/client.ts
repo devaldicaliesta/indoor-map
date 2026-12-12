@@ -70,6 +70,7 @@ import {
   type PublishSchedulesRepository,
 } from './repositories/publish-schedules';
 import { createSnapshotsRepository, type SnapshotsRepository } from './repositories/snapshots';
+import { createSsoRepository, type SsoRepository } from './repositories/sso';
 import {
   createSystemHealthRepository,
   type SystemHealthRepository,
@@ -143,6 +144,7 @@ export interface DataClient {
   tours: TourProgressRepository;
   integrations: IntegrationsRepository;
   trial: TrialRepository;
+  sso: SsoRepository;
   users: UsersRepository;
   /** Dasbor vendor trial ter-hosting; hanya staf vendor ber-aal2 yang dilayani server. */
   vendor: VendorRepository;
@@ -195,6 +197,7 @@ export function createRepositories(db: Db, endpoint?: DataClientConfig): DataCli
     systemSettings: createSystemSettingsRepository(db),
     tours: createTourProgressRepository(db),
     integrations: createIntegrationsRepository(db),
+    sso: createSsoRepository(db, endpoint?.url ?? ''),
     users: createUsersRepository(db),
     vendor: createVendorRepository(db),
     venues: createVenuesRepository(db),

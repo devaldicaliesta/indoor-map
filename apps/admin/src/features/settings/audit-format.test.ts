@@ -55,6 +55,19 @@ describe('describeAuditDetails', () => {
     );
   });
 
+  it('SSO: akun dengan role-nya, penyedia dengan domain dan IdP', () => {
+    const registered = event('sso_account_registered', { role: 'editor', provider_id: 'x' });
+    expect(describeAuditDetails({ ...registered, target })).toBe(
+      'Renée Ümmü (renee@contoh.id) · Editor',
+    );
+    expect(describeAuditDetails(registered)).toBe('Pengguna terhapus (Editor)');
+    expect(
+      describeAuditDetails(
+        event('sso_provider_added', { domains: ['kampus.ac.id'], entity_id: 'https://idp' }),
+      ),
+    ).toBe('kampus.ac.id · https://idp');
+  });
+
   it('persetujuan EULA menyebut versi, pemegang lisensi, dan lisensinya', () => {
     expect(
       describeAuditDetails(

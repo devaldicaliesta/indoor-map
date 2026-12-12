@@ -58,6 +58,14 @@ export const SETTINGS_TOUR: AdminTour = {
       side: 'bottom',
     },
     {
+      target: 'settings-tab-sso',
+      requires: 'settings.system',
+      title: 'SSO',
+      description:
+        'Masuk dengan akun kantor lewat IdP SAML: penyedia per domain email dan akun yang boleh masuk beserta role-nya.',
+      side: 'bottom',
+    },
+    {
       target: 'settings-tab-audit',
       requires: 'settings.system',
       title: 'Catatan',

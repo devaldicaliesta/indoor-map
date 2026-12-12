@@ -37,6 +37,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   mfa_recovery_used: 'Masuk dengan kode cadangan',
   mfa_recovery_failed: 'Kode cadangan salah',
   mfa_reset: '2FA direset',
+  sso_account_registered: 'Akun SSO didaftarkan',
+  sso_provider_added: 'Penyedia SSO ditambah',
+  sso_provider_removed: 'Penyedia SSO dihapus',
   location_bulk_edit: 'Edit massal lokasi',
   location_bulk_undo: 'Edit massal diurungkan',
   api_key_created: 'Kunci API dibuat',
@@ -228,6 +231,18 @@ function describeDetails(event: AuditEvent): string {
       return `${modulesLabel(details.from)} → ${modulesLabel(details.to)}`;
     case 'user_data_exported':
       return event.target ? '' : 'Pengguna terhapus';
+    case 'sso_account_registered':
+      return event.target
+        ? roleLabel(details.role)
+        : `Pengguna terhapus (${roleLabel(details.role)})`;
+    case 'sso_provider_added':
+    case 'sso_provider_removed':
+      return [
+        Array.isArray(details.domains) ? details.domains.join(', ') : '',
+        typeof details.entity_id === 'string' ? details.entity_id : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'user_data_deleted':
       // Profilnya sudah tidak ada, jadi sasaran ditampilkan lewat role yang dicatat.
       return `Pengguna terhapus (${roleLabel(details.role)})`;

@@ -72,6 +72,13 @@ services:
       # Verifikasi dua langkah Admin (T-592a); wajib per role diatur di Pengaturan → Sistem.
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      # SSO Admin lewat SAML (T-592b). Penyedia diatur Super Admin di Pengaturan → SSO; kunci dibuat
+      # install.sh/upgrade.sh. Pendaftaran tetap mati: akun SSO dibuat Super Admin lebih dulu.
+      GOTRUE_SAML_ENABLED: "true"
+      # API_EXTERNAL_URL tanpa /auth/v1, sedangkan gateway hanya meneruskan /auth/v1/* ke GoTrue;
+      # alamat metadata dan ACS SAML harus lewat path itu.
+      GOTRUE_SAML_EXTERNAL_URL: https://${API_DOMAIN}/auth/v1
+      GOTRUE_SAML_PRIVATE_KEY: ${SAML_PRIVATE_KEY:?SAML_PRIVATE_KEY belum ada di .env; jalankan upgrade.sh atau install.sh}
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_password_verification_attempt
       # Email Auth lewat Edge Function auth-email yang memakai SMTP Pengaturan Sistem (T-010).

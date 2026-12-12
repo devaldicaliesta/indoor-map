@@ -2990,6 +2990,38 @@ export type Database = {
       set_venue_privacy: { Args: { p_private: boolean; p_venue_id: string }; Returns: boolean };
       smtp_password_for_sending: { Args: Record<PropertyKey, never>; Returns: string };
       smtp_password_is_set: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sso_account_register: {
+        Args: {
+          p_email: string;
+          p_full_name: string;
+          p_provider_id: string;
+          p_role: Database['public']['Enums']['app_role'];
+        };
+        Returns: string;
+      };
+      sso_accounts_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          full_name: string;
+          is_active: boolean;
+          last_sign_in_at: string;
+          provider_id: string;
+          role: Database['public']['Enums']['app_role'];
+          user_id: string;
+        }[];
+      };
+      sso_login_available: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sso_providers_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accounts: number;
+          created_at: string;
+          domains: string[];
+          entity_id: string;
+          id: string;
+        }[];
+      };
       system_health: { Args: Record<PropertyKey, never>; Returns: Json };
       take_over_edit_lock: { Args: { p_floor_id: string }; Returns: undefined };
       trial_status: {

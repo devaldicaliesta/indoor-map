@@ -74,6 +74,18 @@ set_env() {
   fi
 }
 
+# Kunci penanda tangan SAML GoTrue untuk SSO Admin (T-592b): RSA 2048 PKCS#1 DER base64, format
+# yang diminta GOTRUE_SAML_PRIVATE_KEY. Dibuat sekali per instalasi (juga saat upgrade dari versi
+# tanpa SSO) dan tidak pernah diganti: sertifikatnya ada di metadata yang sudah dipasang di IdP klien.
+ensure_saml_key() {
+  [ -z "${SAML_PRIVATE_KEY:-}" ] || return 0
+  local key
+  key=$(openssl genrsa 2048 2>/dev/null | openssl rsa -traditional -outform DER 2>/dev/null | base64 -w0)
+  [ -n "$key" ] || die "Kunci SAML gagal dibuat (openssl)."
+  set_env SAML_PRIVATE_KEY "$key"
+  export SAML_PRIVATE_KEY=$key
+}
+
 # Versi dan nama image dari release.env di folder rilis (dibuat build-release.sh).
 release_value() {
   local dir=$1 key=$2

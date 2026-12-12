@@ -6,7 +6,8 @@ Test end-to-end untuk lima alur utama (`docs/06-alur-kerja.md` "Strategi test").
 
 1. `.env.local` di root berisi `SEED_ADMIN_PASSWORD`, `VITE_SUPABASE_URL`, dan `VITE_SUPABASE_ANON_KEY` (salin dari `.env.example`).
 2. `supabase start`, lalu `pnpm db:reset` agar akun seed per role dibuat dengan password `SEED_ADMIN_PASSWORD`: `admin@local.test` (Super Admin), `pengelola@local.test` (Admin), `editor@local.test`, `operator@local.test`, `viewer@local.test`.
-3. Browser: di lingkungan cloud Chromium sudah terpasang (`PLAYWRIGHT_BROWSERS_PATH`). Di mesin lain jalankan `pnpm --filter @indoor/e2e exec playwright install chromium`. Versi `@playwright/test` dikunci sama dengan browser di lingkungan cloud; naikkan keduanya bersamaan.
+3. Spec SSO (`tests/license/f2/T-592b-sso.spec.ts`) butuh IdP uji: `bash e2e/support/sso-idp/start.sh` setelah `supabase start`. Skrip itu membuat ulang kontainer Auth lokal dengan SAML menyala (Supabase CLI belum bisa menyalakannya), lalu menjalankan Keycloak (realm `kampus`) yang membaca OpenLDAP, dan menambah `idp.panduarah.test` ke `/etc/hosts`. Jalankan ulang setelah `supabase start` berikutnya.
+4. Browser: di lingkungan cloud Chromium sudah terpasang (`PLAYWRIGHT_BROWSERS_PATH`). Di mesin lain jalankan `pnpm --filter @indoor/e2e exec playwright install chromium`. Versi `@playwright/test` dikunci sama dengan browser di lingkungan cloud; naikkan keduanya bersamaan.
 
 ## Menjalankan
 
@@ -29,7 +30,7 @@ Workflow `.github/workflows/e2e.yml` menjalankan semua spec di GitHub Actions pa
 | visitor-1, visitor-2 | `visitor`, `visitor-nowebgl`, dibagi 2 shard |
 | vendor | `vendor` |
 | admin-1, admin-2, admin-3 | `admin`, dibagi 3 shard |
-| license | `license` kecuali T-504 (`--no-deps`, serial), seed dasar |
+| license | `license` kecuali T-504 (`--no-deps`, serial), seed dasar, IdP SAML uji (`sso-idp/start.sh`) |
 | license-trial | `license` hanya T-504; ditambah `pnpm db:seed-demo` karena batas trial butuh ≥ 300 lokasi, sedangkan data demo melebihi kuota lisensi test lain |
 
 Hasil:
@@ -62,6 +63,7 @@ Agar E2E menahan merge, jadikan check `E2E` (job ringkasan yang gagal bila salah
 | `tests/visitor/f2/T-599-tour.spec.ts` | Tur Visitor HP berbahasa Inggris (sheet dibuka setengah sebelum langkah chip, tidak muncul lagi, penyimpanan diblokir tidak berulang), driver.js belum diunduh sebelum tur dimulai, Info Point tidak memulai tur sendiri dan tur tertutup saat idle |
 | `tests/visitor/f2/T-599b-home-tour.spec.ts` | Beranda Visitor HP berbahasa Inggris: tur mulai sendiri sekali, tidak muncul lagi setelah muat ulang, diulang lewat "How to use the map" |
 | `tests/license/f2/T-592-admin-mfa.spec.ts` | Proyek `license` (serial, karena kewajiban 2FA per role berlaku global): Super Admin mewajibkan 2FA untuk Editor (role sendiri ditolak tanpa 2FA); Editor undangan memasang TOTP sungguhan (kode salah ditolak), menyimpan 10 kode cadangan, masuk lagi tanpa kode tidak membuka Admin, kode cadangan melepas aplikasi lama lalu dipakai ulang ditolak; Keamanan akun tanpa tombol Matikan untuk role wajib; Super Admin mereset 2FA dari Pengguna, tercatat "2FA direset" di Log audit, dan pengguna diminta memasang aplikasi baru |
+| `tests/license/f2/T-592b-sso.spec.ts` | Proyek `license` (serial; penyedia SSO berlaku untuk seluruh instalasi): Super Admin menempel metadata Keycloak di Pengaturan → SSO untuk domain `kampus.test` dan mendaftarkan Sari sebagai Editor (email di luar domain ditolak); Sari masuk lewat IdP dengan akun direktori OpenLDAP dan mendarat di Admin sebagai Editor tanpa tab SSO; Budi ada di direktori tetapi belum didaftarkan, kembali ke form SSO dengan pesan "belum didaftarkan" dan akunnya tidak dibuat; penyedia yang masih punya akun tidak bisa dihapus; Log audit mencatat penyedia dan akun SSO |
 | `tests/license/f2/T-597-system-health.spec.ts` | Proyek `license` (serial, karena keadaan server dan email peringatan berlaku untuk seluruh instalasi): laporan agen dan hasil backup ditulis lewat fungsi yang sama dengan `deploy/health-report.sh`/`backup.sh`; satu backup gagal belum peringatan, dua kali berturut-turut + disk 90% + sertifikat 10 hari tampil di Kesehatan sistem dan mengirim 3 email ke Super Admin (Mailpit), laporan berikutnya tidak mengirim ulang, pulih menormalkan halaman; Admin, Editor, Operator, Viewer, dan tamu ditolak membaca |
 | `tests/license/f2/T-598-notifications.spec.ts` | Proyek `license` (serial; lisensi instalasi dan email akun seed): Editor undangan mematikan email "Peta diterbitkan" dari menu akun; publish venue mengirim email ke Editor lain (bukan pelaku, bukan yang mematikan) dengan tautan berhenti berlangganan; tautan dibuka tanpa login, konfirmasi, langganan berhenti dan publish berikutnya tidak terkirim; pengingat lisensi dengan jam palsu: H-30, H-7, H-1 masing-masing sekali |
 | `tests/vendor/T-617-vendor-dashboard.spec.ts` | Dasbor vendor (`pnpm --filter @indoor/vendor dev`, port 5176): staf vendor memasang 2FA TOTP sungguhan, lalu perpanjang, kunci, hapus (lewat Edge Function `trial-lifecycle`), ekspor leads CSV, daftar blokir, masuk ulang dengan kode, keluar otomatis; akun bukan staf ditolak |

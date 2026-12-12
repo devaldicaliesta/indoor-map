@@ -99,6 +99,12 @@ export {
   type SnapshotsRepository,
   TRIAL_ENDED,
 } from './repositories/snapshots';
+export type {
+  RegisterSsoAccountInput,
+  SsoAccount,
+  SsoRepository,
+  SsoServiceProvider,
+} from './repositories/sso';
 export type { SystemHealthRepository } from './repositories/system-health';
 export type { SystemSettingsRepository } from './repositories/system-settings';
 export type { TourProgressRepository } from './repositories/tours';

@@ -106,6 +106,10 @@ jobs:
       - name: Database dan akun seed
         run: pnpm db:reset
 
+      - name: IdP SAML uji (SSO T-592b, Keycloak + OpenLDAP)
+        if: ${{ matrix.name == 'license' }}
+        run: bash e2e/support/sso-idp/start.sh
+
       - name: Data demo (batas trial T-504 butuh minimal 300 lokasi)
         if: ${{ matrix.name == 'license-trial' }}
         run: pnpm db:seed-demo

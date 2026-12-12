@@ -9,7 +9,7 @@ import {
 } from '../src';
 
 describe('AUDIT_ACTIONS', () => {
-  it('berisi peristiwa wajib NFR-SEC-05, hak subjek data UU PDP, dan 2FA', () => {
+  it('berisi peristiwa wajib NFR-SEC-05, hak subjek data UU PDP, 2FA, dan SSO', () => {
     expect(AUDIT_ACTIONS).toEqual([
       'login',
       'login_failed',
@@ -37,6 +37,9 @@ describe('AUDIT_ACTIONS', () => {
       'mfa_recovery_used',
       'mfa_recovery_failed',
       'mfa_reset',
+      'sso_account_registered',
+      'sso_provider_added',
+      'sso_provider_removed',
       'location_bulk_edit',
       'location_bulk_undo',
       'api_key_created',

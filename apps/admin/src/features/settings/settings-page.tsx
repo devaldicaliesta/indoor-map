@@ -11,6 +11,7 @@ import { DisplaySettingsPanel } from './display/display-settings';
 import { EntrancesPanel } from './entrances/entrances-settings';
 import { InstructionsPanel } from './instructions/instructions-panel';
 import { LabelsPanel } from './labels/labels-settings';
+import { SsoSettings } from './sso/sso-settings';
 import { SystemSettingsForm } from './system-settings-form';
 
 export function SettingsPage() {
@@ -50,6 +51,11 @@ export function SettingsPage() {
               {system ? (
                 <TabsTrigger value="system" data-tour="settings-tab-system">
                   Sistem
+                </TabsTrigger>
+              ) : null}
+              {system ? (
+                <TabsTrigger value="sso" data-tour="settings-tab-sso">
+                  SSO
                 </TabsTrigger>
               ) : null}
               {system ? (
@@ -131,6 +137,11 @@ export function SettingsPage() {
             {system ? (
               <TabsContent value="system">
                 <SystemSettingsForm />
+              </TabsContent>
+            ) : null}
+            {system ? (
+              <TabsContent value="sso">
+                <SsoSettings />
               </TabsContent>
             ) : null}
             {system ? (
