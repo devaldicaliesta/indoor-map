@@ -112,20 +112,23 @@ function InfoPointForm({
   const [playlist, setPlaylist] = useState(() =>
     playlistDraft(point?.playlist ?? DEFAULT_INFO_POINT_PLAYLIST),
   );
-  const [problems, setProblems] = useState<string[]>([]);
+  // Galat baru tampil setelah Simpan pertama, lalu dihitung ulang dari isian terkini agar pesan
+  // yang sudah dibetulkan langsung hilang.
+  const [submitted, setSubmitted] = useState(false);
+  const idleSeconds = Number(idle);
+  const playlistInput = playlistOf(playlist);
+  const found = checkInfoPointInput({
+    code,
+    name,
+    idleSeconds,
+    ...(playlistInput.enabled ? { playlist: playlistInput } : {}),
+  }).map((p) => PROBLEMS[p]);
+  if (!position) found.push('Klik peta untuk meletakkan Info Point.');
+  const problems = submitted ? found : [];
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const idleSeconds = Number(idle);
-    const playlistInput = playlistOf(playlist);
-    const found = checkInfoPointInput({
-      code,
-      name,
-      idleSeconds,
-      ...(playlistInput.enabled ? { playlist: playlistInput } : {}),
-    }).map((p) => PROBLEMS[p]);
-    if (!position) found.push('Klik peta untuk meletakkan Info Point.');
-    setProblems(found);
+    setSubmitted(true);
     if (found.length || !position) return;
     save.mutate(
       {

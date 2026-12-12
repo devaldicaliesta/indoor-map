@@ -46,6 +46,8 @@ test.describe('T-583 Pengaturan playlist Info Point', () => {
     await expect(dialog.getByText('Durasi per slide 4–60 detik.')).toBeVisible();
 
     await playlist.getByLabel('Durasi per slide (detik)').fill('6');
+    // Pesan galat hilang begitu isian dibetulkan, tanpa menunggu Simpan berikutnya.
+    await expect(dialog.getByText('Durasi per slide 4–60 detik.')).toBeHidden();
     await playlist.getByLabel('Event tertentu').check();
     await playlist
       .getByRole('list', { name: 'Pilih event' })
