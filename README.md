@@ -36,15 +36,16 @@
 
 ## 📊 Dashboard status
 
-> Ringkasan dari [`docs/PROGRESS.md`](docs/PROGRESS.md), per **16 November 2026**. Rincian setiap task ada di sana.
+> Ringkasan dari [`docs/PROGRESS.md`](docs/PROGRESS.md), per **13 Desember 2026**. Rincian setiap task ada di sana.
 
 | | |
 | --- | --- |
-| 📈 **Progres proyek** | **79%** — 133 dari 168 task sudah dibangun (130 selesai, 3 review) |
+| 📈 **Progres proyek** | **97%** — 171 dari 177 task sudah dibangun (146 selesai, 25 review) |
 | 🚀 **Rilis aktif** | F2.1 Siap jual |
 | 🔵 **Sedang dikerjakan** | — |
-| ⏭️ **Task berikutnya** | T-573 (Penguatan CMS: media, edit massal, dasbor) |
-| 🧪 **Menunggu review** | T-521 (panduan Windows, menunggu uji manual Hyper-V), T-535 (riwayat lisensi, bukti E2E belum ada), T-595a (Vendor Portal, bukti E2E belum ada) |
+| ⏭️ **Task berikutnya** | — (tidak ada task siap; sisanya menunggu pihak luar) |
+| 🧪 **Menunggu review** | F2.5 Penyempurnaan (T-533, T-534, T-536, T-541–T-543, T-545–T-547), rilis dan operasional (T-596a/b, T-601b, T-604–T-607), SSO Admin (T-592b), Info Point (T-555, T-561, T-563), serta T-521, T-535, T-595a |
+| ⏸️ **Menunggu pihak luar** | T-513 (HP Android sungguhan), T-523 dan T-562 (Windows), T-549 (model AI berlisensi komersial), T-595 (induk sub-task Vendor Portal), T-603b (pentest pihak ketiga) |
 
 | Rilis | Isi | Progres | Task |
 | --- | --- | --- | --- |
@@ -54,9 +55,9 @@
 | **R3** Operasional | Template, import, publish berversi | `████████████████████` 100% | 14 · ✅ |
 | **V** Visitor komersial | Tampilan Visitor bergaya peta indoor | `████████████████████` 100% | 8 · ✅ |
 | **R4** Komersial | Lisensi, kuota, Info Point, paket instalasi | `████████████████████` 100% | 13 · ✅ |
-| **F2** Fase 2 | Siap jual, keamanan, fitur pembeda | `██████████░░░░░░░░░░` 49% | 69 · ✅ 31 · 🟡 3 · ⬜ 25 · ⚪ 10 |
+| **F2** Fase 2 | Siap jual, keamanan, fitur pembeda | `██████████████████░░` 92% | 78 · ✅ 47 · 🟡 25 · ⚪ 6 |
 | **F2-K** Trial hosting | Trial otomatis di Supabase + Cloudflare | `████████████████████` 100% | 14 · ✅ |
-| **Total** | Semua rilis | `████████████████░░░░` 79% | 168 · ✅ 130 · 🟡 3 · ⬜ 25 · ⚪ 10 |
+| **Total** | Semua rilis | `███████████████████░` 97% | 177 · ✅ 146 · 🟡 25 · ⚪ 6 |
 
 **Keterangan status:** ✅ selesai · 🟡 review (sudah dibangun, menunggu review pemilik) · 🔵 dikerjakan · ⬜ siap (dependensi selesai) · ⚪ menunggu · 🔴 diblokir
 
@@ -71,7 +72,8 @@ Progres menghitung task yang sudah dibangun (`review` atau `selesai`).
 | 🛠️ | **Admin** `apps/admin` | Pengelola gedung | Editor peta, jalur navigasi, lokasi, titik asal, publish, pengguna, lisensi |
 | 📱 | **Visitor** `apps/visitor` | Pengunjung (HP) | Cari lokasi, rute langkah demi langkah, peta 2D/3D, ID/EN |
 | 🖥️ | **Info Point** `/ip/:code` | Layar sentuh di lobi | Mode dari Visitor, titik "Anda di sini" tetap |
-| 🌐 | **Landing** `apps/landing` | Calon klien | Situs vendor, demo peta 3D. Bukan bagian paket klien |
+| 🌐 | **Landing** `apps/landing` | Calon klien | Situs vendor, demo peta 3D, form trial. Bukan bagian paket klien |
+| 🔐 | **Vendor** `apps/vendor` | Tim vendor | Dasbor trial ter-hosting, wajib 2FA. Bukan bagian paket klien |
 
 ## 🏗️ Arsitektur
 
@@ -142,8 +144,8 @@ Aturan lengkap: [`docs/07-aturan-branch.md`](docs/07-aturan-branch.md).
 | Frontend | React 19, Vite 8, TypeScript 7 (strict), Tailwind 4 + shadcn/ui, React Router, TanStack Query, Zustand |
 | Peta | MapLibre GL JS 6, terra-draw (editor), `fill-extrusion` untuk 3D |
 | Data | Supabase: Postgres + PostGIS, Auth, Storage, Edge Functions |
-| Layanan | `services/cad-converter` (Python, DXF → gambar per layer) |
-| Kualitas | Vitest, pgTAP, Playwright, Biome |
+| Layanan | `services/cad-converter` (Python: DXF → gambar per layer, scan denah gambar, impor vektor DXF) |
+| Kualitas | Vitest, pgTAP, Playwright, Biome, k6 (uji beban) |
 
 ## ▶️ Menjalankan
 
@@ -179,7 +181,9 @@ docs/        playbook, spesifikasi, PRD, progress
 | [`docs/01-produk.md`](docs/01-produk.md) | Produk, pengguna, istilah, role |
 | [`docs/03-arsitektur.md`](docs/03-arsitektur.md) | Arsitektur dan aturan paket |
 | [`docs/23-trial-hosting.md`](docs/23-trial-hosting.md) | PRD dan arsitektur trial ter-hosting |
-| [`deploy/README.md`](deploy/README.md) | Rilis vendor (image Docker jadi) dan instalasi on-premise dari arsip |
+| [`deploy/README.md`](deploy/README.md) | Rilis vendor (image Docker jadi), instalasi on-premise dari arsip, ukuran server per jumlah pengunjung |
+| [`docs/laporan-performa.md`](docs/laporan-performa.md) | Hasil uji performa dan uji beban (k6: normal, puncak, lonjakan, ketahanan 4 jam, titik batas) |
+| [`docs/pelatihan/`](docs/pelatihan/) | Materi pelatihan klien per peran |
 | [`CLAUDE.md`](CLAUDE.md) | Aturan kerja untuk agen AI |
 
 Dengan Claude Code, satu task dikerjakan dengan `/kerjakan-task T-xxx`.
