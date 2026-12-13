@@ -1012,8 +1012,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 - **Konteks:** jalankan `ecc-security-review` sebelum PR.
 - **Verifikasi:** TC-OPS-06 s.d. 08, TC-SEC-71; bukti `e2e/evidence/T-592/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Role yang diwajibkan 2FA tidak bisa masuk tanpa kode
-  - [ ] Login SSO berhasil ke IdP uji dan role terpetakan
+  - [x] Role yang diwajibkan 2FA tidak bisa masuk tanpa kode
+  - [x] Login SSO berhasil ke IdP uji dan role terpetakan
 
 ### T-593 · API dan webhook integrasi
 
@@ -1063,8 +1063,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
      rilis per versi (portal mencatat alamat unduh dan SHA-256 arsip rilis).
 - **Verifikasi:** TC-OPS-14, 15; bukti `e2e/evidence/T-595/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Permintaan trial dari Admin klien bisa disetujui dan menghasilkan lisensi yang lolos aktivasi
-  - [ ] Kunci privat tidak pernah tersimpan di database portal
+  - [x] Permintaan trial dari Admin klien bisa disetujui dan menghasilkan lisensi yang lolos aktivasi
+  - [x] Kunci privat tidak pernah tersimpan di database portal
 
 ### T-596 · Bantuan dan dokumentasi pengguna
 
@@ -1250,8 +1250,8 @@ venue yang sudah ada mati sampai Admin menyalakannya.
   5. Template perjanjian pemrosesan data (DPA) vendor–klien.
 - **Verifikasi:** TC-KOM-01, 02, 08; bukti `e2e/evidence/T-601/` (`22-F2-verifikasi-e2e.md`)
 - **Selesai jika:**
-  - [ ] Dokumen privasi, inventaris data, dan prosedur insiden ada di `docs/legal/`
-  - [ ] Data akun bisa diekspor dan dihapus dari Admin, dan tercatat di audit
+  - [x] Dokumen privasi, inventaris data, dan prosedur insiden ada di `docs/legal/`
+  - [x] Data akun bisa diekspor dan dihapus dari Admin, dan tercatat di audit
 - **Konteks:** naskah legal final ditinjau konsultan hukum; repo hanya menyimpan draf dan
   template.
 
