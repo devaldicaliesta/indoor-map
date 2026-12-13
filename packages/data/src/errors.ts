@@ -75,6 +75,8 @@ const HTTP_RULES: Record<number, CodeRule> = {
   // Gateway menolak saat layanan penuh, atau batas laju terlewati (T-607).
   429: { kind: 'busy' },
   503: { kind: 'busy' },
+  // Storage menunggu koneksi database terlalu lama (gateway lama meneruskannya apa adanya).
+  544: { kind: 'busy' },
 };
 
 function readHttpStatus(error: unknown): number | null {

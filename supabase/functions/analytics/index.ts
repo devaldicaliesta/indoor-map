@@ -13,6 +13,7 @@ const corsHeaders = {
 
 const MAX_BODY_BYTES = 32 * 1024;
 const allow = createRateLimiter(Number(Deno.env.get('ANALYTICS_RATE_PER_MINUTE') || 600), 60_000);
+const BUSY = { code: 'server_busy', message: 'Server sedang sibuk. Coba lagi sebentar lagi.' };
 const VENUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function json(status: number, body: unknown): Response {
@@ -40,7 +41,7 @@ function clientAddress(request: Request): string {
 
 async function config(): Promise<Response> {
   const response = await rpc('analytics_config', {});
-  if (!response.ok) return json(503, { enabled: false });
+  if (!response.ok) return json(503, { ...BUSY, enabled: false });
   return json(200, await response.json());
 }
 
@@ -66,6 +67,8 @@ async function ingest(request: Request): Promise<Response> {
   const events = sanitizeAnalyticsEvents(body.events);
   if (!events.length) return json(202, { accepted: 0 });
   const response = await rpc('analytics_ingest', { p_venue: venueId, p_events: events });
+  // Database penuh bukan kiriman yang salah: jawab sibuk seperti gateway (deploy/Caddyfile).
+  if (response.status === 429 || response.status >= 500) return json(503, BUSY);
   if (!response.ok) return json(response.status === 404 ? 404 : 400, { accepted: 0 });
   return json(202, { accepted: await response.json() });
 }
