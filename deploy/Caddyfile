@@ -52,6 +52,15 @@
 	header_up X-Real-IP {remote_host}
 }
 
+# 544 = Storage terlalu lama menunggu koneksi database: server sibuk, dijawab sama dengan antrean
+# penuh (503 server_busy lewat handle_errors) agar klien mencoba lagi alih-alih menganggapnya rusak.
+(storage_busy) {
+	@db_timeout status 544
+	handle_response @db_timeout {
+		error 503
+	}
+}
+
 (gateway) {
 	# Snapshot venue besar ±7 MB JSON; terkompresi ±2 MB (Storage tidak mengompresi sendiri).
 	encode zstd gzip
@@ -83,6 +92,7 @@
 			reverse_proxy storage:5000 {
 				unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
 				import queue
+				import storage_busy
 				@stored status 200
 				handle_response @stored {
 					# Ditunda (>) agar menimpa header dari Storage yang disalin copy_response.
@@ -94,7 +104,9 @@
 				handle_response {
 					rewrite * {http.request.orig_uri.path}
 					uri strip_prefix /storage/v1
-					reverse_proxy storage:5000
+					reverse_proxy storage:5000 {
+						import storage_busy
+					}
 				}
 			}
 		}
@@ -102,6 +114,7 @@
 			reverse_proxy storage:5000 {
 				unhealthy_request_count {$GATEWAY_MAX_STORAGE:200}
 				import queue
+				import storage_busy
 			}
 		}
 	}
@@ -122,7 +135,8 @@
 	handle {
 		respond 404
 	}
-	# Hanya 503 dari gateway sendiri (layanan penuh atau mati); 503 dari layanan diteruskan apa adanya.
+	# Hanya 503 dari gateway sendiri (layanan penuh atau mati, atau 544 Storage); 503 dari layanan
+	# diteruskan apa adanya.
 	handle_errors 503 {
 		header Access-Control-Allow-Origin "*"
 		header Retry-After {$GATEWAY_QUEUE_SECONDS:5}

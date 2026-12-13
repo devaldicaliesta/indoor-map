@@ -59,6 +59,7 @@ describe('toDataError', () => {
     expect(gateway.message).toBe('Server sedang sibuk. Coba lagi sebentar lagi.');
     expect(toDataError({ statusCode: '503', message: 'no upstreams' }).kind).toBe('busy');
     expect(toDataError({ status: 429, message: 'Too Many Requests' }).kind).toBe('busy');
+    expect(toDataError({ statusCode: '544', message: 'DatabaseTimeout' }).kind).toBe('busy');
   });
 
   it('status HTTP dari Storage dipetakan (RLS Storage, ukuran berkas)', () => {
