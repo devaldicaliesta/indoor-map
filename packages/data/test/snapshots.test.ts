@@ -55,6 +55,15 @@ describe('snapshot Visitor', () => {
     expect((await latestError()).kind).toBe('invalid');
   });
 
+  it('server sibuk (503 dari gateway) menjadi busy agar Visitor mencoba lagi', async () => {
+    respondWith(new Response('{"code":"SERVER_BUSY"}', { status: 503 }));
+    const error = await latestError();
+    expect(error.kind).toBe('busy');
+    expect(error.code).toBe('503');
+    respondWith(new Response('', { status: 500 }));
+    expect((await latestError()).kind).toBe('unknown');
+  });
+
   it('server tidak terjangkau menjadi network', async () => {
     respondWith(new TypeError('Failed to fetch'));
     expect((await latestError()).kind).toBe('network');

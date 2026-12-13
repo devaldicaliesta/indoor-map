@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DataError, toDataError } from '../src/errors';
+import { DataError, isTransientError, retryDelayMs, toDataError } from '../src/errors';
 
 // Bentuk error PostgREST seperti yang dikembalikan supabase-js.
 const postgrestError = (code: string, message = 'pesan asli') => ({
@@ -63,6 +63,16 @@ describe('toDataError', () => {
     expect(tooLarge.message).toContain('5 MB');
   });
 
+  it('server sibuk menjadi busy: kode gateway dan status 429/502/503/504', () => {
+    const busy = toDataError(postgrestError('SERVER_BUSY', 'Server sedang sibuk'));
+    expect(busy.kind).toBe('busy');
+    expect(busy.message).toBe('Server sedang sibuk. Coba lagi sebentar lagi.');
+    for (const status of [429, 502, 503, 504]) {
+      expect(toDataError({ status, message: 'x' }).kind).toBe('busy');
+    }
+    expect(toDataError({ status: 500, message: 'x' }).kind).toBe('unknown');
+  });
+
   it('error yang tidak dikenal menjadi unknown', () => {
     expect(toDataError(postgrestError('XX000')).kind).toBe('unknown');
     expect(toDataError('teks').kind).toBe('unknown');
@@ -71,5 +81,23 @@ describe('toDataError', () => {
   it('DataError diteruskan apa adanya', () => {
     const original = new DataError('conflict');
     expect(toDataError(original)).toBe(original);
+  });
+});
+
+describe('coba lagi otomatis', () => {
+  it('hanya gangguan sementara (jaringan, server sibuk) yang dicoba lagi', () => {
+    expect(isTransientError(new DataError('network'))).toBe(true);
+    expect(isTransientError(new DataError('busy'))).toBe(true);
+    expect(isTransientError(new DataError('forbidden'))).toBe(false);
+    expect(isTransientError(new Error('lain'))).toBe(false);
+  });
+
+  it('jeda naik dua kali lipat dengan acak setengahnya, paling lama 30 detik', () => {
+    expect(retryDelayMs(0, () => 0)).toBe(500);
+    expect(retryDelayMs(0, () => 1)).toBe(1000);
+    expect(retryDelayMs(3, () => 0)).toBe(4000);
+    expect(retryDelayMs(3, () => 1)).toBe(8000);
+    expect(retryDelayMs(10, () => 1)).toBe(30_000);
+    expect(retryDelayMs(10, () => 0)).toBe(15_000);
   });
 });

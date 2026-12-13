@@ -6,7 +6,12 @@ export {
 } from './auth';
 export { createDataClient, type DataClient, type DataClientConfig } from './client';
 export type { Database, Json } from './database.types';
-export { DataError, type DataErrorKind } from './errors';
+export {
+  DataError,
+  type DataErrorKind,
+  isTransientError,
+  retryDelayMs,
+} from './errors';
 export { type Page, type PageQuery, pageRange } from './pagination';
 export type {
   AccessGroupCandidate,

@@ -4,6 +4,7 @@ export type DataErrorKind =
   | 'forbidden'
   | 'not_found'
   | 'network'
+  | 'busy'
   | 'unknown';
 
 const DEFAULT_MESSAGES: Record<DataErrorKind, string> = {
@@ -12,6 +13,7 @@ const DEFAULT_MESSAGES: Record<DataErrorKind, string> = {
   forbidden: 'Anda tidak memiliki izin untuk tindakan ini.',
   not_found: 'Data tidak ditemukan.',
   network: 'Tidak dapat terhubung ke server. Periksa koneksi, lalu coba lagi.',
+  busy: 'Server sedang sibuk. Coba lagi sebentar lagi.',
   unknown: 'Terjadi kesalahan yang tidak terduga. Coba lagi.',
 };
 
@@ -47,6 +49,9 @@ const CODE_RULES: Record<string, CodeRule> = {
   '22001': { kind: 'invalid', message: 'Teks terlalu panjang.' },
   '42501': { kind: 'forbidden' },
   PGRST116: { kind: 'not_found' },
+  // Gateway menolak karena kelebihan beban (deploy/Caddyfile); body JSON-nya dibaca PostgREST
+  // client sebagai error dengan kode ini.
+  SERVER_BUSY: { kind: 'busy' },
   PGRST301: { kind: 'forbidden', message: 'Sesi Anda berakhir. Silakan masuk lagi.' },
   PGRST303: { kind: 'forbidden', message: 'Sesi Anda berakhir. Silakan masuk lagi.' },
 };
@@ -68,7 +73,30 @@ const HTTP_RULES: Record<number, CodeRule> = {
   409: { kind: 'conflict' },
   413: { kind: 'invalid', message: 'Berkas terlalu besar. Maksimal 5 MB per gambar.' },
   415: { kind: 'invalid', message: 'Tipe berkas tidak didukung.' },
+  429: { kind: 'busy' },
+  502: { kind: 'busy' },
+  503: { kind: 'busy' },
+  504: { kind: 'busy' },
 };
+
+/** Jenis error untuk status HTTP yang gagal (fetch langsung ke Storage/Edge). */
+export function httpErrorKind(status: number): DataErrorKind {
+  return HTTP_RULES[status]?.kind ?? 'unknown';
+}
+
+/** Gangguan sementara yang layak dicoba lagi otomatis: jaringan putus atau server sibuk. */
+export function isTransientError(error: unknown): boolean {
+  return error instanceof DataError && (error.kind === 'network' || error.kind === 'busy');
+}
+
+/**
+ * Jeda sebelum percobaan ke-`attempt` (0, 1, 2, …): naik dua kali lipat dari 1 detik sampai 30
+ * detik, dengan acak setengahnya agar ribuan pengunjung tidak mencoba lagi pada detik yang sama.
+ */
+export function retryDelayMs(attempt: number, random: () => number = Math.random): number {
+  const ceiling = Math.min(30_000, 1000 * 2 ** attempt);
+  return Math.round(ceiling / 2 + (ceiling / 2) * random());
+}
 
 function readHttpStatus(error: unknown): number | null {
   if (typeof error !== 'object' || error === null) return null;

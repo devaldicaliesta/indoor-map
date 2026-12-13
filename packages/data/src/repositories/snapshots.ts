@@ -8,7 +8,7 @@ import {
   type VenueSlug,
   withGraph,
 } from '@indoor/domain';
-import { DataError } from '../errors';
+import { DataError, httpErrorKind } from '../errors';
 import type { Db } from '../supabase';
 
 const SNAPSHOTS_BUCKET = 'snapshots';
@@ -51,6 +51,15 @@ export const PRIVATE_NO_ACCESS = 'private_no_access';
 
 const hasMarker = (body: unknown, key: string) =>
   typeof body === 'object' && body !== null && key in body;
+
+/** Server sibuk (429/5xx gateway) dibedakan dari kegagalan lain agar Visitor mencoba lagi. */
+function failedResponse(response: Response, message: string) {
+  const kind = httpErrorKind(response.status);
+  return new DataError(kind === 'busy' ? 'busy' : 'unknown', {
+    message: `${message} (${response.status}).`,
+    code: String(response.status),
+  });
+}
 
 export function createSnapshotsRepository(db: Db): SnapshotsRepository {
   const privateVenues = new Set<VenueId>();
@@ -106,7 +115,7 @@ export function createSnapshotsRepository(db: Db): SnapshotsRepository {
         throw new DataError('not_found', { message: 'Venue ini belum menerbitkan peta.' });
       }
       if (!response.ok) {
-        throw new DataError('unknown', { message: `Peta tidak bisa dimuat (${response.status}).` });
+        throw failedResponse(response, 'Peta tidak bisa dimuat');
       }
       let body: unknown = await response.json().catch(() => null);
       if (hasMarker(body, 'private')) {
@@ -153,9 +162,7 @@ export function createSnapshotsRepository(db: Db): SnapshotsRepository {
           throw new DataError('network', { cause });
         }
         if (!response.ok) {
-          throw new DataError('unknown', {
-            message: `Jalur rute tidak bisa dimuat (${response.status}).`,
-          });
+          throw failedResponse(response, 'Jalur rute tidak bisa dimuat');
         }
         body = await response.json().catch(() => null);
       }
@@ -189,7 +196,7 @@ export function createSnapshotsRepository(db: Db): SnapshotsRepository {
         throw new DataError('not_found', { message: 'Alamat peta ini tidak ditemukan.' });
       }
       if (!response.ok) {
-        throw new DataError('unknown', { message: `Peta tidak bisa dimuat (${response.status}).` });
+        throw failedResponse(response, 'Peta tidak bisa dimuat');
       }
       const pointer = SlugPointerSchema.safeParse(await response.json().catch(() => null));
       if (!pointer.success) {

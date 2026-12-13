@@ -41,23 +41,49 @@
 	header @api ?Access-Control-Allow-Origin "*"
 }
 
+# Batas permintaan yang sedang diproses per layanan API. Di atas batas itu gateway langsung menolak
+# dengan 503 "server sedang sibuk" (lihat busy_reply) alih-alih menumpuk antrean sampai database
+# kehabisan koneksi dan semua pengguna tertahan. Visitor memakai peta tersimpan dan mencoba lagi
+# dengan jeda bertahap; Admin mengirim ulang draft otomatis. Ubah lewat GATEWAY_MAX_REQUESTS di
+# .env sesuai ukuran server (deploy/README.md, panduan ukuran server).
+(busy_limit) {
+	unhealthy_request_count {$GATEWAY_MAX_REQUESTS:256}
+}
+
+(busy_reply) {
+	handle_errors 502 503 {
+		header Content-Type application/json
+		header Retry-After 5
+		header Cache-Control no-store
+		respond `{"code":"SERVER_BUSY","message":"Server sedang sibuk. Coba lagi sebentar lagi.","details":null,"hint":null}` 503
+	}
+}
+
 (gateway) {
 	# Snapshot venue besar ±7 MB JSON; terkompresi ±2 MB (Storage tidak mengompresi sendiri).
 	encode zstd gzip
 	handle_path /auth/v1/* {
-		reverse_proxy auth:9999
+		reverse_proxy auth:9999 {
+			import busy_limit
+		}
 	}
 	handle_path /rest/v1/* {
-		reverse_proxy rest:3000
+		reverse_proxy rest:3000 {
+			import busy_limit
+		}
 	}
 	handle_path /storage/v1/* {
 		request_body {
 			max_size 60MB
 		}
-		reverse_proxy storage:5000
+		reverse_proxy storage:5000 {
+			import busy_limit
+		}
 	}
 	handle_path /functions/v1/* {
-		reverse_proxy functions:9000
+		reverse_proxy functions:9000 {
+			import busy_limit
+		}
 	}
 	handle_path /cad/* {
 		request_body {
@@ -86,6 +112,7 @@
 	import security
 	import cors
 	import gateway
+	import busy_reply
 }
 
 {$ADMIN_DOMAIN} {
@@ -112,4 +139,5 @@
 # Gateway internal untuk layanan di jaringan Docker (Edge Function, cad-converter).
 :8000 {
 	import gateway
+	import busy_reply
 }

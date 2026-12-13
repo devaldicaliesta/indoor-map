@@ -181,6 +181,7 @@ services:
       PANDUARAH_DEMO: ${PANDUARAH_DEMO:-0}
       VISITOR_DOMAIN: ${VISITOR_DOMAIN}
       TLS_DIRECTIVE: ${TLS_DIRECTIVE}
+      GATEWAY_MAX_REQUESTS: ${GATEWAY_MAX_REQUESTS:-256}
     volumes:
       - ./certs:/certs:ro
       - caddy-data:/data

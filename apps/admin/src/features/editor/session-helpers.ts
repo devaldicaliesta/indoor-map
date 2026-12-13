@@ -9,8 +9,22 @@ import type {
 } from '@indoor/domain';
 import { data } from '../../app/data-client';
 import { GraphSaveQueue } from './graph/graph-save-queue';
+import { AutoRetry } from './store/auto-retry';
 import { type EditorState, featureList, useEditorStore } from './store/editor-store';
-import { SaveQueue } from './store/save-queue';
+import { SaveQueue, type SaveStatus } from './store/save-queue';
+
+/** Server sibuk atau jaringan putus: draft tetap di antrean dan dikirim ulang otomatis. */
+function retryOnStatus(retry: () => void) {
+  const auto = new AutoRetry(retry);
+  return {
+    report(status: SaveStatus, error: Error | null) {
+      if (status === 'error') auto.failed(error);
+      else if (status === 'saved') auto.succeeded();
+    },
+  };
+}
+const featuresRetry = retryOnStatus(() => saveQueue().retry());
+const graphRetry = retryOnStatus(() => graphSaveQueue().retry());
 
 /** Satu antrean untuk seluruh sesi Admin: pindah lantai tidak membatalkan simpanan yang tertunda. */
 let sharedQueue: SaveQueue<{ venueId: VenueId; feature: FloorFeature }> | null = null;
@@ -20,8 +34,10 @@ export function saveQueue() {
       op.type === 'save'
         ? data.features.save(op.value.venueId, op.value.feature)
         : data.features.remove(id),
-    onStatus: (status, error) =>
-      useEditorStore.getState().setSaveStatus('features', status, error?.message ?? null),
+    onStatus: (status, error) => {
+      featuresRetry.report(status, error);
+      useEditorStore.getState().setSaveStatus('features', status, error?.message ?? null);
+    },
   });
   return sharedQueue;
 }
@@ -34,8 +50,10 @@ export function graphSaveQueue() {
       if (changes.saveNodes.some((node) => node.featureId)) await saveQueue().flush();
       await data.navGraph.apply(venueId, changes);
     },
-    onStatus: (status, error) =>
-      useEditorStore.getState().setSaveStatus('graph', status, error?.message ?? null),
+    onStatus: (status, error) => {
+      graphRetry.report(status, error);
+      useEditorStore.getState().setSaveStatus('graph', status, error?.message ?? null);
+    },
   });
   return sharedGraphQueue;
 }

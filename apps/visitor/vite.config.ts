@@ -86,6 +86,18 @@ export default defineConfig({
               cacheName: 'snapshots',
               networkTimeoutSeconds: 3,
               expiration: { maxEntries: 20 },
+              // Server sibuk (gateway membalas 429/5xx saat kelebihan beban) diperlakukan seperti
+              // jaringan putus: versi tersimpan yang dipakai, bukan halaman galat.
+              plugins: [
+                {
+                  fetchDidSucceed: async ({ response }) => {
+                    if (response.status === 429 || response.status >= 500) {
+                      throw new Error(`server sibuk (${response.status})`);
+                    }
+                    return response;
+                  },
+                },
+              ],
             },
           },
           {
