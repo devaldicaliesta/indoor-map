@@ -60,6 +60,17 @@ describe('snapshot Visitor', () => {
     expect((await latestError()).kind).toBe('network');
   });
 
+  it('server penuh (503, 429) menjadi busy agar Visitor mencoba lagi; status lain unknown', async () => {
+    respondWith(new Response('{"code":"server_busy"}', { status: 503 }));
+    expect((await latestError()).kind).toBe('busy');
+    respondWith(new Response('', { status: 429 }));
+    expect((await latestError()).kind).toBe('busy');
+    respondWith(new Response('', { status: 500 }));
+    const failure = await latestError();
+    expect(failure.kind).toBe('unknown');
+    expect(failure.message).toBe('Peta tidak bisa dimuat (500).');
+  });
+
   it('path aset menjadi URL publik bucket public-assets', () => {
     expect(repo.assetUrl('venues/a/logo.png')).toBe(
       'https://peta.test/storage/v1/object/public/public-assets/venues/a/logo.png',

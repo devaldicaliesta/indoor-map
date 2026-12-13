@@ -11,6 +11,9 @@ const text = (value: unknown, fallback: string) =>
 
 const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
 
+export const decimal = (value: number) =>
+  value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Kalimat peringatan dari rincian database (sama dengan isi email). */
 export function alertText({ kind, details }: HealthAlert): string {
   switch (kind) {
@@ -22,6 +25,8 @@ export function alertText({ kind, details }: HealthAlert): string {
       const days = Number(details.days_left);
       return `Sertifikat HTTPS ${text(details.domain, 'server')} ${days > 0 ? `berakhir dalam ${days} hari` : 'sudah atau hampir berakhir'}.`;
     }
+    case 'load_high':
+      return `Beban server tinggi: load 15 menit ${decimal(Number(details.load_15) || 0)} untuk ${Number(details.cpus) || 0} inti CPU, RAM tersedia ${Number(details.memory_available_percent) || 0}% (batas: load di atas jumlah inti atau RAM tersedia di bawah ${HEALTH_THRESHOLDS.memoryAvailablePercent}%).`;
   }
 }
 

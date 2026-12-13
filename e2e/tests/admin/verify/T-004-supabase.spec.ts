@@ -54,11 +54,12 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     // dipanggil dari tautan email tanpa login dan hanya mematikan satu jenis email milik pemegang
     // token acak 192 bit. pair_info_point dan info_point_heartbeat (T-561) dipanggil perangkat
     // Info Point tanpa login: kode pairing sekali pakai dan token perangkat acak 256 bit.
+    // sso_login_available (T-592b) hanya menjawab ada-tidaknya penyedia SSO aktif, untuk tombol login.
     record(
       'TC-SEC-45b',
       'tidak ada fungsi public (RPC) yang bisa dipanggil anon selain yang disengaja',
       sql(
-        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat')",
+        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat', 'sso_login_available')",
       ).length === 0,
     );
     record(
@@ -127,8 +128,8 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     );
     record(
       'T004-seed-6',
-      '15 template instruksi',
-      count(`select count(*) from instruction_templates where venue_id='${id}'`) === 15,
+      '16 template instruksi',
+      count(`select count(*) from instruction_templates where venue_id='${id}'`) === 16,
     );
     record(
       'T004-seed-7',

@@ -45,7 +45,8 @@ aktivitas (ditangani langkah 7).
      --db-url 'postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres'
    ```
    Migrasi memasang semuanya: tabel, RLS, bucket Storage, `pg_cron`, `pg_net`, skema `hosting`,
-   dan jadwal `license-checkin`, `license-service`, `trial-lifecycle`, `license-reminders`.
+   dan jadwal `license-checkin`, `license-service`, `trial-lifecycle`, `license-reminders`,
+   `publish-schedules`.
 3. Tandai project ini sebagai server ter-hosting (SQL Editor):
    ```sql
    insert into app.server_settings (key, value) values

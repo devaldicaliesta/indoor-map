@@ -55,7 +55,7 @@ test.describe('T-595c Trial on-premise lewat antrean vendor', () => {
     await page.getByRole('button', { name: 'Mulai trial 14 hari' }).click();
     await expect(page.getByText('menunggu persetujuan vendor')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(`berkas lisensi dikirim ke ${email}`)).toBeVisible();
-    await page.screenshot({ path: shot('05-admin-menunggu') });
+    await page.screenshot({ path: shot('05-admin-menunggu'), animations: 'disabled' });
     expect(currentLicenseId()).toBe(original);
 
     const vendor = await browser.newPage({
@@ -86,7 +86,7 @@ test.describe('T-595c Trial on-premise lewat antrean vendor', () => {
     await expect(page.getByText('Lisensi aktif')).toBeVisible();
     await page.goto('/venues');
     await expect(page.getByText('Trial — sisa 14 hari')).toBeVisible();
-    await page.screenshot({ path: shot('06-admin-trial-terpasang') });
+    await page.screenshot({ path: shot('06-admin-trial-terpasang'), animations: 'disabled' });
 
     const again = await superAdmin.license
       .startTrial({ name: 'Dewi', institution, email: `lain-${tag}@lain-${tag}.test` })

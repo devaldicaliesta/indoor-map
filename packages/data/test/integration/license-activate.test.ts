@@ -166,6 +166,26 @@ describe.runIf(url && anonKey && serviceKey)('aktivasi lisensi', () => {
     expect((unknown as DataError).message).toContain('Kunci lisensi tidak dikenal');
   });
 
+  it('riwayat lisensi: terbaru dulu, hanya satu yang berlaku, hanya untuk Super Admin', async () => {
+    const history = await superAdmin.license.history();
+    const [latest, previous] = history;
+    expect(latest).toMatchObject({
+      licenseId: licenseIdFor('DEV-ONLINE-0001'),
+      source: 'online',
+      isCurrent: true,
+    });
+    expect(previous).toMatchObject({
+      source: 'manual',
+      client: 'Klien Integrasi',
+      isCurrent: false,
+    });
+    expect(history.filter((l) => l.isCurrent)).toHaveLength(1);
+    const times = history.map((l) => Date.parse(l.activatedAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    expect(await admin.license.history()).toEqual([]);
+    expect(await editor.license.history()).toEqual([]);
+  });
+
   it('hanya Super Admin yang memasang lisensi; Super Admin pertama tidak bisa dibuat ulang', async () => {
     const valid = await signedLicense(instanceId);
     for (const client of [admin, editor, createRepositories(newDb(anonKey))]) {

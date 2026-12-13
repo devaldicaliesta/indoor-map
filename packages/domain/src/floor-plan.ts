@@ -92,6 +92,14 @@ export function naturalWidthM(
   return Math.round(width * 1000) / 1000;
 }
 
+// Nama layer dinding yang lazim (standar layer CAD berbahasa Inggris dan penamaan lokal).
+const WALL_LAYER = /wall|dinding|tembok|partisi|partition/i;
+
+/** Layer dinding yang dicentang saat impor vektor dibuka; pengguna tetap bisa mengubahnya. */
+export function suggestWallLayers(layers: readonly { name: string; entities: number }[]): string[] {
+  return layers.filter((l) => l.entities > 0 && WALL_LAYER.test(l.name)).map((l) => l.name);
+}
+
 /** Layer yang dicentang saat DXF dibuka: semua yang berisi gambar. */
 export function defaultCadLayers(layers: readonly { name: string; entities: number }[]): string[] {
   return layers.filter((layer) => layer.entities > 0).map((layer) => layer.name);

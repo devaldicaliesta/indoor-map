@@ -9,7 +9,7 @@ import {
 } from '../src';
 
 describe('AUDIT_ACTIONS', () => {
-  it('berisi peristiwa wajib NFR-SEC-05, hak subjek data UU PDP, dan 2FA', () => {
+  it('berisi peristiwa wajib NFR-SEC-05, hak subjek data UU PDP, 2FA, dan SSO', () => {
     expect(AUDIT_ACTIONS).toEqual([
       'login',
       'login_failed',
@@ -18,6 +18,9 @@ describe('AUDIT_ACTIONS', () => {
       'user_deactivated',
       'publish',
       'rollback',
+      'publish_scheduled',
+      'publish_schedule_cancelled',
+      'publish_schedule_failed',
       'license_changed',
       'settings_changed',
       'edit_lock_taken_over',
@@ -34,6 +37,9 @@ describe('AUDIT_ACTIONS', () => {
       'mfa_recovery_used',
       'mfa_recovery_failed',
       'mfa_reset',
+      'sso_account_registered',
+      'sso_provider_added',
+      'sso_provider_removed',
       'location_bulk_edit',
       'location_bulk_undo',
       'api_key_created',
@@ -45,6 +51,7 @@ describe('AUDIT_ACTIONS', () => {
       'webhook_updated',
       'webhook_deleted',
       'webhook_secret_rotated',
+      'floor_duplicated',
       'data_created',
       'data_updated',
       'data_deleted',

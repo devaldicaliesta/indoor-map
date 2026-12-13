@@ -3,7 +3,16 @@ import { Button, Skeleton } from '@indoor/ui';
 import { RefreshCwIcon } from 'lucide-react';
 import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { FormNotice } from '../auth/auth-layout';
-import { BackupHistory, Certificate, Disks, LastBackup, Row, Services } from './health-sections';
+import {
+  BackupHistory,
+  Certificate,
+  CpuLoad,
+  Disks,
+  LastBackup,
+  Memory,
+  Row,
+  Services,
+} from './health-sections';
 import { alertText, dateTime } from './health-text';
 import { useSystemHealth } from './queries';
 import { ReleaseNotes } from './release-notes';
@@ -61,6 +70,12 @@ function HealthBody({ health }: { health: SystemHealth }) {
             </Row>
             <Row label="Versi aplikasi">
               <span className="font-mono">{report.appVersion ?? '—'}</span>
+            </Row>
+            <Row label="Beban CPU">
+              <CpuLoad report={report} />
+            </Row>
+            <Row label="Memori (RAM)">
+              <Memory report={report} />
             </Row>
             <Row label="Ruang disk">
               <Disks report={report} />

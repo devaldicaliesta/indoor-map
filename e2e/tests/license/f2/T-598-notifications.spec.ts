@@ -14,7 +14,7 @@ test.describe.configure({ mode: 'serial' });
 
 async function capture(page: Page, name: string) {
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
-  await page.screenshot({ path: shot(name), fullPage: true });
+  await page.screenshot({ path: shot(name), fullPage: true, animations: 'disabled' });
 }
 
 interface MailSummary {
@@ -84,7 +84,11 @@ test.describe('T-598 Notifikasi email operasional', () => {
     const link = /(http\S+\/berhenti-langganan\?t=[0-9a-f]+)/.exec(text)?.[1] ?? '';
     expect(link).not.toBe('');
     await page.goto(`${env.mailpitUrl}/view/${mail?.ID}`);
-    await page.screenshot({ path: shot('02-email-publish'), fullPage: true });
+    await page.screenshot({
+      path: shot('02-email-publish'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     // Tautan di email: tanpa login, konfirmasi dulu, lalu jenis itu berhenti.
     await page.goto(link);
@@ -146,7 +150,11 @@ test.describe('T-598 Notifikasi email operasional', () => {
     ]);
     const [latest] = await mails(superAdmin, 'Lisensi PanduArah berakhir dalam 1 hari');
     await page.goto(`${env.mailpitUrl}/view/${latest?.ID}`);
-    await page.screenshot({ path: shot('05-email-pengingat-lisensi'), fullPage: true });
+    await page.screenshot({
+      path: shot('05-email-pengingat-lisensi'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     sql(`delete from app.license_reminders_sent where license_id = '${licenseId}'`);
   });
 });

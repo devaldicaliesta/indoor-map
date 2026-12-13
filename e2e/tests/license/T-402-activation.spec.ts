@@ -46,7 +46,7 @@ test.describe('T-402 Aktivasi lisensi', () => {
     await page.getByRole('link', { name: 'Masuk sebagai Super Admin' }).click();
     await page.getByLabel('Email').fill(ACCOUNTS.super_admin.email);
     await page.getByLabel('Password').fill(env.password);
-    await page.getByRole('button', { name: 'Masuk' }).click();
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page).toHaveURL(/\/aktivasi$/);
     for (const path of [
       '/venues',

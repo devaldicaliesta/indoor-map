@@ -197,6 +197,7 @@ main() {
   assert_env_version
   assert_own_hook_secret
   assert_database_mode
+  ensure_saml_key
 
   prepare_images
   # Image sudah ada di Docker; arsipnya hanya memakan ruang disk.

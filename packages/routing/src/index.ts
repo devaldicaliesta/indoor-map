@@ -44,6 +44,12 @@ export {
   unknownPlaceholders,
 } from './instructions';
 export {
+  LANDMARK_RADIUS_M,
+  nearestLandmark,
+  type RouteLandmark,
+  routeLandmarks,
+} from './landmarks';
+export {
   activeClosures,
   closedFeatureNodes,
   closuresOnRoute,

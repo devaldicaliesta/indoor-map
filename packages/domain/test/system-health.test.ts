@@ -4,8 +4,11 @@ import {
   diskPercent,
   formatBytes,
   HEALTH_THRESHOLDS,
+  isLoadHigh,
   isReportStale,
   isServiceUp,
+  loadPercent,
+  memoryAvailablePercent,
   type ServerReport,
   SystemHealthRowSchema,
 } from '../src';
@@ -19,15 +22,22 @@ const report = (reportedAt: string): ServerReport => ({
   disks: [],
   certDomain: null,
   certExpiresAt: null,
+  cpuCount: null,
+  load: null,
+  memory: null,
 });
 
 describe('HEALTH_THRESHOLDS', () => {
-  it('sama dengan aturan peringatan di database (migrasi 0061) dan TC-OPS-17', () => {
+  it('sama dengan aturan peringatan di database (migrasi 0061, 0093) dan TC-OPS-17', () => {
     expect(HEALTH_THRESHOLDS).toEqual({
       diskPercent: 85,
       certDays: 14,
       backupFailures: 2,
-      reportStaleMinutes: 30,
+      loadPerCpu: 1,
+      loadRecoverPerCpu: 0.8,
+      memoryAvailablePercent: 10,
+      memoryRecoverPercent: 15,
+      reportStaleMinutes: 15,
     });
   });
 });
@@ -52,9 +62,36 @@ describe('daysUntil', () => {
 });
 
 describe('isReportStale', () => {
-  it('laporan lebih dari 30 menit lalu dianggap basi', () => {
-    expect(isReportStale(report('2026-11-09T09:31:00Z'), NOW)).toBe(false);
-    expect(isReportStale(report('2026-11-09T09:29:00Z'), NOW)).toBe(true);
+  it('laporan lebih dari 15 menit lalu (tiga laporan terlewat) dianggap basi', () => {
+    expect(isReportStale(report('2026-11-09T09:46:00Z'), NOW)).toBe(false);
+    expect(isReportStale(report('2026-11-09T09:44:00Z'), NOW)).toBe(true);
+  });
+});
+
+describe('beban server', () => {
+  const loaded = (fifteen: number, availableBytes: number): ServerReport => ({
+    ...report('2026-11-09T09:55:00Z'),
+    cpuCount: 2,
+    load: { one: fifteen, five: fifteen, fifteen },
+    memory: { totalBytes: 1000, availableBytes },
+  });
+
+  it('load 15 menit dibanding jumlah inti, dalam persen', () => {
+    expect(loadPercent(loaded(1.3, 500))).toBe(65);
+    expect(loadPercent(report('2026-11-09T09:55:00Z'))).toBeNull();
+  });
+
+  it('RAM tersedia dibulatkan ke bawah seperti di database', () => {
+    expect(memoryAvailablePercent({ totalBytes: 1000, availableBytes: 99 })).toBe(9);
+    expect(memoryAvailablePercent({ totalBytes: 0, availableBytes: 0 })).toBe(0);
+  });
+
+  it('tinggi bila load melebihi jumlah inti atau RAM tersedia di bawah 10%', () => {
+    expect(isLoadHigh(loaded(2, 500))).toBe(false);
+    expect(isLoadHigh(loaded(2.01, 500))).toBe(true);
+    expect(isLoadHigh(loaded(0.5, 100))).toBe(false);
+    expect(isLoadHigh(loaded(0.5, 99))).toBe(true);
+    expect(isLoadHigh(report('2026-11-09T09:55:00Z'))).toBe(false);
   });
 });
 
@@ -102,6 +139,40 @@ describe('SystemHealthRowSchema', () => {
       message: 'disk penuh',
     });
     expect(health.alerts[0]?.kind).toBe('disk_high');
+    expect(health.report?.load).toBeNull();
+    expect(health.report?.memory).toBeNull();
+  });
+
+  it('beban dan RAM dari agen versi baru', () => {
+    const health = SystemHealthRowSchema.parse({
+      checked_at: '2026-11-09T10:00:00Z',
+      report: {
+        reported_at: '2026-11-09T09:55:00Z',
+        app_version: '1.4.0',
+        services: [],
+        disks: [],
+        cert_domain: null,
+        cert_expires_at: null,
+        cpu_count: 4,
+        load_1: 3.5,
+        load_5: 4.25,
+        load_15: 4.5,
+        memory_total_bytes: 16_000,
+        memory_available_bytes: 1_000,
+      },
+      backups: [],
+      last_backup_ok_at: null,
+      license_checkin_at: null,
+      alerts: [
+        { kind: 'load_high', details: { load_15: 4.5, cpus: 4, memory_available_percent: 6 } },
+      ],
+    });
+    expect(health.report).toMatchObject({
+      cpuCount: 4,
+      load: { one: 3.5, five: 4.25, fifteen: 4.5 },
+      memory: { totalBytes: 16_000, availableBytes: 1_000 },
+    });
+    expect(health.alerts[0]?.kind).toBe('load_high');
   });
 
   it('tanpa laporan agen tetap sah; jenis peringatan lain ditolak', () => {

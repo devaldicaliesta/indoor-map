@@ -4,6 +4,7 @@ export type DataErrorKind =
   | 'forbidden'
   | 'not_found'
   | 'network'
+  | 'busy'
   | 'unknown';
 
 const DEFAULT_MESSAGES: Record<DataErrorKind, string> = {
@@ -12,6 +13,7 @@ const DEFAULT_MESSAGES: Record<DataErrorKind, string> = {
   forbidden: 'Anda tidak memiliki izin untuk tindakan ini.',
   not_found: 'Data tidak ditemukan.',
   network: 'Tidak dapat terhubung ke server. Periksa koneksi, lalu coba lagi.',
+  busy: 'Server sedang sibuk. Coba lagi sebentar lagi.',
   unknown: 'Terjadi kesalahan yang tidak terduga. Coba lagi.',
 };
 
@@ -49,6 +51,8 @@ const CODE_RULES: Record<string, CodeRule> = {
   PGRST116: { kind: 'not_found' },
   PGRST301: { kind: 'forbidden', message: 'Sesi Anda berakhir. Silakan masuk lagi.' },
   PGRST303: { kind: 'forbidden', message: 'Sesi Anda berakhir. Silakan masuk lagi.' },
+  // Balasan gateway (deploy/Caddyfile) saat layanan penuh; PostgREST tidak membawa status HTTP.
+  server_busy: { kind: 'busy' },
 };
 
 function readString(value: unknown, key: string): string | null {
@@ -68,6 +72,9 @@ const HTTP_RULES: Record<number, CodeRule> = {
   409: { kind: 'conflict' },
   413: { kind: 'invalid', message: 'Berkas terlalu besar. Maksimal 5 MB per gambar.' },
   415: { kind: 'invalid', message: 'Tipe berkas tidak didukung.' },
+  // Gateway menolak saat layanan penuh, atau batas laju terlewati (T-607).
+  429: { kind: 'busy' },
+  503: { kind: 'busy' },
 };
 
 function readHttpStatus(error: unknown): number | null {

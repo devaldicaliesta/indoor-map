@@ -5,6 +5,7 @@ const hours = templateField('Jam layanan', 'opening_hours');
 export const hospital: VenueTemplate = {
   venueType: 'hospital',
   label: 'Rumah sakit',
+  labels: { location: { id: 'Poli & Ruangan', en: 'Clinics & Rooms' } },
   description: 'Poli, laboratorium, apotek, IGD, dan kamar rawat inap.',
   locationTypes: [
     {

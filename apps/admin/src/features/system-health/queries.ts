@@ -5,7 +5,7 @@ export function useSystemHealth() {
   return useQuery({
     queryKey: ['system-health'],
     queryFn: () => data.systemHealth.get(),
-    // Agen melapor tiap 15 menit; halaman menyegarkan diri tanpa perlu dimuat ulang.
+    // Agen melapor tiap 5 menit; halaman menyegarkan diri tanpa perlu dimuat ulang.
     refetchInterval: 60_000,
   });
 }

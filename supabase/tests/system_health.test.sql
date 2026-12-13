@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(32);
 
 delete from app.server_health;
 delete from app.backup_runs;
@@ -41,6 +41,16 @@ language sql as $$
       jsonb_build_object('path', '/opt/panduarah', 'total', 100, 'used', 10)),
     'cert', jsonb_build_object('domain', 'admin.rs.test',
       'expires_at', now() + make_interval(days => p_cert_days))))
+$$;
+
+-- Beban server: 2 inti, RAM 1000 byte; disk dan sertifikat tetap normal.
+create function pg_temp.load(p_load_15 numeric, p_available bigint) returns void
+language sql as $$
+  select app.health_report(jsonb_build_object(
+    'version', '1.4.0', 'services', '[]'::jsonb, 'disks', '[]'::jsonb,
+    'load', jsonb_build_object('one', p_load_15, 'five', p_load_15, 'fifteen', p_load_15,
+      'cpus', 2),
+    'memory', jsonb_build_object('total', 1000, 'available', p_available)))
 $$;
 
 -- ---- Hak baca ----
@@ -110,6 +120,29 @@ select is(
 select pg_temp.report(87, 12);
 select is(pg_temp.notices('disk_high') + pg_temp.notices('cert_expiring'), 2,
   'Laporan berikutnya selama kejadian berlangsung tidak mengirim email lagi');
+
+-- ---- Beban CPU dan RAM ----
+select pg_temp.load(2, 500);
+select is(pg_temp.notices('load_high'), 0, 'Load 15 menit sama dengan jumlah inti belum memicu email');
+select is(public.system_health() #>> '{report,cpu_count}', '2', 'Jumlah inti dan beban tersimpan');
+select pg_temp.load(2.5, 500);
+select is(pg_temp.notices('load_high'), 1, 'Load 15 menit di atas jumlah inti memicu email');
+select is(
+  (select details from app.health_alerts where kind = 'load_high'),
+  '{"cpus": 2, "load_15": 2.50, "memory_available_percent": 50}'::jsonb,
+  'Peringatan beban menyebut load, jumlah inti, dan RAM tersedia');
+select pg_temp.load(1.8, 500);
+select is((select count(*)::int from app.health_alerts where kind = 'load_high'), 1,
+  'Load turun sedikit di bawah jumlah inti: kejadian belum pulih');
+select pg_temp.load(1.5, 500);
+select pg_temp.load(1.9, 500);
+select is(pg_temp.notices('load_high'), 1,
+  'Setelah pulih di bawah 80%, load naik lagi tanpa melewati jumlah inti tidak mengirim email');
+select pg_temp.load(0.5, 90);
+select is(pg_temp.notices('load_high'), 2, 'RAM tersedia di bawah 10% memicu email baru');
+select pg_temp.load(0.5, 120);
+select is((select count(*)::int from app.health_alerts where kind = 'load_high'), 1,
+  'RAM 12%: kejadian belum pulih sampai RAM tersedia kembali 15%');
 
 -- ---- Riwayat backup dibatasi ----
 select app.health_backup_result(true, null) from generate_series(1, 70);

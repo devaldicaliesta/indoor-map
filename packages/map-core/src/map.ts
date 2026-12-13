@@ -3,7 +3,13 @@ import type { FeatureCollection, Geometry } from 'geojson';
 import { type GeoJSONSource, type LngLatLike, Map as MapLibreMap } from 'maplibre-gl';
 import { prefersReducedMotion } from './camera';
 import { PITCH_3D } from './defaults';
-import { build3dFeatures, FLOOR_3D_SOURCE_ID } from './extrude';
+import {
+  build3dFeatures,
+  buildStackFeatures,
+  FLOOR_3D_SOURCE_ID,
+  FLOOR_3D_STACK_SOURCE_ID,
+  type StackedFloor,
+} from './extrude';
 import type { LabelFont } from './layers/labels';
 import { type ModelUrl, setModelUrl, syncModels } from './models';
 import { handleMissingFacilityIcons } from './sprites';
@@ -51,7 +57,7 @@ export function createMap(container: HTMLElement, options: CreateMapOptions): Ma
   });
   handleMissingFacilityIcons(map);
   setModelUrl(map, options.modelUrl);
-  states.set(map, { features: EMPTY, display: options.display ?? {}, mode });
+  states.set(map, { features: EMPTY, display: options.display ?? {}, mode, stack: [] });
   if (mode === '3d') map.once('load', () => applyModeVisibility(map, '3d'));
   return map;
 }
@@ -63,10 +69,16 @@ interface MapState {
   features: FloorFeatureCollection;
   display: MapDisplay;
   mode: ViewMode;
+  stack: readonly StackedFloor[];
 }
 const states = new WeakMap<MapLibreMap, MapState>();
 const stateOf = (map: MapLibreMap): MapState =>
-  states.get(map) ?? { features: EMPTY, display: {}, mode: map.getPitch() > 0 ? '3d' : '2d' };
+  states.get(map) ?? {
+    features: EMPTY,
+    display: {},
+    mode: map.getPitch() > 0 ? '3d' : '2d',
+    stack: [],
+  };
 
 /** Source 3D hanya berisi data saat mode 3D; mode 2D tidak membayar biaya ekstrusi. */
 function refresh3d(map: MapLibreMap, state: MapState) {
@@ -74,7 +86,21 @@ function refresh3d(map: MapLibreMap, state: MapState) {
   source?.setData(
     state.mode === '3d' ? build3dFeatures(state.features, venueHeights(state.display)) : EMPTY,
   );
+  map
+    .getSource<GeoJSONSource>(FLOOR_3D_STACK_SOURCE_ID)
+    ?.setData(
+      state.mode === '3d' && state.stack.length
+        ? buildStackFeatures(state.stack, venueHeights(state.display))
+        : EMPTY,
+    );
   void syncModels(map, state.features, state.mode);
+}
+
+/** Lantai di atas lantai aktif untuk mode 3D; larik kosong mematikan lantai bertumpuk. */
+export function setStackedFloors(map: MapLibreMap, floors: readonly StackedFloor[]): void {
+  const state = { ...stateOf(map), stack: floors };
+  states.set(map, state);
+  refresh3d(map, state);
 }
 
 /** Berganti lantai = mengganti data satu source, bukan membuat peta baru. */

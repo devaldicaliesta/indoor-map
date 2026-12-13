@@ -23,6 +23,7 @@ import {
 import { useState } from 'react';
 import { Can } from '../../../app/auth/can';
 import { FloorPlanDialog } from '../../floor-plans/floor-plan-dialog';
+import { DuplicateFloorDialog } from './duplicate-floor-dialog';
 import { FloorForm } from './floor-form';
 import { useBuildingFloors, useRemoveFloor, useSaveFloor, useSetDefaultFloor } from './queries';
 
@@ -99,6 +100,7 @@ export function FloorsSheet({
   const setDefault = useSetDefaultFloor();
   const [editing, setEditing] = useState<Floor | null>(null);
   const [deleting, setDeleting] = useState<Floor | null>(null);
+  const [duplicating, setDuplicating] = useState<Floor | null>(null);
   const [planFor, setPlanFor] = useState<Floor | null>(null);
   const list = floors.data ?? [];
   const nextLevel = list.length ? Math.max(...list.map((f) => f.level)) + 1 : 0;
@@ -180,7 +182,7 @@ export function FloorsSheet({
       header: 'Aksi',
       className: 'text-right',
       cell: (floor) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex flex-wrap justify-end gap-1">
           <Button size="sm" onClick={() => setPlanFor(floor)}>
             Denah
           </Button>
@@ -188,6 +190,11 @@ export function FloorsSheet({
             <Button size="sm" onClick={() => setEditing(floor)}>
               Ubah
             </Button>
+            {floor.buildingId && !floor.isOutdoor ? (
+              <Button size="sm" onClick={() => setDuplicating(floor)}>
+                Duplikasi
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="ghost"
@@ -256,6 +263,18 @@ export function FloorsSheet({
           )}
         </Can>
         {planFor ? <FloorPlanDialog floor={planFor} onClose={() => setPlanFor(null)} /> : null}
+        {duplicating?.buildingId ? (
+          <DuplicateFloorDialog
+            buildingId={duplicating.buildingId}
+            floor={duplicating}
+            suggestedLevel={
+              Math.max(
+                ...list.filter((f) => f.buildingId === duplicating.buildingId).map((f) => f.level),
+              ) + 1
+            }
+            onClose={() => setDuplicating(null)}
+          />
+        ) : null}
         {deleting?.buildingId ? (
           <DeleteFloorDialog
             buildingId={deleting.buildingId}

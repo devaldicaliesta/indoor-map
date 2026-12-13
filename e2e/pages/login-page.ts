@@ -12,7 +12,7 @@ export class LoginPage {
     this.brand = page.getByRole('img', { name: 'PanduArah', exact: true });
     this.email = page.getByLabel('Email');
     this.password = page.getByLabel('Password');
-    this.submit = page.getByRole('button', { name: 'Masuk' });
+    this.submit = page.getByRole('button', { name: 'Masuk', exact: true });
     this.error = page.getByRole('alert');
   }
 

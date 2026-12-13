@@ -96,7 +96,8 @@ test.describe('T-553 Fasilitas terdekat dan rute multi-tujuan', () => {
       'Lobi Utama',
     );
     await expect(route.getByRole('list', { name: 'Lantai yang dilewati' })).toContainText('L2');
-    await route.screenshot({ path: shot('04-rute-tiga-tujuan') });
+    // Panel rute bisa digulir; screenshot per elemen menempel potongan peta di luar layar HP.
+    await page.screenshot({ path: shot('04-rute-tiga-tujuan') });
 
     await destinations.getByRole('button', { name: 'Hapus tujuan L1-A06' }).click();
     await expect(destinations.getByRole('listitem')).toHaveText([/1\s*Radiologi/, /2\s*L2-A06/]);

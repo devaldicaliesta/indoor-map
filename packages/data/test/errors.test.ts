@@ -53,6 +53,14 @@ describe('toDataError', () => {
     expect(toDataError({ code: '', message: 'TypeError: fetch failed' }).kind).toBe('network');
   });
 
+  it('server penuh menjadi busy: balasan gateway lewat PostgREST, 429/503 dari Storage dan Auth', () => {
+    const gateway = toDataError(postgrestError('server_busy', 'Server sedang sibuk.'));
+    expect(gateway.kind).toBe('busy');
+    expect(gateway.message).toBe('Server sedang sibuk. Coba lagi sebentar lagi.');
+    expect(toDataError({ statusCode: '503', message: 'no upstreams' }).kind).toBe('busy');
+    expect(toDataError({ status: 429, message: 'Too Many Requests' }).kind).toBe('busy');
+  });
+
   it('status HTTP dari Storage dipetakan (RLS Storage, ukuran berkas)', () => {
     expect(
       toDataError({ statusCode: '403', message: 'new row violates row-level security policy' })

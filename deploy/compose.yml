@@ -72,6 +72,13 @@ services:
       # Verifikasi dua langkah Admin (T-592a); wajib per role diatur di Pengaturan → Sistem.
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      # SSO Admin lewat SAML (T-592b). Penyedia diatur Super Admin di Pengaturan → SSO; kunci dibuat
+      # install.sh/upgrade.sh. Pendaftaran tetap mati: akun SSO dibuat Super Admin lebih dulu.
+      GOTRUE_SAML_ENABLED: "true"
+      # API_EXTERNAL_URL tanpa /auth/v1, sedangkan gateway hanya meneruskan /auth/v1/* ke GoTrue;
+      # alamat metadata dan ACS SAML harus lewat path itu.
+      GOTRUE_SAML_EXTERNAL_URL: https://${API_DOMAIN}/auth/v1
+      GOTRUE_SAML_PRIVATE_KEY: ${SAML_PRIVATE_KEY:?SAML_PRIVATE_KEY belum ada di .env; jalankan upgrade.sh atau install.sh}
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_password_verification_attempt
       # Email Auth lewat Edge Function auth-email yang memakai SMTP Pengaturan Sistem (T-010).
@@ -150,6 +157,8 @@ services:
       SEND_EMAIL_HOOK_SECRET: ${SEND_EMAIL_HOOK_SECRET}
       LICENSE_VENDOR_URL: ${LICENSE_VENDOR_URL:-}
       APP_VERSION: ${APP_VERSION}
+      # Kiriman analitik per IP per menit; pengunjung di balik satu NAT berbagi batas ini.
+      ANALYTICS_RATE_PER_MINUTE: ${ANALYTICS_RATE_PER_MINUTE:-600}
 
   cad:
     logging: *logging
@@ -159,6 +168,9 @@ services:
       ALLOWED_ORIGINS: https://${ADMIN_DOMAIN}
       SUPABASE_URL: http://web:8000
       SUPABASE_ANON_KEY: ${ANON_KEY}
+      # Konversi berkas denah yang berjalan bersamaan; sisanya antre (deploy/README.md).
+      CAD_MAX_JOBS: ${CAD_MAX_JOBS:-2}
+      CAD_QUEUE_SECONDS: ${CAD_QUEUE_SECONDS:-60}
 
   web:
     logging: *logging
@@ -181,6 +193,13 @@ services:
       PANDUARAH_DEMO: ${PANDUARAH_DEMO:-0}
       VISITOR_DOMAIN: ${VISITOR_DOMAIN}
       TLS_DIRECTIVE: ${TLS_DIRECTIVE}
+      # Batas permintaan bersamaan per layanan sebelum gateway menjawab "server sedang sibuk"
+      # (deploy/Caddyfile). Bawaan dari uji beban; naikkan hanya di server yang lebih besar.
+      GATEWAY_MAX_REST: ${GATEWAY_MAX_REST:-200}
+      GATEWAY_MAX_STORAGE: ${GATEWAY_MAX_STORAGE:-200}
+      GATEWAY_MAX_AUTH: ${GATEWAY_MAX_AUTH:-100}
+      GATEWAY_MAX_FUNCTIONS: ${GATEWAY_MAX_FUNCTIONS:-100}
+      GATEWAY_QUEUE_SECONDS: ${GATEWAY_QUEUE_SECONDS:-5}
     volumes:
       - ./certs:/certs:ro
       - caddy-data:/data

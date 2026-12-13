@@ -4,3 +4,14 @@
 363f319f1b4c784599936b5a19ecb4a40659b441:packages/data/test/integration/license-activate.test.ts:generic-api-key:244
 363f319f1b4c784599936b5a19ecb4a40659b441:packages/data/test/integration/license-activate.test.ts:generic-api-key:257
 363f319f1b4c784599936b5a19ecb4a40659b441:packages/data/test/integration/license-activate.test.ts:generic-api-key:272
+# Token Admin uji beban (instalasi uji lokal, berlaku 1 jam, sudah kedaluwarsa) di summary k6 T-607 lama;
+# run.sh kini membuang setup_data dari summary.json.
+6ed46f2dc24ccb9b16082718e46617e324cfd54c:e2e/evidence/T-607/k6/soak/summary.json:jwt:361
+b33c4dd0a90a8d2208a6973f9901c7a3fbed1951:e2e/evidence/T-607/k6/integration/summary.json:jwt:3
+b33c4dd0a90a8d2208a6973f9901c7a3fbed1951:e2e/evidence/T-607/k6/normal/summary.json:jwt:210
+b33c4dd0a90a8d2208a6973f9901c7a3fbed1951:e2e/evidence/T-607/k6/smoke/summary.json:jwt:124
+b33c4dd0a90a8d2208a6973f9901c7a3fbed1951:e2e/evidence/T-607/k6/peak/summary.json:jwt:220
+# Password akun direktori uji di IdP lokal Keycloak + OpenLDAP (T-592b, hanya container E2E/CI).
+b385fe0143c0433b358f0966be40989185be3377:e2e/support/sso-idp/idp.ts:generic-api-key:6
+b385fe0143c0433b358f0966be40989185be3377:e2e/support/sso-idp/people.ldif:generic-api-key:12
+b385fe0143c0433b358f0966be40989185be3377:e2e/support/sso-idp/people.ldif:generic-api-key:20

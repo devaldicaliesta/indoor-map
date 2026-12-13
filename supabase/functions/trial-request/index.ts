@@ -30,7 +30,8 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-// Satu worker melayani banyak permintaan; batas ini menahan kiriman beruntun dari satu alamat.
+// Saringan murah sebelum menyentuh database. Hitungannya per worker dan hilang saat worker
+// diganti, jadi batas yang mengikat ada di `hosting_request_create` (migrasi 0092).
 const allow = createRateLimiter(5, 60_000);
 
 function json(status: number, body: Record<string, unknown>): Response {
@@ -79,7 +80,10 @@ function verificationMail(input: HostedTrialRequestInput, link: string) {
   };
 }
 
-/** Menyimpan permintaan beserta hash token; token aslinya hanya ada di email pemohon. */
+/**
+ * Menyimpan permintaan beserta hash token; token aslinya hanya ada di email pemohon.
+ * Mengembalikan `false` bila database menolaknya karena batas kiriman per IP.
+ */
 async function storeRequest(input: HostedTrialRequestInput, ip: string, tokenHash: string) {
   const response = await fetch(`${url}/rest/v1/rpc/hosting_request_create`, {
     method: 'POST',
@@ -87,6 +91,14 @@ async function storeRequest(input: HostedTrialRequestInput, ip: string, tokenHas
     body: JSON.stringify({ p_request: input, p_ip: ip, p_token_hash: tokenHash }),
   });
   if (!response.ok) throw new Error(`permintaan gagal disimpan: ${await response.text()}`);
+  return (await response.json()) !== null;
+}
+
+function rateLimited() {
+  return json(429, {
+    code: 'rate_limited',
+    message: 'Terlalu banyak kiriman. Coba lagi sebentar lagi.',
+  });
 }
 
 Deno.serve(async (request) => {
@@ -98,12 +110,7 @@ Deno.serve(async (request) => {
     request.headers.get('x-real-ip')?.trim() ||
     request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ||
     'unknown';
-  if (!allow(ip)) {
-    return json(429, {
-      code: 'rate_limited',
-      message: 'Terlalu banyak kiriman. Coba lagi sebentar lagi.',
-    });
-  }
+  if (!allow(ip)) return rateLimited();
   const input = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!input || typeof input !== 'object') return json(400, { message: 'Permintaan tidak valid.' });
   // Honeypot: kolom tersembunyi yang hanya diisi bot. Ditolak tanpa mengirim email.
@@ -120,7 +127,7 @@ Deno.serve(async (request) => {
   }
   const token = newToken();
   try {
-    await storeRequest(check.value, ip, await sha256Hex(token));
+    if (!(await storeRequest(check.value, ip, await sha256Hex(token)))) return rateLimited();
   } catch (error) {
     logError(error instanceof Error ? error.message : String(error));
     return json(500, { code: 'unknown', message: 'Permintaan belum tersimpan. Coba lagi.' });

@@ -18,6 +18,7 @@ import {
   type FloorFeatureCollection,
   type MapDisplay,
   type MapInstance,
+  renderedLabelIds,
   setBasemap,
   setFacilityIcons,
   setFloorData,
@@ -53,6 +54,8 @@ import { useLoweredMap } from './lowered-map';
 import { markMapFailed, useMapAvailable } from './map-support';
 import { MapUnavailable } from './map-unavailable';
 import { useCrowdMap } from './use-crowd-map';
+import { useShownSnapshot } from './use-shown-snapshot';
+import { useStackMap } from './use-stack-map';
 
 /** Isi pastel dan tepi per unit dari warna kategori lokasinya (dihitung sekali per snapshot). */
 const unitPaint = new WeakMap<Snapshot, Map<string, { fill: string; outline: string }>>();
@@ -188,7 +191,8 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     () => (view.floorId ? visibleFloorIds(snapshot, view.floorId) : []),
     [snapshot, view.floorId],
   );
-  const features = useMemo(() => floorCollection(snapshot, floorIds), [snapshot, floorIds]);
+  const shown = useShownSnapshot(snapshot);
+  const features = useMemo(() => floorCollection(shown, floorIds), [shown, floorIds]);
   const { labelIds, markedFloors } = useExploreMap({
     map,
     snapshot,
@@ -202,11 +206,9 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   // Penutupan jalur dan konektor butuh graf; sebelum graf termuat hanya area yang ditandai.
   useClosureMap(map, routeSnapshot ?? snapshot, floorIds);
   useCrowdMap(map, snapshot, routeSnapshot, floorIds, people);
+  useStackMap(map, shown, view.floorId, mode, floorCollection);
   const eventMarks = useEventMap({ map, snapshot, floorIds, view, setView });
-  const labels = useMemo(
-    () => mapLabels(snapshot, floorIds, labelIds),
-    [snapshot, floorIds, labelIds],
-  );
+  const labels = useMemo(() => mapLabels(shown, floorIds, labelIds), [shown, floorIds, labelIds]);
   const floors = useMemo(
     () =>
       view.buildingId
@@ -220,6 +222,9 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     const display: MapDisplay = {
       heights: snapshot.venue.display.heights,
       colors: snapshot.venue.display.colors,
+      ...(snapshot.venue.display.stack
+        ? { stackOpacity: snapshot.venue.display.stack.opacity }
+        : {}),
     };
     const camera = firstCamera.current;
     let instance: MapInstance;
@@ -246,6 +251,18 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
     });
     instance.on('moveend', () => {
       container.dataset.camera = 'idle';
+    });
+    // Label yang tergambar setelah tabrakan dan rentang zoom, juga untuk test E2E. Orang mini
+    // membuat peta terus digambar sehingga `idle` tidak datang; saat itu dibaca paling sering
+    // tiap 500 ms dari `render`.
+    let labelsReadAt = 0;
+    const readLabels = () => {
+      labelsReadAt = performance.now();
+      container.dataset.labels = renderedLabelIds(instance).join(' ');
+    };
+    instance.on('idle', readLabels);
+    instance.on('render', () => {
+      if (performance.now() - labelsReadAt >= 500) readLabels();
     });
     instance.once('load', () => {
       if (snapshot.basemap) setBasemap(instance, snapshot.basemap);

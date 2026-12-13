@@ -1,4 +1,10 @@
-import { type CameraView, initialFloorView, sortFloorsTopDown, type VenueId } from '@indoor/domain';
+import {
+  type CameraView,
+  initialFloorView,
+  sortFloorsTopDown,
+  stackedFloors,
+  type VenueId,
+} from '@indoor/domain';
 import {
   createMap,
   featureBounds,
@@ -8,6 +14,7 @@ import {
   setFacilityIcons,
   setFloorData,
   setMapDisplay,
+  setStackedFloors,
   setViewMode,
   type ViewMode,
 } from '@indoor/map-core';
@@ -20,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@indoor/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data } from '../../../app/data-client';
 import { facilityIconSpecs } from '../../facilities/icons';
@@ -70,11 +77,14 @@ function usePreviewFloor(venueId: VenueId) {
 export function DisplayPreview({
   venueId,
   display,
+  stackGapM,
   camera,
   cameraActions,
 }: {
   venueId: VenueId;
   display: MapDisplay;
+  /** Jarak lantai bertumpuk yang sedang diisi; `null` = lantai bertumpuk mati. */
+  stackGapM: number | null;
   camera: CameraView | null;
   /** Tombol simpan/hapus tampilan awal; kosong untuk role mode baca. */
   cameraActions: (getCurrent: () => ReturnType<typeof getCamera> | null) => React.ReactNode;
@@ -90,6 +100,20 @@ export function DisplayPreview({
     queryFn: () => data.features.listByFloor(selection.floor?.id as NonNullable<typeof floorId>),
     enabled: floorId !== null,
   });
+  const above = useMemo(
+    () =>
+      floorId !== null && stackGapM !== null && mode === '3d'
+        ? stackedFloors(selection.floors, floorId, stackGapM)
+        : [],
+    [selection.floors, floorId, stackGapM, mode],
+  );
+  const aboveFeatures = useQueries({
+    queries: above.map((f) => ({
+      queryKey: ['preview-features', f.floorId],
+      queryFn: () => data.features.listByFloor(f.floorId as NonNullable<typeof floorId>),
+    })),
+  });
+  const stackReady = aboveFeatures.every((q) => q.data);
   const facilityTypes = useFacilityTypes(venueId).data;
   const savedCamera = useRef(camera);
 
@@ -125,6 +149,21 @@ export function DisplayPreview({
     const bounds = featureBounds(features.data);
     if (bounds) map.fitBounds(bounds, { padding: 32, duration: 0, maxZoom: 21 });
   }, [map, features.data]);
+
+  // Kunci dari id lantai dan waktu data agar efek tidak berjalan ulang di setiap render.
+  const stackKey = `${above.map((f) => `${f.floorId}@${f.base}`).join(',')}|${aboveFeatures
+    .map((q) => q.dataUpdatedAt)
+    .join(',')}`;
+  useEffect(() => {
+    if (!map) return;
+    // Selama lantai atas lantai baru dimuat, tumpukan lantai sebelumnya tidak ditampilkan.
+    const floors = above.flatMap((f, i) => {
+      const features = aboveFeatures[i]?.data;
+      return stackReady && features ? [{ features, base: f.base }] : [];
+    });
+    setStackedFloors(map, floors);
+    map.getContainer().dataset.stack = String(floors.length);
+  }, [map, stackReady, stackKey]);
 
   const displayKey = JSON.stringify(display);
   useEffect(() => {

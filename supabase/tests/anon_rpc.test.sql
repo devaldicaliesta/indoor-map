@@ -1,6 +1,7 @@
 -- RPC public yang bisa dipanggil anon hanya yang sengaja dibuka (sama dengan TC-SEC-45b di E2E):
 -- license_status dan eula_status untuk halaman aktivasi, notification_unsubscribe untuk tautan email,
--- pair_info_point dan info_point_heartbeat untuk perangkat Info Point (T-561).
+-- pair_info_point dan info_point_heartbeat untuk perangkat Info Point (T-561),
+-- sso_login_available agar halaman login tahu perlu menampilkan tombol SSO (T-592b).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(3);
@@ -17,7 +18,7 @@ select is_empty(
       and has_function_privilege('anon', p.oid, 'execute')
       and p.proname not like 'st\_%'
       and p.proname not like '\_%'
-      and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat')
+      and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat', 'sso_login_available')
   $$,
   'tidak ada RPC public yang bisa dipanggil anon selain yang disengaja'
 );

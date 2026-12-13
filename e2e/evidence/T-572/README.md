@@ -22,3 +22,10 @@ Catatan pemeriksaan gambar: dialog di [01](01-pemilih-semua-ikon.png) sudah seti
 | TC-PAR-05 | Lulus (E) |
 | TC-PAR-06 | Lulus (U) |
 | TC-PAR-07 | Lulus (M, `LICENSES.md`) |
+
+## Dialog jenis fasilitas bisa digulir (PR #124, ditambahkan 2026-12-12)
+
+`06-dialog-digulir.png`: pemilih ikon membuat dialog Tambah jenis fasilitas lebih tinggi dari layar
+1440 × 900. Dialog digulir ke bawah, nama "Apotek Rawat Jalan", ikon Apotek, dan pratinjau tetap
+terisi, dan tombol Tambah jenis terjangkau. Spec yang sama memeriksa bahwa isi dialog lebih tinggi
+dari dialog, posisi gulir lebih dari 0, dan tombol ada di layar. 1 lulus.

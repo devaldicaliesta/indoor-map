@@ -25,6 +25,7 @@ import {
 } from './display-form-model';
 import { DisplayPreview } from './display-preview';
 import { useDisplaySettings, useSaveDisplaySettings } from './queries';
+import { StackFields } from './stack-fields';
 
 const KIND_LABELS: Partial<Record<HeightKind | ColorKind, string>> = {
   outdoor_area: 'Area luar (jalan/trotoar)',
@@ -135,15 +136,18 @@ function DisplayForm({ venueId, settings }: { venueId: VenueId; settings: Displa
   // Pratinjau langsung memakai isian yang sah, sebelum disimpan.
   const live = useMemo<MapDisplay>(() => {
     const patch = toPatch(values);
-    return { heights: patch.heights, colors: patch.colors };
+    return { heights: patch.heights, colors: patch.colors, stackOpacity: patch.stack.opacity };
   }, [values]);
+  const liveStack = toPatch(values).stack;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    save.mutate(toPatch(values), { onSuccess: () => toast.success('Tampilan disimpan') });
+    save.mutate(toPatch(values, settings.stack.gapM), {
+      onSuccess: () => toast.success('Tampilan disimpan'),
+    });
   }
 
   const setHeight = (kind: HeightKind, value: string) =>
@@ -174,6 +178,13 @@ function DisplayForm({ venueId, settings }: { venueId: VenueId; settings: Displa
           </div>
           {allow3d ? null : <p className="text-ink-muted text-sm">{lockedFeatureMessage('3d')}</p>}
         </fieldset>
+        <StackFields
+          value={values.stack}
+          error={errors.stackGap}
+          disabled={!canEdit}
+          allow3d={allow3d}
+          onChange={(stack) => setValues((v) => ({ ...v, stack }))}
+        />
         <section className="grid gap-2" aria-labelledby="heights-title">
           <h3 id="heights-title" className="font-bold">
             Tinggi 3D per jenis (m)
@@ -223,6 +234,7 @@ function DisplayForm({ venueId, settings }: { venueId: VenueId; settings: Displa
       <DisplayPreview
         venueId={venueId}
         display={live}
+        stackGapM={liveStack.enabled ? liveStack.gapM : null}
         camera={settings.camera}
         cameraActions={(getCurrent) => (
           <div className="grid gap-2">

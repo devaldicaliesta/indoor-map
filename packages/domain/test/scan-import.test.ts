@@ -143,6 +143,23 @@ describe('scanCandidates', () => {
     expect(rejected).toBe(3);
   });
 
+  it('dinding keliling tertutup (vektor DXF) diukur sepanjang garis, tidak dibuang', () => {
+    const outline: [number, number][] = [
+      [0, 0],
+      [400, 0],
+      [400, 200],
+      [0, 200],
+      [0, 0],
+    ];
+    const { candidates, rejected } = scanCandidates(
+      { widthPx: 1000, heightPx: 1000, rooms: [], walls: [{ points: outline, confidence: 1 }] },
+      cornersFor(1000, 1000),
+    );
+    expect(rejected).toBe(0);
+    expect(candidates[0]?.geometry.type).toBe('LineString');
+    expect(candidates[0]?.geometry.coordinates).toHaveLength(5);
+  });
+
   it('tanpa georeferensi tidak ada kandidat', () => {
     expect(scanCandidates(result, []).candidates).toEqual([]);
   });

@@ -32,6 +32,7 @@ import { highlightBounds } from '../map/explore-map';
 import { categoryIconSpecs, facilityIconSpecs } from '../map/facility-icons';
 import { LABEL_FONT } from '../map/label-font';
 import { useMapAvailable } from '../map/map-support';
+import { useShownSnapshot } from '../map/use-shown-snapshot';
 import { floorCollection } from '../map/venue-map';
 import { privateReason } from '../private/private-access';
 
@@ -53,7 +54,8 @@ function disableInteractions(map: MapInstance) {
   for (const handler of INTERACTIONS) map[handler].disable();
 }
 
-function useMinimapScene(snapshot: Snapshot, locationId: LocationId) {
+function useMinimapScene(published: Snapshot, locationId: LocationId) {
+  const snapshot = useShownSnapshot(published);
   return useMemo(() => {
     const index = indexSnapshot(snapshot);
     const location = index.locations.get(locationId);

@@ -61,7 +61,7 @@ test('isi venue besar dan lantai padat lalu publish', async () => {
 
   writeFileSync(
     'results/venue.json',
-    JSON.stringify(
+    `${JSON.stringify(
       {
         venueId: large.venueId,
         originCode: snapshot.originPoints[0]?.code,
@@ -80,6 +80,6 @@ test('isi venue besar dan lantai padat lalu publish', async () => {
       },
       null,
       2,
-    ),
+    )}\n`,
   );
 });

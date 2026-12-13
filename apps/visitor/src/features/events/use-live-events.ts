@@ -6,9 +6,10 @@ import {
   type VenueId,
 } from '@indoor/domain';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { data } from '../../data/client';
 import { useExplore, useExploreStore } from '../search/explore-context';
+import { useNow } from './use-now';
 
 export const EVENT_REFRESH_MS = 60_000;
 export const EVENT_TICK_MS = 30_000;
@@ -34,15 +35,6 @@ export function useLiveEvents(snapshot: Snapshot) {
   useEffect(() => {
     if (events) store.getState().setEvents(events);
   }, [events, store]);
-}
-
-export function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(timer);
-  }, [intervalMs]);
-  return now;
 }
 
 export function useEventListings(): EventListing[] {

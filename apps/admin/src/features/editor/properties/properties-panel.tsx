@@ -1,5 +1,7 @@
 import type { FloorFeature } from '@indoor/data';
 import {
+  canBeLandmark,
+  canHaveLabel,
   type DrawKind,
   drawKindsFor,
   isRestrictableKind,
@@ -25,9 +27,12 @@ import type { EditorSession } from '../use-editor-session';
 import { CommitInput } from './commit-input';
 import { FacilityFields } from './facility-fields';
 import { HeightField, hasHeight } from './height-field';
+import { LabelFields } from './label-fields';
+import { LandmarkField } from './landmark-field';
 import { ModelFields } from './model-fields';
 import { MultiSelectionPanel } from './multi-selection-panel';
 import { RotateControl } from './rotate-control';
+import { TemporaryFields } from './temporary-fields';
 import { UnitFields } from './unit-fields';
 
 function vertexCount(geometry: FloorFeature['geometry']): number {
@@ -156,15 +161,22 @@ export function PropertiesPanel({
           }}
         />
       </div>
+      {canBeLandmark(p.kind) && p.kind !== 'landmark' ? (
+        <LandmarkField feature={feature} session={session} canEdit={canEdit} />
+      ) : null}
       {p.kind === 'unit' ? (
         <UnitFields feature={feature} session={session} canEdit={canEdit} />
       ) : null}
       {p.kind === 'facility' ? (
         <FacilityFields feature={feature} session={session} canEdit={canEdit} />
       ) : null}
+      {canHaveLabel(p.kind) ? (
+        <LabelFields key={p.id} feature={feature} session={session} canEdit={canEdit} />
+      ) : null}
       {p.kind === 'model3d' ? (
         <ModelFields feature={feature} session={session} canEdit={canEdit} />
       ) : null}
+      <TemporaryFields feature={feature} session={session} canEdit={canEdit} />
       {isRestrictableKind(p.kind) ? (
         <AccessGroupSelect
           venueId={session.venueId}

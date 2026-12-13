@@ -28,13 +28,15 @@ RUN pnpm --filter @indoor/domain deploy --legacy --prod /out/domain \
     'PanduArah Edge Function (paket domain)' /out/domain/node_modules > /out/domain/THIRD-PARTY-NOTICES.txt
 
 # Biner Caddy resmi 2.11.9 membawa golang.org/x/net 0.60.0 (CVE-2026-78661, diperbaiki di 0.62.0)
-# dan belum ada rilis Caddy yang lebih baru. Versi Caddy yang sama dibangun ulang dengan x/net yang
-# sudah diperbaiki. Kembali ke biner resmi begitu Caddy merilis versi dengan x/net >= 0.62.0.
+# dan klauspost/compress 1.20.1 (CVE-2026-116591, diperbaiki di 1.20.2), dan belum ada rilis Caddy
+# yang lebih baru. Versi Caddy yang sama dibangun ulang dengan dependensi yang sudah diperbaiki.
+# Kembali ke biner resmi begitu Caddy merilis versi dengan keduanya.
 FROM caddy:2.11.9-builder-alpine AS caddy
 COPY deploy/ca /tmp/ca
 RUN cat /etc/ssl/certs/ca-certificates.crt /tmp/ca/*.crt > /tmp/build-ca.pem 2>/dev/null || true
 RUN SSL_CERT_FILE=/tmp/build-ca.pem xcaddy build v2.11.9 \
-    --replace golang.org/x/net=golang.org/x/net@v0.62.0 --output /out/caddy \
+    --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+    --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.5 --output /out/caddy \
   && /out/caddy version
 
 FROM caddy:2.11.9-alpine AS web
@@ -77,7 +79,9 @@ COPY services/cad-converter/notices.py /tmp/notices.py
 RUN python /tmp/notices.py > /srv/THIRD-PARTY-NOTICES.txt && rm /tmp/notices.py
 RUN useradd --system --no-create-home converter
 USER converter
-ENV PORT=8090
+# Array gambar besar selalu lewat mmap agar memorinya kembali ke OS setelah setiap konversi;
+# tanpa ini glibc menaikkan ambangnya dan memori proses terus tumbuh (uji TC-LOAD-14).
+ENV PORT=8090 MALLOC_MMAP_THRESHOLD_=131072
 EXPOSE 8090
 HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')"
 CMD ["python", "-m", "app.server"]

@@ -28,12 +28,18 @@ const sources = Object.entries(
   }),
 ).filter(([path]) => !/\.test\.tsx?$/.test(path) && !path.includes('/dev/'));
 
-/** Kunci statis `t('…')`; kunci dengan bagian dinamis ditangani `DYNAMIC_PREFIXES`. */
-const usedKeys = new Set(
-  sources.flatMap(([, text]) =>
+/**
+ * Kunci statis `t('…')` dan rujukan `$t(…)` di dalam teks (istilah venue `term.*`); kunci dengan
+ * bagian dinamis ditangani `DYNAMIC_PREFIXES`.
+ */
+const usedKeys = new Set([
+  ...sources.flatMap(([, text]) =>
     [...text.matchAll(/\bt\(\s*['"]([\w.]+)['"]/g)].flatMap((m) => m[1] ?? []),
   ),
-);
+  ...[...languages.id.values(), ...languages.en.values()].flatMap((text) =>
+    [...text.matchAll(/\$t\(([\w.]+)\)/g)].flatMap((m) => m[1] ?? []),
+  ),
+]);
 // `t(`language.${code}`)` di pemilih bahasa, `t(`hours.day.${hari}`)` di status jam buka.
 const DYNAMIC_PREFIXES = ['language.', 'hours.day.'];
 

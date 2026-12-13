@@ -17,6 +17,7 @@ import { data } from '../../../app/data-client';
 import { useFeature } from '../../license/queries';
 import { type FloorPlanVersion, useFloorPlans } from '../queries';
 import { useScanStore } from './scan-store';
+import { VectorSource } from './vector-source';
 
 const KIND_LABELS: Record<ScanCandidate['kind'], string> = { unit: 'Ruang', wall: 'Dinding' };
 
@@ -79,7 +80,15 @@ function CandidateList({ candidates }: { candidates: readonly ScanCandidate[] })
   );
 }
 
-function Results({ onImport }: { onImport: (candidates: ScanCandidate[]) => void }) {
+type ScanSource = 'image' | 'vector';
+
+function Results({
+  source,
+  onImport,
+}: {
+  source: ScanSource;
+  onImport: (candidates: ScanCandidate[]) => void;
+}) {
   const candidates = useScanStore((s) => s.candidates);
   const rejected = useScanStore((s) => s.rejected);
   const selectedIds = useScanStore((s) => s.selectedIds);
@@ -92,7 +101,9 @@ function Results({ onImport }: { onImport: (candidates: ScanCandidate[]) => void
   if (candidates.length === 0) {
     return (
       <p role="status" className="text-ink-muted text-sm">
-        Tidak ada ruang atau dinding yang terdeteksi. Coba kepekaan lebih tinggi.
+        {source === 'vector'
+          ? 'Tidak ada ruang atau dinding di layer terpilih. Pilih layer lain.'
+          : 'Tidak ada ruang atau dinding yang terdeteksi. Coba kepekaan lebih tinggi.'}
       </p>
     );
   }
@@ -129,6 +140,55 @@ function Results({ onImport }: { onImport: (candidates: ScanCandidate[]) => void
   );
 }
 
+function ImageSource({
+  sensitivity,
+  onSensitivity,
+  pending,
+  error,
+  onScan,
+}: {
+  sensitivity: ScanSensitivity;
+  onSensitivity: (value: ScanSensitivity) => void;
+  pending: boolean;
+  error: Error | null;
+  onScan: () => void;
+}) {
+  return (
+    <>
+      <p className="text-ink-muted text-sm">
+        Dinding dan ruang dideteksi dari gambar denah aktif di server ini, lalu bisa dipilih dan
+        diimpor sebagai draft.
+      </p>
+      <fieldset className="grid gap-1">
+        <legend className="mb-1 font-medium text-sm">Kepekaan</legend>
+        <div className="flex gap-3">
+          {SCAN_SENSITIVITIES.map((value) => (
+            <label key={value} className="flex cursor-pointer items-center gap-1.5 text-sm">
+              <input
+                type="radio"
+                name="scan-sensitivity"
+                className="size-4 accent-ink"
+                checked={sensitivity === value}
+                onChange={() => onSensitivity(value)}
+              />
+              {SCAN_SENSITIVITY_LABELS[value]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Button variant="primary" disabled={pending} onClick={onScan}>
+        <ScanLineIcon aria-hidden="true" />
+        {pending ? 'Memindai…' : 'Scan'}
+      </Button>
+      {error ? (
+        <p role="alert" className="border-danger border-l-4 py-1 pl-3 text-danger text-sm">
+          {error.message}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function ScanPanel({
   floorId,
   onImport,
@@ -144,6 +204,8 @@ export function ScanPanel({
   const allowed = useFeature('cad_import');
   const scan = useScan(floorId, plan);
   const [sensitivity, setSensitivity] = useState<ScanSensitivity>('medium');
+  const [chosenSource, setSource] = useState<ScanSource>('image');
+  const source: ScanSource = plan?.sourceFormat === 'dxf' ? chosenSource : 'image';
 
   if (!open) return null;
 
@@ -182,42 +244,46 @@ export function ScanPanel({
         </p>
       ) : (
         <>
-          <p className="text-ink-muted text-sm">
-            Dinding dan ruang dideteksi dari gambar denah aktif di server ini, lalu bisa dipilih dan
-            diimpor sebagai draft.
-          </p>
-          <fieldset className="grid gap-1">
-            <legend className="mb-1 font-medium text-sm">Kepekaan</legend>
-            <div className="flex gap-3">
-              {SCAN_SENSITIVITIES.map((value) => (
-                <label key={value} className="flex cursor-pointer items-center gap-1.5 text-sm">
-                  <input
-                    type="radio"
-                    name="scan-sensitivity"
-                    className="size-4 accent-ink"
-                    checked={sensitivity === value}
-                    onChange={() => setSensitivity(value)}
-                  />
-                  {SCAN_SENSITIVITY_LABELS[value]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Button
-            variant="primary"
-            disabled={scan.isPending}
-            onClick={() => scan.mutate(sensitivity)}
-          >
-            <ScanLineIcon aria-hidden="true" />
-            {scan.isPending ? 'Memindai…' : 'Scan'}
-          </Button>
-          {scan.error ? (
-            <p role="alert" className="border-danger border-l-4 py-1 pl-3 text-danger text-sm">
-              {scan.error.message}
-            </p>
+          {plan.sourceFormat === 'dxf' ? (
+            <fieldset className="grid gap-1">
+              <legend className="mb-1 font-medium text-sm">Sumber</legend>
+              <div className="flex gap-3">
+                {(
+                  [
+                    ['image', 'Gambar denah'],
+                    ['vector', 'Vektor DXF'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label key={value} className="flex cursor-pointer items-center gap-1.5 text-sm">
+                    <input
+                      type="radio"
+                      name="scan-source"
+                      className="size-4 accent-ink"
+                      checked={source === value}
+                      onChange={() => {
+                        discard();
+                        setSource(value);
+                      }}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           ) : null}
+          {source === 'vector' ? (
+            <VectorSource floorId={floorId} plan={plan} />
+          ) : (
+            <ImageSource
+              sensitivity={sensitivity}
+              onSensitivity={setSensitivity}
+              pending={scan.isPending}
+              error={scan.error}
+              onScan={() => scan.mutate(sensitivity)}
+            />
+          )}
           {resultFloor === floorId && !scan.isPending ? (
-            <Results onImport={importSelected} />
+            <Results source={source} onImport={importSelected} />
           ) : null}
         </>
       )}

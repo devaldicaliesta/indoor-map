@@ -462,6 +462,12 @@ verify_jwt = false
 [functions.webhook-dispatch]
 verify_jwt = false
 
+# Dipanggil pg_cron lewat pg_net tanpa JWT untuk publish terjadwal (rahasia Vault
+# publish_schedule_secret, T-536). Mode lain tetap memakai JWT pemanggil: setiap baca dan tulis
+# lewat PostgREST yang memeriksa JWT itu dan RLS, jadi tanpa sesi sah tidak ada data yang terbaca.
+[functions.publish]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

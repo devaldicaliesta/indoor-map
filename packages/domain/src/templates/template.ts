@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type CustomField, FIELD_TYPES, type FieldType, fieldKeyFromLabel } from '../custom-fields';
 import { PICTOGRAM_KEYS, type PictogramKey } from '../pictograms';
 import { VENUE_TYPES, type VenueType } from '../venue';
+import { LABEL_LANGUAGES, LABEL_TERMS, MAX_LABEL_LENGTH, type VenueLabels } from '../venue-labels';
 
 /**
  * Template isi awal venue per jenis industri. Template hanya ada di kode: venue mendapat
@@ -39,6 +40,8 @@ export interface VenueTemplate {
   locationTypes: TemplateLocationType[];
   facilityTypes: TemplateFacilityType[];
   aliases: TemplateAlias[];
+  /** Istilah awal venue (Pengaturan → Label istilah); tidak ada = istilah bawaan. */
+  labels?: VenueLabels;
 }
 
 /** Field template; kunci dari label dengan aturan yang sama dengan field buatan Admin. */
@@ -115,6 +118,12 @@ export const VenueTemplateSchema = z.object({
       z.object({ keyword: name, kind: z.literal('category'), locationType: name, name }),
       z.object({ keyword: name, kind: z.literal('facility_type'), name }),
     ]),
+  ),
+  labels: z.exactOptional(
+    z.partialRecord(
+      z.enum(LABEL_TERMS),
+      z.partialRecord(z.enum(LABEL_LANGUAGES), z.string().trim().min(1).max(MAX_LABEL_LENGTH)),
+    ),
   ),
 });
 

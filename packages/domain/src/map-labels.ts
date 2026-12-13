@@ -1,36 +1,71 @@
 import { areaM2 } from './area';
 import type { Polygon, Position } from './geometry';
 import { labelPoint } from './label-point';
+import type { LabelPlacement, LabelSettings } from './label-settings';
 import type { Snapshot, SnapshotFeature } from './snapshot';
 
 /**
  * Urutan penempatan label yang bertabrakan: angka kecil ditempatkan lebih dulu, yang kalah
- * disembunyikan pada tingkat zoom itu (pilihan pengunjung > fasilitas keselamatan > lokasi >
- * fasilitas lain).
+ * disembunyikan pada tingkat zoom itu (pilihan pengunjung > fasilitas keselamatan > label
+ * berprioritas tinggi > lokasi > fasilitas lain > label berprioritas rendah).
  */
-export const LABEL_PRIORITY = { selected: 0, safety: 1, location: 2, facility: 3 } as const;
+export const LABEL_PRIORITY = {
+  selected: 0,
+  safety: 1,
+  high: 1.5,
+  location: 2,
+  facility: 3,
+  low: 4,
+} as const;
 
-export type MapLabel =
-  | {
-      kind: 'location';
-      /** Id lokasi; satu label per lokasi per lantai. */
-      id: string;
-      floorId: string;
-      name: string;
-      /** Kategori pertama lokasi: ikon dan warna penanda POI; `null` = tanpa ikon. */
-      categoryId: string | null;
-      position: Position;
-      priority: number;
-    }
-  | {
-      kind: 'facility';
-      /** Id fitur fasilitas. */
-      id: string;
-      floorId: string;
-      facilityTypeId: string;
-      position: Position;
-      priority: number;
-    };
+/** Pengaturan label fitur yang ikut ke peta; zoom kosong = tanpa batas. */
+interface LabelDisplay {
+  placement?: LabelPlacement;
+  minZoom?: number;
+  maxZoom?: number;
+}
+
+export type MapLabel = LabelDisplay &
+  (
+    | {
+        kind: 'location';
+        /** Id lokasi; satu label per lokasi per lantai. */
+        id: string;
+        floorId: string;
+        name: string;
+        /** Kategori pertama lokasi: ikon dan warna penanda POI; `null` = tanpa ikon. */
+        categoryId: string | null;
+        position: Position;
+        priority: number;
+      }
+    | {
+        kind: 'facility';
+        /** Id fitur fasilitas. */
+        id: string;
+        floorId: string;
+        facilityTypeId: string;
+        position: Position;
+        priority: number;
+      }
+  );
+
+/**
+ * Pilihan pengunjung selalu menang dan fasilitas keselamatan tidak bisa diturunkan; selain
+ * itu prioritas tinggi/rendah dari Editor menggantikan prioritas jenisnya.
+ */
+function labelPriority(base: number, settings: LabelSettings | undefined, selected: boolean) {
+  if (selected) return LABEL_PRIORITY.selected;
+  if (base === LABEL_PRIORITY.safety || !settings?.priority) return base;
+  return LABEL_PRIORITY[settings.priority];
+}
+
+function labelDisplay(settings: LabelSettings | undefined): LabelDisplay {
+  const display: LabelDisplay = {};
+  if (settings?.placement) display.placement = settings.placement;
+  if (settings?.minZoom !== undefined) display.minZoom = settings.minZoom;
+  if (settings?.maxZoom !== undefined) display.maxZoom = settings.maxZoom;
+  return display;
+}
 
 /** Poligon terbesar dari unit; label diletakkan di dalamnya. */
 function largestPolygon(feature: SnapshotFeature): Polygon | null {
@@ -72,17 +107,19 @@ export function mapLabels(
     if (!visible.has(floorId)) continue;
     if (kind === 'unit') units.set(feature.id, feature);
     else if (kind === 'facility' && facilityTypeId && feature.geometry.type === 'Point') {
+      const { label } = feature.properties;
       labels.push({
         kind: 'facility',
         id: feature.id,
         floorId,
         facilityTypeId,
         position: feature.geometry.coordinates,
-        priority: selected.has(feature.id)
-          ? LABEL_PRIORITY.selected
-          : safety.has(facilityTypeId)
-            ? LABEL_PRIORITY.safety
-            : LABEL_PRIORITY.facility,
+        priority: labelPriority(
+          safety.has(facilityTypeId) ? LABEL_PRIORITY.safety : LABEL_PRIORITY.facility,
+          label,
+          selected.has(feature.id),
+        ),
+        ...labelDisplay(label),
       });
     }
   }
@@ -109,7 +146,12 @@ export function mapLabels(
         name: location.name,
         categoryId: location.categoryIds[0] ?? null,
         position: labelPoint(polygon.coordinates),
-        priority: selected.has(location.id) ? LABEL_PRIORITY.selected : LABEL_PRIORITY.location,
+        priority: labelPriority(
+          LABEL_PRIORITY.location,
+          unit?.properties.label,
+          selected.has(location.id),
+        ),
+        ...labelDisplay(unit?.properties.label),
       });
     }
   }

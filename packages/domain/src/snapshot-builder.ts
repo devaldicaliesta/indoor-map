@@ -1,5 +1,8 @@
 import { parseBranding } from './branding.ts';
+import { parseFloorStack } from './floor-stack.ts';
 import { hasOpeningHours, type OpeningHours } from './hours.ts';
+import { canHaveLabel, labelSettings } from './label-settings.ts';
+import { canBeLandmark } from './landmark.ts';
 /**
  * Builder snapshot dari data draft venue. Dijalankan Edge Function `publish` di Deno, jadi
  * hanya mengimpor modul tanpa dependensi dengan ekstensi `.ts` (lihat `snapshot.ts`).
@@ -15,6 +18,7 @@ import {
   type Snapshot,
   type SnapshotBuilding,
   type SnapshotCamera,
+  type SnapshotDisplay,
   type SnapshotFeature,
   type SnapshotFeatureKind,
   type SnapshotFeatureProperties,
@@ -39,6 +43,9 @@ import type {
   SourceLocation,
   SourceLocationType,
 } from './snapshot-source.ts';
+import { temporarySchedule } from './temporary.ts';
+import { parseEntrances } from './venue-entrances.ts';
+import { parseLabels } from './venue-labels.ts';
 
 const SCALE = 10 ** SNAPSHOT_COORDINATE_DECIMALS;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -101,6 +108,26 @@ function toCamera(value: unknown): SnapshotCamera | null {
   };
 }
 
+// Snapshot venue tanpa label tetap sama seperti sebelum T-533.
+function labelsOf(value: unknown): Pick<SnapshotVenue, 'labels'> {
+  const labels = parseLabels(value);
+  return Object.keys(labels).length > 0 ? { labels } : {};
+}
+
+function entrancesOf(value: unknown): Pick<SnapshotVenue, 'entrances'> {
+  const entrances = parseEntrances(value).map((e) => ({
+    ...e,
+    coordinates: snapshotPosition(e.coordinates),
+  }));
+  return entrances.length > 0 ? { entrances } : {};
+}
+
+// Snapshot tanpa lantai bertumpuk tetap sama seperti sebelum T-545.
+function stackOf(value: unknown): Pick<SnapshotDisplay, 'stack'> {
+  const { enabled, gapM, opacity } = parseFloorStack(value);
+  return enabled ? { stack: { gapM, opacity } } : {};
+}
+
 function toVenue(source: SnapshotSource): SnapshotVenue {
   const { venue, display } = source;
   return {
@@ -115,8 +142,11 @@ function toVenue(source: SnapshotSource): SnapshotVenue {
       defaultMode: display?.defaultMode === '3d' ? '3d' : '2d',
       heights: pickKinds(display?.heights, isHeight),
       colors: pickKinds(display?.colors, isColor),
+      ...stackOf(display?.stack),
     },
     branding: parseBranding(display?.branding),
+    ...labelsOf(display?.labels),
+    ...entrancesOf(display?.entrances),
   };
 }
 
@@ -171,6 +201,10 @@ export function toFeature(f: SourceFeature): SnapshotFeature {
   if (f.kind === 'facility' && f.facilityTypeId) properties.facilityTypeId = f.facilityTypeId;
   if (f.kind === 'outdoor_area' && f.subtype) properties.subtype = f.subtype;
   if (f.kind === 'model3d' && f.model) Object.assign(properties, modelProperties(f.model));
+  if (f.landmark && f.name && canBeLandmark(f.kind)) properties.landmark = true;
+  const label = canHaveLabel(f.kind) ? labelSettings(f.label) : undefined;
+  if (label) properties.label = label;
+  Object.assign(properties, temporarySchedule(f.temporary));
   return { type: 'Feature', id: f.id, geometry: snapshotGeometry(f.geometry), properties };
 }
 

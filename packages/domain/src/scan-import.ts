@@ -130,11 +130,18 @@ function roomGeometry(ring: [number, number][]): Polygon | null {
 }
 
 function wallGeometry(line: [number, number][]): LineString | null {
-  const [start, end] = [line[0], line.at(-1)];
-  if (!start || !end) return null;
+  const start = line[0];
+  if (!start || line.length < 2) return null;
   const project = projector(start);
-  const [dx, dy] = project(end);
-  if (Math.hypot(dx, dy) < SCAN_MIN_WALL_M) return null;
+  // Panjang sepanjang garis, bukan jarak ujung ke ujung: dinding keliling dari vektor DXF
+  // berawal dan berakhir di titik yang sama.
+  let length = 0;
+  for (let i = 1; i < line.length; i += 1) {
+    const [ax, ay] = project(line[i - 1] as [number, number]);
+    const [bx, by] = project(line[i] as [number, number]);
+    length += Math.hypot(bx - ax, by - ay);
+  }
+  if (length < SCAN_MIN_WALL_M) return null;
   const parsed = LineStringSchema.safeParse({ type: 'LineString', coordinates: line });
   return parsed.success ? parsed.data : null;
 }

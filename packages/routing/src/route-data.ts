@@ -2,6 +2,7 @@ import {
   type Connector,
   type Geometry,
   type InfoPointPlace,
+  isRouteLandmark,
   type LocationStatus,
   type MapFeatureProperties,
   type NavGraph,
@@ -43,7 +44,10 @@ export interface RouteDraft {
   connectors: readonly Connector[];
   features: readonly {
     geometry: Geometry;
-    properties: Pick<MapFeatureProperties, 'id' | 'kind' | 'floorId' | 'accessGroupId'>;
+    properties: Pick<
+      MapFeatureProperties,
+      'id' | 'kind' | 'floorId' | 'accessGroupId' | 'name' | 'landmark'
+    >;
   }[];
   locations: readonly {
     id: string;
@@ -108,10 +112,18 @@ export function routeDataFromDraft(
     features: {
       features: draft.features
         .filter((feature) => allowed(feature.properties))
-        .map(({ geometry, properties: { id, kind, floorId } }) => ({
+        .map(({ geometry, properties: { id, kind, floorId, name, landmark } }) => ({
           id,
           geometry: snapshotGeometry(geometry),
-          properties: { id, kind, floorId },
+          // Hanya landmark bernama yang membawa nama, seperti snapshot setelah publish.
+          properties: {
+            id,
+            kind,
+            floorId,
+            ...(isRouteLandmark({ kind, name, landmark })
+              ? { name: name?.trim() ?? '', landmark: true as const }
+              : {}),
+          },
         })),
     },
     locations: draft.locations

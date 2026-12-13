@@ -5,6 +5,8 @@ import {
   formatBytes,
   HEALTH_THRESHOLDS,
   isServiceUp,
+  loadPercent,
+  memoryAvailablePercent,
   type ServerReport,
 } from '@indoor/domain';
 import {
@@ -17,7 +19,7 @@ import {
   TableRow,
 } from '@indoor/ui';
 import type { ReactNode } from 'react';
-import { date, dateTime, serviceStateText } from './health-text';
+import { date, dateTime, decimal, serviceStateText } from './health-text';
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -65,6 +67,41 @@ export function Disks({ report }: { report: ServerReport }) {
         );
       })}
     </ul>
+  );
+}
+
+export function CpuLoad({ report }: { report: ServerReport }) {
+  const percent = loadPercent(report);
+  if (!report.load || !report.cpuCount || percent === null) {
+    return <span className="text-ink-muted">Belum dilaporkan agen</span>;
+  }
+  return (
+    <div className="grid gap-0.5">
+      <StatusDot tone={percent > HEALTH_THRESHOLDS.loadPerCpu * 100 ? 'danger' : 'ok'}>
+        {percent}% dari {report.cpuCount} inti
+      </StatusDot>
+      <span className="text-ink-muted text-sm">
+        Load rata-rata 1 / 5 / 15 menit:{' '}
+        <span className="font-mono">
+          {decimal(report.load.one)} / {decimal(report.load.five)} / {decimal(report.load.fifteen)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+export function Memory({ report }: { report: ServerReport }) {
+  if (!report.memory) return <span className="text-ink-muted">Belum dilaporkan agen</span>;
+  const percent = memoryAvailablePercent(report.memory);
+  return (
+    <div className="grid gap-0.5">
+      <StatusDot tone={percent < HEALTH_THRESHOLDS.memoryAvailablePercent ? 'danger' : 'ok'}>
+        {percent}% tersedia
+      </StatusDot>
+      <span className="text-ink-muted text-sm">
+        {formatBytes(report.memory.availableBytes)} dari {formatBytes(report.memory.totalBytes)}
+      </span>
+    </div>
   );
 }
 

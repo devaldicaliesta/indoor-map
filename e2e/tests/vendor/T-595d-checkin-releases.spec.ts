@@ -96,7 +96,7 @@ test.describe('T-595d Vendor Portal: check-in dan rilis', () => {
       `https://unduh.vendor.test/panduarah-${newer}.tar.gz`,
     );
     expect(sql(`select sha256 from vendor.releases where version = '${newer}'`)).toBe(SHA('cd'));
-    await page.screenshot({ path: shot('01-rilis'), fullPage: true });
+    await page.screenshot({ path: shot('01-rilis'), fullPage: true, animations: 'disabled' });
 
     await page.getByRole('tab', { name: 'Klien & Instalasi' }).click();
     const license = await issueLicense(page, instanceId);
@@ -131,13 +131,21 @@ test.describe('T-595d Vendor Portal: check-in dan rilis', () => {
       .filter({ hasText: instanceId });
     await expect(installationRow).toContainText(`Versi ${older} tertinggal`);
     await expect(installationRow).toContainText(`Rilis terbaru ${newer}`);
-    await page.screenshot({ path: shot('02-instalasi-tertinggal'), fullPage: true });
+    await page.screenshot({
+      path: shot('02-instalasi-tertinggal'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     await installationRow.getByRole('button', { name: `Check-in ${institution}` }).click();
     const history = page.getByRole('dialog');
     await expect(history.getByRole('row').nth(1)).toContainText(older);
     await expect(history.getByRole('row').nth(1)).toContainText(ip);
-    await page.screenshot({ path: shot('03-riwayat-check-in'), fullPage: true });
+    await page.screenshot({
+      path: shot('03-riwayat-check-in'),
+      fullPage: true,
+      animations: 'disabled',
+    });
     await page.keyboard.press('Escape');
 
     await installationRow.getByRole('button', { name: 'Lisensi', exact: true }).click();

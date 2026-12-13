@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import type { VenueId } from '@indoor/domain';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,7 +27,9 @@ describe.runIf(url && anonKey && serviceKey)('publish minimal dan snapshot Visit
 
   afterAll(async () => {
     if (venueId) await service.from('venues').delete().eq('id', venueId);
-    await service.storage.from('snapshots').remove([`${venueId}/v1.json`, `${venueId}/v2.json`]);
+    await service.storage
+      .from('snapshots')
+      .remove([`${venueId}/v1.json`, `${venueId}/v2.json`, `${venueId}/v1.graph.json.gz`]);
     await service.storage.from('snapshots').remove([`${venueId}/latest.json`]);
     for (const id of userIds) await service.auth.admin.deleteUser(id);
   });
@@ -155,6 +158,11 @@ describe.runIf(url && anonKey && serviceKey)('publish minimal dan snapshot Visit
     expect(snapshot.graphPath).toBe('v1.graph.json');
     const graph = await visitor.snapshots.graph(venueId, snapshot.graphPath ?? '');
     expect(Array.isArray(graph.nodes)).toBe(true);
+    // Salinan gzip disajikan gateway apa adanya, jadi isinya harus sama persis dengan graf.
+    const gz = await service.storage.from('snapshots').download(`${venueId}/v1.graph.json.gz`);
+    expect(gz.error).toBeNull();
+    const unzipped = gunzipSync(Buffer.from(await (gz.data as Blob).arrayBuffer())).toString();
+    expect(JSON.parse(unzipped)).toEqual(graph);
     const json = JSON.stringify(snapshot);
     expect(json).not.toContain('Jl. Kenari');
     expect(json).not.toContain('@publish.test');

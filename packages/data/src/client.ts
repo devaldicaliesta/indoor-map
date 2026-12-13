@@ -65,7 +65,12 @@ import {
   createPublicationsRepository,
   type PublicationsRepository,
 } from './repositories/publications';
+import {
+  createPublishSchedulesRepository,
+  type PublishSchedulesRepository,
+} from './repositories/publish-schedules';
 import { createSnapshotsRepository, type SnapshotsRepository } from './repositories/snapshots';
+import { createSsoRepository, type SsoRepository } from './repositories/sso';
 import {
   createSystemHealthRepository,
   type SystemHealthRepository,
@@ -130,6 +135,7 @@ export interface DataClient {
   originPoints: OriginPointsRepository;
   profiles: ProfilesRepository;
   publications: PublicationsRepository;
+  publishSchedules: PublishSchedulesRepository;
   snapshots: SnapshotsRepository;
   /** Kesehatan sistem dari agen server (T-597); hanya Super Admin. */
   systemHealth: SystemHealthRepository;
@@ -138,6 +144,7 @@ export interface DataClient {
   tours: TourProgressRepository;
   integrations: IntegrationsRepository;
   trial: TrialRepository;
+  sso: SsoRepository;
   users: UsersRepository;
   /** Dasbor vendor trial ter-hosting; hanya staf vendor ber-aal2 yang dilayani server. */
   vendor: VendorRepository;
@@ -183,12 +190,14 @@ export function createRepositories(db: Db, endpoint?: DataClientConfig): DataCli
     originPoints: createOriginPointsRepository(db),
     profiles,
     publications: createPublicationsRepository(db),
+    publishSchedules: createPublishSchedulesRepository(db),
     snapshots: createSnapshotsRepository(db),
     trial: createTrialRepository(db),
     systemHealth: createSystemHealthRepository(db),
     systemSettings: createSystemSettingsRepository(db),
     tours: createTourProgressRepository(db),
     integrations: createIntegrationsRepository(db),
+    sso: createSsoRepository(db, endpoint?.url ?? ''),
     users: createUsersRepository(db),
     vendor: createVendorRepository(db),
     venues: createVenuesRepository(db),

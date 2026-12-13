@@ -19,6 +19,7 @@ import { PrivacyToggle } from '../analytics/privacy-notice';
 import { SignedInAccount } from '../private/private-access';
 import { StaffSignIn } from '../private/staff-sign-in';
 import { TextModeToggle } from '../text-mode/text-mode-controls';
+import { VenueEntrances } from './venue-entrances';
 
 /** Versi peta yang sedang dibuka, waktu terbitnya dalam zona waktu venue, dan tombol tur. */
 export function VenueInfo({
@@ -70,6 +71,7 @@ export function VenueInfo({
           <dt className="text-ink-muted">{t('info.publishedAt')}</dt>
           <dd>{publishedAt}</dd>
         </dl>
+        <VenueEntrances entrances={snapshot.venue.entrances ?? []} />
         {onTour ? (
           <TourButton
             label={t('tour.button')}

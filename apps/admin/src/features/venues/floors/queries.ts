@@ -1,4 +1,4 @@
-import type { BuildingId, FloorId, FloorInput } from '@indoor/domain';
+import type { BuildingId, FloorDuplicateInput, FloorId, FloorInput } from '@indoor/domain';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { data } from '../../../app/data-client';
 
@@ -71,6 +71,23 @@ export function useSetDefaultFloor() {
   return useMutation({
     mutationFn: ({ buildingId, id }: FloorTarget & { id: FloorId }) =>
       data.floors.setDefault(buildingId, id),
+    onSuccess: (_, { buildingId }) => refresh(buildingId),
+  });
+}
+
+/** Kode unit lantai sumber: dasar saran dan pemeriksaan penggantian kode di dialog duplikasi. */
+export function useFloorUnitCodes(id: FloorId) {
+  return useQuery({
+    queryKey: ['floors', 'unit-codes', id],
+    queryFn: () => data.floors.unitCodes(id),
+  });
+}
+
+export function useDuplicateFloor() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, input }: FloorTarget & { id: FloorId; input: FloorDuplicateInput }) =>
+      data.floors.duplicate(id, input),
     onSuccess: (_, { buildingId }) => refresh(buildingId),
   });
 }

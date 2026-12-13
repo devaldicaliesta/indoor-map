@@ -7,7 +7,10 @@ import {
   parseBranding,
   parseCamera,
   parseColors,
+  parseEntrances,
+  parseFloorStack,
   parseHeights,
+  parseLabels,
   type VenueId,
   VenueIdSchema,
 } from '@indoor/domain';
@@ -16,11 +19,20 @@ import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
 import type { Db } from '../supabase';
 
-const COLUMNS = 'venue_id, default_mode, heights, colors, camera, branding';
+const COLUMNS =
+  'venue_id, default_mode, heights, colors, camera, branding, labels, entrances, stack';
 
 type DisplaySettingsRow = Pick<
   Tables<'display_settings'>,
-  'venue_id' | 'default_mode' | 'heights' | 'colors' | 'camera' | 'branding'
+  | 'venue_id'
+  | 'default_mode'
+  | 'heights'
+  | 'colors'
+  | 'camera'
+  | 'branding'
+  | 'labels'
+  | 'entrances'
+  | 'stack'
 >;
 
 export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings {
@@ -33,6 +45,9 @@ export function mapDisplaySettingsRow(row: DisplaySettingsRow): DisplaySettings 
     colors: parseColors(row.colors),
     camera: parseCamera(row.camera),
     branding: parseBranding(row.branding),
+    labels: parseLabels(row.labels),
+    entrances: parseEntrances(row.entrances),
+    stack: parseFloorStack(row.stack),
   };
 }
 
@@ -45,6 +60,15 @@ export function toDisplaySettingsUpdate(
   if (patch.colors !== undefined) update.colors = patch.colors;
   if (patch.camera !== undefined) update.camera = patch.camera;
   if (patch.branding !== undefined) update.branding = brandingJson(patch.branding);
+  if (patch.labels !== undefined) update.labels = parseLabels(patch.labels);
+  if (patch.entrances !== undefined) {
+    update.entrances = parseEntrances(patch.entrances).map((e) => ({
+      kind: e.kind,
+      name: e.name,
+      coordinates: e.coordinates,
+    }));
+  }
+  if (patch.stack !== undefined) update.stack = { ...parseFloorStack(patch.stack) };
   return update;
 }
 

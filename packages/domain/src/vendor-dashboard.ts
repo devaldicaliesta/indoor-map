@@ -235,6 +235,8 @@ export interface VendorInstallation {
   plan: string | null;
   validFrom: string | null;
   validUntil: string | null;
+  /** Lisensi terakhir instalasi ini dicabut; paket dan masa berlaku di atas milik lisensi itu. */
+  licenseRevoked: boolean;
   lastVersion: string | null;
   lastCheckinAt: string | null;
   createdAt: string;

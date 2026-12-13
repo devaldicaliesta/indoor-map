@@ -23,5 +23,9 @@ find /srv/admin /srv/visitor -type f \( -name '*.js' -o -name '*.html' -o -name 
 if grep -rlq __PANDUARAH_ /srv/admin /srv/visitor; then
   fail "penanda konfigurasi masih tersisa di build statis."
 fi
+# Kompresi sekali di sini, bukan per permintaan: Caddy menyajikan .gz (file_server precompressed)
+# sehingga pengunjung baru tidak lagi memakan CPU gateway untuk bundel JS ±2 MB (T-607).
+find /srv/admin /srv/visitor -type f -size +1k \( -name '*.js' -o -name '*.css' -o -name '*.html' \
+  -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' \) -exec gzip -9 -k -f {} +
 
 exec "$@"

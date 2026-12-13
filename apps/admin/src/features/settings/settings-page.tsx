@@ -8,7 +8,10 @@ import { FacilityTypesPanel } from '../facilities/facility-types-panel';
 import { AuditLog } from './audit-log';
 import { BrandingPanel } from './branding/branding-settings';
 import { DisplaySettingsPanel } from './display/display-settings';
+import { EntrancesPanel } from './entrances/entrances-settings';
 import { InstructionsPanel } from './instructions/instructions-panel';
+import { LabelsPanel } from './labels/labels-settings';
+import { SsoSettings } from './sso/sso-settings';
 import { SystemSettingsForm } from './system-settings-form';
 
 export function SettingsPage() {
@@ -33,8 +36,14 @@ export function SettingsPage() {
               <TabsTrigger value="branding" data-tour="settings-tab-branding">
                 Branding
               </TabsTrigger>
+              <TabsTrigger value="labels" data-tour="settings-tab-labels">
+                Label istilah
+              </TabsTrigger>
               <TabsTrigger value="instructions" data-tour="settings-tab-instructions">
                 Instruksi
+              </TabsTrigger>
+              <TabsTrigger value="entrances" data-tour="settings-tab-entrances">
+                Pintu masuk
               </TabsTrigger>
               <TabsTrigger value="access-groups" data-tour="settings-tab-access-groups">
                 Kelompok akses
@@ -42,6 +51,11 @@ export function SettingsPage() {
               {system ? (
                 <TabsTrigger value="system" data-tour="settings-tab-system">
                   Sistem
+                </TabsTrigger>
+              ) : null}
+              {system ? (
+                <TabsTrigger value="sso" data-tour="settings-tab-sso">
+                  SSO
                 </TabsTrigger>
               ) : null}
               {system ? (
@@ -80,6 +94,16 @@ export function SettingsPage() {
                 />
               )}
             </TabsContent>
+            <TabsContent value="labels">
+              {venue ? (
+                <LabelsPanel venueId={venue.id} />
+              ) : (
+                <EmptyState
+                  title="Belum ada venue"
+                  description="Buat venue di menu Venue untuk mengatur label istilahnya."
+                />
+              )}
+            </TabsContent>
             <TabsContent value="instructions">
               {venue ? (
                 <InstructionsPanel venueId={venue.id} />
@@ -87,6 +111,16 @@ export function SettingsPage() {
                 <EmptyState
                   title="Belum ada venue"
                   description="Buat venue di menu Venue untuk mengatur teks instruksinya."
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="entrances">
+              {venue ? (
+                <EntrancesPanel venueId={venue.id} />
+              ) : (
+                <EmptyState
+                  title="Belum ada venue"
+                  description="Buat venue di menu Venue untuk menandai pintu masuknya."
                 />
               )}
             </TabsContent>
@@ -103,6 +137,11 @@ export function SettingsPage() {
             {system ? (
               <TabsContent value="system">
                 <SystemSettingsForm />
+              </TabsContent>
+            ) : null}
+            {system ? (
+              <TabsContent value="sso">
+                <SsoSettings />
               </TabsContent>
             ) : null}
             {system ? (

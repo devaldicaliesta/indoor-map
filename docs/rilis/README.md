@@ -62,19 +62,26 @@ Di mesin vendor (repo bersih, `pnpm install`, Docker, Chromium Playwright, kunci
 3. Jalankan:
    ```sh
    deploy/release.sh 2026.1.0 --public-key ~/indoor-license-keys/license-public.b64 \
-     [--push registry.vendor.id]
+     --server-uji /opt/panduarah [--push registry.vendor.id]
    ```
    Urutannya: cek versi dan tag → catatan rilis → `pnpm check` → E2E (`pnpm test:e2e`, butuh
    `supabase start` dan `pnpm db:reset`) → build image dan paket (`build-release.sh --save`) → uji
    paket instalasi di server klien tiruan (`deploy/test/uji-paket.sh`: Docker-in-Docker, tanpa
-   unduhan, `install.sh` lalu Admin, Visitor, dan API diperiksa lewat HTTPS) → tag `v<versi>`
-   dibuat di commit itu → arsip rilis. Bila satu langkah gagal, rilis berhenti tanpa membuat tag.
-   `--lewati-e2e` hanya bila E2E commit yang sama sudah hijau di CI; tercatat di `RILIS.txt`.
+   unduhan, `install.sh` lalu Admin, Visitor, dan API diperiksa lewat HTTPS) → uji beban smoke
+   dan normal (TC-LOAD-01, 02) di server uji: paket dipasang dengan `upgrade.sh` di folder
+   `--server-uji`, lalu `tests/perf/k6/run.sh smoke` dan `normal` → tag `v<versi>` dibuat di
+   commit itu → arsip rilis. Bila satu langkah gagal, rilis berhenti tanpa membuat tag.
+   `--lewati-e2e` hanya bila E2E commit yang sama sudah hijau di CI; `--lewati-beban` hanya untuk
+   perbaikan darurat yang tidak menyentuh server. Keduanya tercatat di `RILIS.txt`.
+   Server uji disiapkan sekali (paket terpasang, lisensi, Super Admin, data uji; lihat
+   `tests/perf/README.md`) dan memakai mesin yang spesifikasinya tercatat di laporan performa.
 4. `git push origin v<versi>`.
 5. Simpan `deploy/out/rilis-<versi>/` di arsip rilis vendor (penyimpanan tetap, bukan laptop):
    - `panduarah-<versi>.tar.gz` dan `.sha256`: yang dikirim ke klien;
    - `CATATAN-RILIS.md`: catatan rilis versi ini (juga ada di paket dan di Kesehatan sistem);
    - `uji-paket.log`: hasil uji paket instalasi;
+   - `uji-beban-smoke.log`, `uji-beban-normal.log`: hasil uji beban (angka lengkap di
+     `tests/perf/results/load/` mesin vendor);
    - `RILIS.txt`: versi, tag, commit, tag sebelumnya, waktu, image, dan uji yang dijalankan.
 
 Klien melihat catatan rilis di `CHANGELOG.md` paket dan di Admin → Kesehatan sistem (tiga versi

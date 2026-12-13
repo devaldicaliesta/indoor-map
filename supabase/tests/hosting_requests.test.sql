@@ -2,17 +2,21 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(19);
 
-create function pg_temp.request(p_email text, p_token text) returns uuid
+create function pg_temp.request_from(p_ip text, p_email text, p_token text) returns uuid
 language sql as $$
   select public.hosting_request_create(
     jsonb_build_object(
       'name', 'Pemohon', 'institution', 'Instansi', 'title', 'Manajer', 'email', p_email,
       'phone', '+62 812 0000 0000', 'buildingType', 'mall', 'buildingSize', 'lt5k',
       'language', 'id'),
-    '203.0.113.7', p_token)
+    p_ip, p_token)
 $$;
+
+-- Tiap pemohon memakai IP sendiri agar batas kiriman per IP tidak ikut teruji di sini.
+create function pg_temp.request(p_email text, p_token text) returns uuid
+language sql as $$ select pg_temp.request_from('ip-' || p_token, p_email, p_token) $$;
 
 create function pg_temp.outcome(p_token text) returns text
 language sql as $$ select outcome from public.hosting_request_verify(p_token) $$;
@@ -70,6 +74,20 @@ select public.hosting_request_requeue(
 select is(
   (select status from hosting.trial_requests where email = 'b.dua@gmail.com'),
   'queued', 'Gagal provisioning: kembali ke antrean');
+
+-- ---- Batas per IP ----
+-- Batas diperiksa di database agar berlaku untuk semua worker Edge Function sekaligus.
+select pg_temp.request_from('198.51.100.9', 'banjir' || n || '@contoh.net', 'hash-banjir-' || n)
+from generate_series(1, 5) n;
+select is(
+  pg_temp.request_from('198.51.100.9', 'banjir6@contoh.net', 'hash-banjir-6'),
+  null, 'Kiriman keenam dari satu IP dalam semenit ditolak');
+select is(
+  (select count(*)::int from hosting.trial_requests where ip = '198.51.100.9'), 5,
+  'Kiriman yang ditolak tidak disimpan');
+select isnt(
+  pg_temp.request_from('198.51.100.10', 'lain@contoh.net', 'hash-lain'),
+  null, 'IP lain tetap diterima');
 
 -- ---- Hanya service role ----
 set local role authenticated;

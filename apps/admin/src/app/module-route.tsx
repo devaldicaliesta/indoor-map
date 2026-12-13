@@ -12,6 +12,7 @@ import { HelpLink } from '../features/help/help-link';
 import { helpSlugFor } from '../features/help/slugs';
 import { TermHint } from '../features/help/term-hint';
 import { useCurrentProfile } from './auth/current-profile';
+import { useModuleLabel } from './module-label';
 import { MODULE_NAV } from './navigation';
 import { MODULE_TOURS } from './page-tours';
 import { AdminTourButton } from './tour';
@@ -26,13 +27,14 @@ export function ModuleRoute({
   children: (access: ModuleAccess) => ReactNode;
 }) {
   const profile = useCurrentProfile().data;
+  const label = useModuleLabel(module);
   const access = profile ? moduleAccessFor(profile, module) : null;
   if (!access) {
     return (
       <div className="p-6">
         <EmptyState
           title="Tidak punya akses"
-          description={`Menu ${MODULE_NAV[module].label} tidak tersedia untuk role Anda. Hubungi Super Admin jika Anda membutuhkannya.`}
+          description={`Menu ${label} tidak tersedia untuk role Anda. Hubungi Super Admin jika Anda membutuhkannya.`}
         />
       </div>
     );
@@ -59,11 +61,12 @@ export function ModulePage({
   children: ReactNode;
 }) {
   const { venue } = useSelectedVenue();
+  const label = useModuleLabel(module);
   const term = MODULE_TERMS[module];
   return (
     <div className="grid gap-4 p-(--panel-padding)">
       <div className="flex items-baseline gap-3">
-        <h1 className="font-bold text-xl">{MODULE_NAV[module].label}</h1>
+        <h1 className="font-bold text-xl">{label}</h1>
         {term ? <TermHint term={term} /> : null}
         {venue && !INSTALLATION_MODULES.has(module) ? (
           <span className="text-ink-muted">{venue.name}</span>

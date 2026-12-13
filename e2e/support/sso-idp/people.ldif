@@ -1,0 +1,20 @@
+# Akun direktori uji: Sari didaftarkan sebagai akun SSO Editor di Admin, Budi tidak didaftarkan.
+dn: ou=people,dc=kampus,dc=test
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=sari,ou=people,dc=kampus,dc=test
+objectClass: inetOrgPerson
+uid: sari
+cn: Sari
+sn: Wulandari
+mail: sari@kampus.test
+userPassword: SandiDirektori-2026
+
+dn: uid=budi,ou=people,dc=kampus,dc=test
+objectClass: inetOrgPerson
+uid: budi
+cn: Budi
+sn: Hartono
+mail: budi@kampus.test
+userPassword: SandiDirektori-2026

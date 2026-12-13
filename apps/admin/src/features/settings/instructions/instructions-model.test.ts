@@ -31,5 +31,8 @@ describe('template instruksi', () => {
     expect(previewInstruction('exit_building', { id: 'x', en: 'Exit {building}' }, 'en')).toBe(
       'Exit Main Building',
     );
+    const landmark = { id: 'setelah {landmark}', en: 'after {landmark}' };
+    expect(previewInstruction('landmark', landmark, 'id')).toBe('setelah Atrium Utama');
+    expect(previewInstruction('landmark', landmark, 'en')).toBe('after Main Atrium');
   });
 });

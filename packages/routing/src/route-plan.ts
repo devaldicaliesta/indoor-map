@@ -1,6 +1,7 @@
 import { findRoute } from './find-route';
 import type { RouteGraph } from './graph';
 import { type RouteStep, routeSteps } from './instructions';
+import { routeLandmarks } from './landmarks';
 import type { RouteOptions } from './options';
 import type { RouteData } from './route-data';
 import { type RouteGap, routeGap } from './route-gap';
@@ -51,7 +52,8 @@ export function planRoute(
   }
   const result = findRoute(graph, origin, destination, options);
   if (result.ok) {
-    return { ok: true, route: result, steps: routeSteps(result, data.floors), origin, destination };
+    const steps = routeSteps(result, data.floors, routeLandmarks(data.features.features));
+    return { ok: true, route: result, steps, origin, destination };
   }
   const { reason, blockingClosureIds } = result;
   // Penutupan dan jam buka bersifat sementara: jaringan jalurnya utuh, tidak ada celah untuk dicari.

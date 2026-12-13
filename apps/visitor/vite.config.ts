@@ -86,6 +86,18 @@ export default defineConfig({
               cacheName: 'snapshots',
               networkTimeoutSeconds: 3,
               expiration: { maxEntries: 20 },
+              // Server penuh (gateway 503, batas laju 429) atau galat 5xx dianggap gagal jaringan,
+              // agar peta tersimpan yang dipakai alih-alih halaman galat (T-607).
+              plugins: [
+                {
+                  fetchDidSucceed: async ({ response }) => {
+                    if (response.status === 429 || response.status >= 500) {
+                      throw new Error(`snapshot ${response.status}`);
+                    }
+                    return response;
+                  },
+                },
+              ],
             },
           },
           {

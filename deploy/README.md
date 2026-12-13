@@ -105,6 +105,58 @@ tiga tahun per rilis, jadi daftar `licenses/os-packages/` setiap rilis ikut diar
   internet, kecuali check-in lisensi online ke vendor.
 - Jam server disinkronkan NTP (lisensi menolak jam yang mundur)
 
+### Ukuran server
+
+Jumlah pengunjung bersamaan yang dilayani dengan longgar, dari uji beban T-607
+(`docs/laporan-performa.md`, Uji beban F2). Pengunjung bersamaan berarti orang yang sedang membuka
+peta: rata-rata 3 menit, setengahnya pengunjung baru, semua membaca penutupan dan event tiap
+menit. Angka itu sudah termasuk 20 Admin yang bekerja dan 10 Info Point.
+
+| Server | Pengunjung bersamaan | Dasar angka |
+| --- | --- | --- |
+| 2 vCPU, 4 GB RAM (di bawah spesifikasi minimum, untuk venue kecil) | ± 3.000 | Diukur: CPU jenuh di ± 6.000, respons > 5 s di ± 7.500 |
+| 4 vCPU, 8 GB RAM | ± 6.000 | Perkiraan dari angka 2 vCPU |
+| 8 vCPU, 16 GB RAM | ± 12.000 | Perkiraan dari angka 2 vCPU |
+
+Angka di atas menyisakan separuh CPU untuk publish, konversi denah CAD, backup, dan lonjakan
+mendadak. Beberapa hal lain juga perlu diperhitungkan:
+
+- **Bandwidth.** Sediakan ± 6 Mbps uplink per 100 pengunjung bersamaan. Uplink 100 Mbps cukup
+  untuk ± 1.500 pengunjung, berapa pun CPU-nya.
+- **Lonjakan.** 500 pengunjung yang datang dalam 10 detik (pengumuman, jam besuk) diserap server
+  2 vCPU dalam ± 15 detik tanpa galat.
+- **Di atas kapasitas.** Server tidak mati; gateway menolak sebagian permintaan dengan pesan
+  "Server sedang sibuk" (lihat bawah).
+
+#### Batas beban di gateway
+
+Saat permintaan yang sedang dilayani satu layanan melewati batasnya, gateway menahan permintaan
+baru sampai `GATEWAY_QUEUE_SECONDS` detik. Bila tetap penuh, gateway menjawab `503` dengan pesan
+"Server sedang sibuk", bukan memutus koneksi. Visitor lalu memakai peta tersimpan dan mencoba lagi
+dengan jeda bertahap; Admin menampilkan pesan dan isian formulir tetap ada. Nilai bawaannya cukup
+untuk semua ukuran di atas. Naikkan di `.env` lalu jalankan
+`docker compose --env-file .env up -d web` hanya bila pengguna sering melihat pesan itu sementara
+CPU server masih longgar (`docker stats`).
+
+| Variabel | Bawaan | Batas permintaan bersamaan ke |
+| --- | --- | --- |
+| `GATEWAY_MAX_REST` | 200 | REST (data Admin, penutupan, event, analitik) |
+| `GATEWAY_MAX_STORAGE` | 200 | Storage (snapshot peta, gambar) |
+| `GATEWAY_MAX_AUTH` | 100 | Auth (masuk, token) |
+| `GATEWAY_MAX_FUNCTIONS` | 100 | Edge Function (publish, impor, lisensi) |
+| `GATEWAY_QUEUE_SECONDS` | 5 | Lama permintaan menunggu antrean sebelum ditolak |
+
+Layanan denah (impor DXF dan scan denah) memproses paling banyak `CAD_MAX_JOBS` berkas bersamaan
+(bawaan 2), karena satu berkas besar memakan satu inti CPU dan ratusan MB memori. Berkas lain
+menunggu giliran sampai `CAD_QUEUE_SECONDS` detik (bawaan 60), lalu Admin melihat pesan
+"Layanan denah sedang sibuk". Naikkan `CAD_MAX_JOBS` hanya di server 8 vCPU ke atas; setelah
+mengubahnya jalankan `docker compose --env-file .env up -d cad`.
+
+Analitik pengunjung (bila dinyalakan) dibatasi `ANALYTICS_RATE_PER_MINUTE` kiriman per alamat IP
+per menit (bawaan 600). Setiap pengunjung mengirim sekitar satu kiriman per menit, jadi bila lebih
+dari ±500 pengunjung bersamaan masuk lewat satu alamat NAT (mis. Wi-Fi tamu yang keluar lewat
+satu IP publik), naikkan nilai ini agar tidak ada kiriman yang ditolak.
+
 ### Jaringan
 
 Tiga nama domain mengarah ke IP server:
@@ -157,12 +209,12 @@ HTTPS, pilih salah satu saat instalasi:
    - menanyakan domain, mode HTTPS, dan alamat layanan lisensi vendor (boleh kosong untuk
      aktivasi manual);
    - membangkitkan semua rahasia di server ini, tanpa kredensial bawaan: password database,
-     JWT, kunci anon/service, dan rahasia hook email Auth `v1,whsec_…`;
+     JWT, kunci anon/service, rahasia hook email Auth `v1,whsec_…`, dan kunci SAML untuk SSO;
    - membuat `/opt/panduarah/.env` dengan izin 600;
    - memuat image dari `images.tar` (lalu menghapus arsip image itu) atau menarik image versi
      paket dari registry;
    - menjalankan layanan dan migrasi, lalu mengisi alamat Edge Function untuk database;
-   - menjadwalkan backup harian dan laporan Kesehatan sistem tiap 15 menit.
+   - menjadwalkan backup harian dan laporan Kesehatan sistem tiap 5 menit.
 
    Untuk otomasi tanpa terminal, isi variabel lingkungan `ADMIN_DOMAIN`, `VISITOR_DOMAIN`,
    `API_DOMAIN`, `TLS_MODE` (`auto`/`files`/`internal`), `ACME_EMAIL` (untuk `auto`), dan
@@ -180,6 +232,33 @@ Menjalankan `install.sh` ulang aman: `.env` yang sudah ada dipakai lagi.
 
 Alamat API dan kunci anon tidak ada di dalam image. Container `web` mengisinya ke build statis
 Admin dan Visitor setiap kali mulai, dari `.env`.
+
+### SSO (masuk dengan akun kantor)
+
+Admin bisa masuk lewat IdP SAML 2.0 milik klien: Microsoft Entra ID, Google Workspace, ADFS
+(Active Directory), Keycloak, atau IdP SAML lain. LDAP/AD dipakai lewat IdP yang membaca
+direktori itu (ADFS untuk AD, Keycloak dengan federasi LDAP); Admin tidak terhubung ke LDAP
+langsung. Jaringan tertutup tetap bisa: server tidak perlu menghubungi IdP, hanya browser
+pengguna yang perlu menjangkau keduanya.
+
+1. Di Admin, Super Admin membuka **Pengaturan → SSO** dan memberikan dua alamat di bagian "Data
+   untuk pengelola IdP" ke pengelola IdP:
+   - Entity ID/metadata: `https://<domain API>/auth/v1/sso/saml/metadata`;
+   - ACS (Reply URL): `https://<domain API>/auth/v1/sso/saml/acs`.
+
+   NameID berupa email, atau IdP mengirim atribut `email`.
+2. Pengelola IdP memberikan metadata XML IdP. Super Admin menempelnya di **Tambah penyedia**
+   beserta domain email pengguna (misalnya `rs-klien.co.id`).
+3. Super Admin mendaftarkan setiap akun SSO di **Daftarkan akun SSO**: nama, email, dan role. Role
+   ditentukan di Admin, bukan di IdP. Akun SSO memakai kuota pengguna lisensi, dan satu email
+   hanya bisa memakai password **atau** SSO.
+4. Pengguna memilih **Masuk dengan SSO** di halaman masuk dan mengetik email kantornya. Email yang
+   belum didaftarkan ditolak server walaupun berhasil masuk di IdP.
+
+Akun SSO dinonaktifkan atau dihapus di menu Pengguna; verifikasi dua langkah yang diwajibkan
+untuk role-nya tetap berlaku setelah IdP. Penyedia hanya bisa dihapus setelah semua akunnya
+dihapus. Kunci SAML (`SAML_PRIVATE_KEY` di `.env`) dibuat sekali oleh `install.sh` atau
+`upgrade.sh` dan jangan diganti: sertifikatnya ada di metadata yang sudah dipasang di IdP.
 
 ### Database PostgreSQL milik klien
 
@@ -285,9 +364,10 @@ sudo /opt/panduarah/backup.sh
 
 ### Kesehatan sistem
 
-`health-report.sh` berjalan tiap 15 menit lewat `/etc/cron.d/indoor-map-health` dan menulis ke
-database: status setiap layanan, versi aplikasi, ruang disk (direktori data Docker dan folder
-instalasi), serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin.
+`health-report.sh` berjalan tiap 5 menit lewat `/etc/cron.d/indoor-map-health` dan menulis ke
+database: status setiap layanan, versi aplikasi, beban CPU (load rata-rata 1/5/15 menit dan
+jumlah inti), RAM total dan tersedia, ruang disk (direktori data Docker dan folder instalasi),
+serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin.
 `backup.sh` mencatat hasil setiap backup (berhasil, atau langkah yang gagal). Super Admin
 melihat semuanya di Admin → **Kesehatan sistem**, bersama check-in lisensi terakhir.
 
@@ -295,11 +375,14 @@ Setiap Super Admin aktif menerima email (SMTP Pengaturan → Sistem) sekali per 
 
 - backup gagal 2 kali berturut-turut;
 - disk terpakai lebih dari 85%;
+- beban server tinggi: load 15 menit di atas jumlah inti CPU, atau RAM tersedia di bawah 10%
+  (dianggap pulih setelah load turun di bawah 80% jumlah inti dan RAM tersedia minimal 15%, agar
+  beban yang naik-turun di sekitar batas tidak mengirim email berulang);
 - sertifikat HTTPS berakhir kurang dari 14 hari lagi.
 
-Kejadian yang sudah pulih (backup berhasil, disk dikosongkan, sertifikat diperbarui) ditutup
+Kejadian yang sudah pulih (backup berhasil, disk dikosongkan, sertifikat diperbarui, beban turun) ditutup
 otomatis; kejadian berikutnya memicu email lagi. Bila halaman menyebut laporan terakhir lebih
-dari 30 menit lalu, periksa cron dan `backups/health-report.log`. Laporan manual:
+dari 15 menit lalu, periksa cron dan `backups/health-report.log`. Laporan manual:
 
 ```sh
 sudo /opt/panduarah/health-report.sh

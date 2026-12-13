@@ -22,6 +22,17 @@ describe('alertText', () => {
       'Sertifikat HTTPS server sudah atau hampir berakhir.',
     );
   });
+
+  it('beban tinggi menyebut load, jumlah inti, dan RAM tersedia', () => {
+    expect(
+      alertText({
+        kind: 'load_high',
+        details: { load_15: 2.5, cpus: 2, memory_available_percent: 40 },
+      }),
+    ).toBe(
+      'Beban server tinggi: load 15 menit 2,50 untuk 2 inti CPU, RAM tersedia 40% (batas: load di atas jumlah inti atau RAM tersedia di bawah 10%).',
+    );
+  });
 });
 
 describe('serviceStateText', () => {

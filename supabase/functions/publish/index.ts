@@ -2,7 +2,8 @@
 // bucket `snapshots` setelah lolos validasi, dengan catatan rilis opsional. Mode lain:
 // `validate` (temuan saja), `diff` (ringkasan perubahan terhadap versi aktif), `preview`
 // (snapshot draft di memori, tidak pernah ditulis ke Storage), dan `rollback` (isi versi lama
-// diterbitkan ulang sebagai versi baru).
+// diterbitkan ulang sebagai versi baru). Mode `scheduled` hanya untuk pg_cron (rahasia Vault):
+// menjalankan publish terjadwal yang jatuh tempo atas nama penjadwalnya.
 import { diffSnapshot } from '../../../packages/domain/src/diff.ts';
 import { applyEntitlements } from '../../../packages/domain/src/entitlements.ts';
 import { splitRestricted } from '../../../packages/domain/src/restricted-graph.ts';
@@ -25,7 +26,7 @@ import {
   writeLatest,
   writeRestrictedGraphs,
 } from '../_shared/snapshot-files.ts';
-import { type CallerRest, callerRest, PublishError } from './rest.ts';
+import { type CallerRest, callerRest, PublishError, serviceRest } from './rest.ts';
 import { readFloorPlans, readSource } from './source.ts';
 
 /** Fitur di lisensi berlaku; tanpa lisensi tidak ada fitur berbayar. */
@@ -125,6 +126,57 @@ interface Release {
   sourceVersion: number | null;
 }
 
+/** Pemesanan, aktivasi, dan pembatalan nomor versi: oleh pemanggil sendiri atau oleh jadwal. */
+interface Ticket {
+  begin(): Promise<Reservation | undefined>;
+  commit(publicationId: string): Promise<void>;
+  abort(publicationId: string, error: unknown): Promise<void>;
+}
+
+/** Izin Admin/Super Admin pemanggil diperiksa `publish_begin` dan `publish_commit`. */
+function callerTicket(
+  rest: CallerRest,
+  venueId: string,
+  { notes, sourceVersion }: Release,
+): Ticket {
+  return {
+    begin: async () =>
+      (
+        await rest.rpc<Reservation[]>('publish_begin', {
+          p_venue_id: venueId,
+          p_notes: notes,
+          p_source_version: sourceVersion,
+        })
+      )[0],
+    commit: (id) => rest.rpc('publish_commit', { p_publication_id: id }),
+    abort: (id) => rest.rpc('publish_abort', { p_publication_id: id }),
+  };
+}
+
+/**
+ * Pesanan atas nama penjadwal (`scheduled_publish_*`, service role). Kegagalan apa pun membuat
+ * jadwal gagal beserta audit dan notifikasinya di database.
+ */
+function scheduleTicket(service: CallerRest, scheduleId: string): Ticket {
+  return {
+    begin: async () =>
+      (
+        await service.rpc<Reservation[]>('scheduled_publish_begin', { p_schedule_id: scheduleId })
+      )[0],
+    async commit() {
+      const ok = await service.rpc<boolean>('scheduled_publish_finish', {
+        p_schedule_id: scheduleId,
+      });
+      if (!ok) throw new PublishError(409, 'conflict', 'Publish terjadwal gagal diaktifkan.');
+    },
+    abort: (_id, error) =>
+      service.rpc('scheduled_publish_finish', {
+        p_schedule_id: scheduleId,
+        p_error: error instanceof Error ? error.message : String(error),
+      }),
+  };
+}
+
 /**
  * Pesan nomor versi, tulis `v{n}.json` (dan graf terbatas lewat `snapshotBody`), aktifkan, lalu
  * perbarui `latest.json`. Pemesanan lebih dulu: izin Admin/Super Admin diperiksa di sana.
@@ -132,16 +184,11 @@ interface Release {
  * aktif tidak berubah.
  */
 async function release(
-  rest: CallerRest,
+  ticket: Ticket,
   venueId: string,
-  { notes, sourceVersion }: Release,
   snapshotBody: (version: number, publishedAt: string) => Promise<string>,
 ) {
-  const [reservation] = await rest.rpc<Reservation[]>('publish_begin', {
-    p_venue_id: venueId,
-    p_notes: notes,
-    p_source_version: sourceVersion,
-  });
+  const reservation = await ticket.begin();
   if (!reservation) throw new PublishError(502, 'unknown', 'Nomor versi tidak didapat.');
   const { publication_id: id, version } = reservation;
   const publishedAt = new Date(reservation.published_at).toISOString();
@@ -150,9 +197,9 @@ async function release(
   try {
     body = await snapshotBody(version, publishedAt);
     await upload(venueId, `${venueId}/v${version}.json`, body);
-    await rest.rpc('publish_commit', { p_publication_id: id });
+    await ticket.commit(id);
   } catch (error) {
-    await rest.rpc('publish_abort', { p_publication_id: id }).catch(() => undefined);
+    await ticket.abort(id, error).catch(() => undefined);
     throw error;
   }
 
@@ -194,25 +241,73 @@ async function restricted(write: () => Promise<void>) {
   }
 }
 
-/** Draft yang lolos validasi diterbitkan sebagai versi baru. */
-function publish(rest: CallerRest, venueId: string, notes: string | null) {
-  return release(rest, venueId, { notes, sourceVersion: null }, async (version, publishedAt) => {
+/** Snapshot draft yang lolos validasi, dibaca dengan `rest` (pemanggil atau service role). */
+function draftBody(rest: CallerRest, venueId: string) {
+  return async (version: number, publishedAt: string) => {
     const { source, findings } = await validate(rest, venueId);
     if (hasBlockingFindings(findings)) throw new BlockedError(findings);
     await restricted(() => writeRestrictedGraphs(venueId, version, splitRestricted(source).groups));
     return JSON.stringify(snapshotOf({ ...source, version, publishedAt }));
-  });
+  };
+}
+
+/** Draft yang lolos validasi diterbitkan sebagai versi baru. */
+function publish(rest: CallerRest, venueId: string, notes: string | null) {
+  return release(
+    callerTicket(rest, venueId, { notes, sourceVersion: null }),
+    venueId,
+    draftBody(rest, venueId),
+  );
+}
+
+/**
+ * Jadwal yang jatuh tempo diterbitkan satu per satu. Izin penjadwal diperiksa ulang saat
+ * pemesanan; draft dibaca dengan service role karena tidak ada sesi pengguna.
+ */
+async function runSchedules() {
+  const service = serviceRest();
+  const due = await service.rpc<{ id: string; venue_id: string }[]>('publish_schedules_due', {});
+  const results: { scheduleId: string; version?: number; error?: string }[] = [];
+  for (const { id, venue_id: venueId } of due) {
+    try {
+      const { version } = await release(
+        scheduleTicket(service, id),
+        venueId,
+        draftBody(service, venueId),
+      );
+      results.push({ scheduleId: id, version });
+    } catch (error) {
+      results.push({
+        scheduleId: id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return { results };
+}
+
+async function scheduleCaller(request: Request): Promise<boolean> {
+  const secret = request.headers.get('x-publish-schedule-secret') ?? '';
+  if (!secret) return false;
+  return serviceRest()
+    .rpc<boolean>('publish_schedule_authorized', { p_secret: secret })
+    .then((ok) => ok === true)
+    .catch(() => false);
 }
 
 /** Isi versi lama diterbitkan ulang sebagai versi baru; draft tidak disentuh. */
 function rollback(rest: CallerRest, venueId: string, sourceVersion: number, notes: string | null) {
-  return release(rest, venueId, { notes, sourceVersion }, async (version, publishedAt) => {
-    const old = await readSnapshot(venueId, sourceVersion);
-    await restricted(() => copyRestrictedGraphs(venueId, sourceVersion, version));
-    return JSON.stringify(
-      applyEntitlements({ ...old, version, publishedAt }, await licenseFeatures()),
-    );
-  });
+  return release(
+    callerTicket(rest, venueId, { notes, sourceVersion }),
+    venueId,
+    async (version, publishedAt) => {
+      const old = await readSnapshot(venueId, sourceVersion);
+      await restricted(() => copyRestrictedGraphs(venueId, sourceVersion, version));
+      return JSON.stringify(
+        applyEntitlements({ ...old, version, publishedAt }, await licenseFeatures()),
+      );
+    },
+  );
 }
 
 Deno.serve(async (request) => {
@@ -226,6 +321,14 @@ Deno.serve(async (request) => {
     sourceVersion?: unknown;
     isPrivate?: unknown;
   } | null;
+  if (input?.mode === 'scheduled') {
+    if (!(await scheduleCaller(request))) return fail(401, 'forbidden', 'Pemanggil tidak sah.');
+    try {
+      return reply(200, await runSchedules());
+    } catch (error) {
+      return fail(502, 'unknown', `Publish terjadwal gagal: ${(error as Error).message}`);
+    }
+  }
   const venueId = typeof input?.venueId === 'string' ? input.venueId : '';
   if (!UUID.test(venueId)) return fail(400, 'invalid', 'Venue yang akan diterbitkan tidak valid.');
 

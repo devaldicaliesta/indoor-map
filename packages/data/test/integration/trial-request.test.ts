@@ -105,12 +105,18 @@ describe.runIf(url && mailpit)('form trial landing page', () => {
   });
 
   it('lebih dari 5 kiriman per menit dari satu alamat ditolak 429 (TC-LND-04)', async () => {
-    // Dua kiriman sebelumnya di berkas ini + empat di test kedua sudah memakai jatah menit ini.
+    // Satu kiriman sah di test pertama + empat di sini mengisi jatah; yang kelima di sini ditolak.
+    // Batas dihitung database, jadi berlaku walau tiap kiriman dilayani worker Edge Function lain.
     const statuses: number[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       statuses.push((await send(form({ email: `laju-${i}-${suffix}@malcontoh.co.id` }))).status);
     }
     expect(statuses.at(-1)).toBe(429);
-    expect(await search(`to:"laju-2-${suffix}@malcontoh.co.id"`)).toHaveLength(0);
+    expect(await search(`to:"laju-4-${suffix}@malcontoh.co.id"`)).toHaveLength(0);
+    expect(
+      sql(
+        `select count(*) from hosting.trial_requests where email = 'laju-4-${suffix}@malcontoh.co.id'`,
+      ),
+    ).toBe('0');
   });
 });

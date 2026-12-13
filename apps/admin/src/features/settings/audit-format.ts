@@ -7,6 +7,7 @@ import {
   auditValueText,
   type PermissionModule,
 } from '@indoor/domain';
+import { inVenueTime } from '../../app/format';
 import { PERMISSION_MODULE_LABELS, ROLE_LABELS } from '../../app/navigation';
 
 export const AUDIT_LABELS: Record<AuditAction, string> = {
@@ -17,6 +18,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   user_deactivated: 'Pengguna dinonaktifkan',
   publish: 'Publish',
   rollback: 'Rollback',
+  publish_scheduled: 'Publish dijadwalkan',
+  publish_schedule_cancelled: 'Jadwal publish dibatalkan',
+  publish_schedule_failed: 'Publish terjadwal gagal',
   license_changed: 'Lisensi berubah',
   settings_changed: 'Pengaturan diubah',
   edit_lock_taken_over: 'Kunci edit diambil alih',
@@ -33,6 +37,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   mfa_recovery_used: 'Masuk dengan kode cadangan',
   mfa_recovery_failed: 'Kode cadangan salah',
   mfa_reset: '2FA direset',
+  sso_account_registered: 'Akun SSO didaftarkan',
+  sso_provider_added: 'Penyedia SSO ditambah',
+  sso_provider_removed: 'Penyedia SSO dihapus',
   location_bulk_edit: 'Edit massal lokasi',
   location_bulk_undo: 'Edit massal diurungkan',
   api_key_created: 'Kunci API dibuat',
@@ -44,6 +51,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   webhook_updated: 'Webhook diubah',
   webhook_deleted: 'Webhook dihapus',
   webhook_secret_rotated: 'Rahasia webhook diganti',
+  floor_duplicated: 'Lantai diduplikasi',
   data_created: 'Data ditambah',
   data_updated: 'Data diubah',
   data_deleted: 'Data dihapus',
@@ -138,6 +146,7 @@ const FIELD_LABELS: Record<string, string> = {
   title_en: 'judul (EN)',
   timezone: 'zona waktu',
   address: 'alamat',
+  labels: 'label istilah',
 };
 
 export const auditFieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -222,6 +231,18 @@ function describeDetails(event: AuditEvent): string {
       return `${modulesLabel(details.from)} → ${modulesLabel(details.to)}`;
     case 'user_data_exported':
       return event.target ? '' : 'Pengguna terhapus';
+    case 'sso_account_registered':
+      return event.target
+        ? roleLabel(details.role)
+        : `Pengguna terhapus (${roleLabel(details.role)})`;
+    case 'sso_provider_added':
+    case 'sso_provider_removed':
+      return [
+        Array.isArray(details.domains) ? details.domains.join(', ') : '',
+        typeof details.entity_id === 'string' ? details.entity_id : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'user_data_deleted':
       // Profilnya sudah tidak ada, jadi sasaran ditampilkan lewat role yang dicatat.
       return `Pengguna terhapus (${roleLabel(details.role)})`;
@@ -245,10 +266,23 @@ function describeDetails(event: AuditEvent): string {
       return [
         version && `${version}${source}`,
         typeof details.venue === 'string' ? details.venue : '',
+        typeof details.schedule_id === 'string' ? 'sesuai jadwal' : '',
       ]
         .filter(Boolean)
         .join(' · ');
     }
+    case 'publish_scheduled':
+    case 'publish_schedule_cancelled':
+    case 'publish_schedule_failed':
+      return [
+        typeof details.venue === 'string' ? details.venue : '',
+        typeof details.run_at === 'string'
+          ? `jadwal ${inVenueTime(details.run_at, typeof details.timezone === 'string' ? details.timezone : 'Asia/Jakarta')}`
+          : '',
+        typeof details.error === 'string' ? details.error : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'license_changed':
       return [
         typeof details.license_id === 'string' ? details.license_id : '',
@@ -285,6 +319,15 @@ function describeDetails(event: AuditEvent): string {
     case 'api_closure_created':
     case 'api_closure_ended':
       return [details.api_key, details.reason].filter(Boolean).join(' · ');
+    case 'floor_duplicated':
+      return [
+        typeof details.source_name === 'string' && typeof details.name === 'string'
+          ? `${details.source_name} → ${details.name}`
+          : '',
+        typeof details.features === 'number' ? `${details.features} objek peta` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'info_point_paired':
     case 'info_point_unpaired':
     case 'info_point_reload':

@@ -10,7 +10,11 @@ import {
   POINT_STYLE,
   VACANT_UNIT,
 } from './defaults';
-import { FLOOR_3D_SOURCE_ID, ROOM_KINDS as ROOM_KINDS_3D } from './extrude';
+import {
+  FLOOR_3D_SOURCE_ID,
+  FLOOR_3D_STACK_SOURCE_ID,
+  ROOM_KINDS as ROOM_KINDS_3D,
+} from './extrude';
 import { LABEL_SOURCE_ID, type LabelFont, labelFontFaces, labelLayer } from './layers/labels';
 import { FACILITY_ICON_COLORS, FACILITY_ICON_PREFIX } from './sprites';
 
@@ -20,7 +24,12 @@ export const FLOOR_SOURCE_ID = 'floor';
 export interface MapDisplay {
   heights?: Partial<Record<FeatureKind, number>>;
   colors?: Partial<Record<FeatureKind, string>>;
+  /** Kepekatan lantai bertumpuk di atas lantai aktif (3D). */
+  stackOpacity?: number;
 }
+
+/** Kepekatan lantai bertumpuk bila venue tidak mengaturnya. */
+export const DEFAULT_STACK_OPACITY = 0.25;
 
 /** Id layer yang dipakai setViewMode dan editor. */
 export const LAYER_IDS = {
@@ -32,6 +41,7 @@ export const LAYER_IDS = {
   walls: 'floor-walls',
   extrusion: 'floor-extrusion',
   extrusionEdges: 'floor-extrusion-edges',
+  stack: 'floor-3d-stack',
   points: 'floor-points',
   facilities: 'floor-facilities',
 } as const;
@@ -55,6 +65,7 @@ export const LAYERS_2D_ONLY = [
 export const LAYERS_3D_ONLY = [
   LAYER_IDS.extrusion,
   LAYER_IDS.extrusionEdges,
+  LAYER_IDS.stack,
   HIGHLIGHT_LAYER_IDS.extrusion,
 ];
 
@@ -226,6 +237,19 @@ export function buildStyleLayers(display: MapDisplay = {}): LayerSpecification[]
       },
     },
     {
+      // Lantai di atas lantai aktif; kepekatan berlaku per layer, jadi layer sendiri.
+      id: LAYER_IDS.stack,
+      type: 'fill-extrusion',
+      source: FLOOR_3D_STACK_SOURCE_ID,
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-extrusion-color': extrusionColor(display),
+        'fill-extrusion-height': ['get', 'extrude'],
+        'fill-extrusion-base': ['get', 'base'],
+        'fill-extrusion-opacity': display.stackOpacity ?? DEFAULT_STACK_OPACITY,
+      },
+    },
+    {
       id: LAYER_IDS.points,
       type: 'circle',
       source,
@@ -298,6 +322,7 @@ export function buildStyle(
     sources: {
       [FLOOR_SOURCE_ID]: { type: 'geojson', data: emptyCollection() },
       [FLOOR_3D_SOURCE_ID]: { type: 'geojson', data: emptyCollection() },
+      [FLOOR_3D_STACK_SOURCE_ID]: { type: 'geojson', data: emptyCollection() },
       ...(labelFont ? { [LABEL_SOURCE_ID]: { type: 'geojson', data: emptyCollection() } } : {}),
     },
     layers: [

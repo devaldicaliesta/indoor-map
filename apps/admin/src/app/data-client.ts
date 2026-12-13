@@ -2,6 +2,8 @@ import { createDataClient } from '@indoor/data';
 
 // Disimpan sebelum klien dibuat: supabase-js membaca lalu membersihkan hash tautan reset.
 export const initialAuthRedirectHash = window.location.hash;
+// Galat SSO datang sebagai query di Site URL (`/`); guard sesi lalu mengalihkan ke /login.
+export const initialAuthRedirectSearch = window.location.search;
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
