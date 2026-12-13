@@ -28,7 +28,7 @@ Tanggal: 2026-10-05. Cara mengulang: `tests/perf/README.md`. Angka mentah: `test
 | NFR-PERF-02 rute ≤ 500 ms, HP kelas menengah | 206 ms (rute terjauh GF → L9 lewat lift, dari ketukan sampai daftar langkah tampil) | Lulus |
 | NFR-PERF-03 editor lancar dengan 1.000 fitur | Geser peta 18,7 fps = 61% dari lantai kosong (30,7 fps); geser fitur 28 fps; lantai terbuka dalam 1,2 s | Lulus (ambang T-108: > 35%) |
 | NFR-PERF-04 publish ≤ 60 s | 5,8 s | Lulus |
-| NFR-CAP-01 200 pengunjung + 20 Admin bersamaan | Lihat bagian Uji beban | Lulus |
+| NFR-CAP-01 200 pengunjung + 20 Admin bersamaan | Lihat bagian Uji beban R4 dan Uji beban F2 | Lulus |
 | NFR-COMP-01/02 browser dan perangkat | Lihat bagian Matriks browser | Lulus, dengan catatan |
 | NFR-USE-01 axe tanpa pelanggaran serius | 0 pelanggaran di 15 halaman | Lulus setelah perbaikan |
 
@@ -127,7 +127,9 @@ Belum dikerjakan, karena butuh perangkat fisik dan penguji manusia:
 2. Uji manual daftar periksa `tests/perf/specs/compat.compat.ts` di Firefox, Edge, Safari macOS, iOS 15, dan Android 10.
 3. Bukti di `e2e/evidence/T-513/`.
 
-## Uji beban (k6, `tests/perf/k6/load.js`)
+## Uji beban R4 (T-412)
+
+Skrip `load.js` di bagian ini diganti skenario per profil di T-607; lihat bagian Uji beban F2.
 
 Skenario:
 
@@ -151,6 +153,114 @@ gagal, tetapi unduhan snapshot p95 naik ke 12 detik. Penyebabnya, Caddy mengompr
 untuk setiap permintaan. Kini `latest.json` hanya 1,1 MB mentah, dan graf diunduh setelah peta
 tampil. Bila lonjakan serentak tetap terlalu berat di server klien, berkas graf bisa disimpan
 dalam bentuk sudah terkompresi.
+
+## Uji beban F2 (T-607)
+
+Tanggal: 2026-12-13. Versi: 2026.1.0-rc.2 (paket instalasi dari branch T-607). Cara mengulang:
+`tests/perf/README.md` bagian k6. Bukti dan angka mentah: `e2e/evidence/T-607/`.
+
+### Lingkungan
+
+- **Server.** Paket instalasi `deploy/` di Docker, HTTPS dari CA internal Caddy. Semua container
+  instalasi dikunci ke **2 vCPU** (`docker update --cpuset-cpus 0-1`), RAM tanpa batas (mesin
+  16 GB, terpakai < 2 GB). Ini meniru server 2 vCPU; mesinnya mesin cloud bersama, bukan server
+  klien khusus.
+- **k6.** `grafana/k6:2.4.0` di 2 inti lain (`--cpuset-cpus 2-3`) di mesin yang sama, lewat
+  loopback. Satu run awal (smoke dan normal) memakai 4 vCPU bersama dengan k6.
+- **Data.** Venue besar uji (`tests/perf/src/large-venue.ts`): 10 lantai, 2.000 fitur, 490
+  lokasi, graf 20.000 edge. `latest.json` 1,1 MB mentah, berkas graf 6,2 MB mentah (1,6 MB
+  terkompresi).
+- **Pengunjung k6 = kasus terburuk.** Setiap pengunjung baru membuka halaman, `latest.json`, dan
+  berkas graf **tanpa cache**, lalu membaca penutupan dan event tiap menit dan mengirim
+  analitik. Di HP nyata, kunjungan ulang memakai cache service worker sehingga jauh lebih
+  ringan.
+- **Pemantauan.** `tests/perf/k6/stats.sh`: CPU dan RAM per container serta koneksi database
+  tiap 10 detik. Persentase CPU dihitung terhadap satu inti, jadi 2 vCPU penuh = 200%.
+
+### Hasil per jenis uji (2 vCPU)
+
+| Uji (test case) | Beban | Hasil | Status |
+| --- | --- | --- | --- |
+| Smoke (TC-LOAD-01) | 10 pengunjung + 2 Admin, 1 menit | 0 dari 210 request gagal, p95 116 ms | Lulus |
+| Normal (TC-LOAD-02) | 200 pengunjung + 10 Admin editor + 10 Admin tabel + 10 Info Point, 10 menit | 0 dari 22.416 gagal. p95: API 19 ms, snapshot 150 ms, graf 466 ms, tabel 158 ms, halaman 5 ms | Lulus (target API < 1 s, snapshot < 2 s, graf < 5 s) |
+| Puncak (TC-LOAD-03) | 1.000 pengunjung + 20 Admin, 10 menit | Setelah perbaikan: 0 dari 69.391 gagal; p95 API 111 ms, snapshot 376 ms, graf 1,3 s, tabel 339 ms; tanpa container restart. Sebelum perbaikan: 1 dari 68.236 gagal (503 "sibuk"), p95 graf 3,6 s. Cari dan rute berjalan di HP dari snapshot dan graf yang sudah terunduh, jadi tidak menambah beban server | Lulus (< 5%) |
+| Lonjakan (TC-LOAD-04) | 20 pengunjung tetap, lalu 0 → 500 dalam 10 detik | Pengunjung yang sudah membuka peta: 0 gagal; p95 naik ke 5,4 s selama ±30 detik lalu kembali < 200 ms dalam 45 detik. Pengunjung baru: 3,4% unduhan snapshot/graf dijawab 503 "sibuk" (dicoba lagi otomatis oleh Visitor) | Lulus, dengan catatan |
+| Ketahanan (TC-LOAD-05) | Normal, 4 jam | Belum dijalankan di sini; menunggu server uji khusus (T-607b) | Ditunda |
+| Titik batas (TC-LOAD-06) | Naik 0 → 4.000 dalam 30 menit, berhenti saat gagal > 5% atau p95 > 5 s | ±1.550 pengunjung bersamaan (setelah perbaikan; sebelumnya ±1.300) | Lulus, angka di `deploy/README.md` |
+| Publish saat ramai (TC-LOAD-07) | Publish venue besar di tengah uji normal | Publish 2,6 s; 0 request pengunjung gagal sebelum dan sesudahnya | Lulus |
+| Bacaan tiap menit (TC-LOAD-08) | Penutupan dan event oleh 200 pengunjung + 10 Info Point | CPU database rata-rata 27%, p95 53%, maks 62% dari satu inti | Lulus (< 70%) |
+| Analitik (TC-LOAD-09) | Kiriman batch 1.000 pengunjung (uji puncak) | 5.535 kiriman batch, semuanya diterima (202), p95 228 ms; CPU database p95 53% dari satu inti | Lulus |
+| Info Point (TC-LOAD-10) | 10 Info Point (heartbeat 30 s) di uji normal | 0 gagal; tidak terlihat di beban database. 50 perangkat belum diuji | Sebagian, sisanya T-607b |
+| Tabel server (TC-LOAD-11) | 10 Admin mengganti filter tabel lokasi dan log audit tiap 2–5 s | p95 158 ms, maks 822 ms | Lulus (< 1 s) |
+| API upsert + webhook (TC-LOAD-12) | — | Belum ada skenario | Ditunda (T-607b) |
+| Login bersamaan (TC-LOAD-13) | 20 Admin login email + password serentak | Semua masuk; maks 1,58 s, p95 1,56 s. SSO dan 2FA belum ada skenario | Lulus untuk email + password; SSO/2FA ditunda (T-607b) |
+| Scan denah (TC-LOAD-14) | — | Belum ada skenario | Ditunda (T-607b) |
+| Kelebihan beban (TC-LOAD-15) | 3.000 pengunjung (±2× titik batas) selama 3 menit, lalu 20 pengunjung 2 menit | Setelah perbaikan: 7.626 dari 53.821 request (14%) ditolak 503 "server sedang sibuk", 0 galat lain (putus, habis waktu, atau 5xx lain); 20 pengunjung sesudahnya 0 gagal, p95 21 ms; tanpa container restart. Run pertama sebelum perbaikan: 1,4% galat tidak rapi (lihat Hambatan 2 dan 3) | Lulus |
+| Landing diserbu (TC-LOAD-16) | — | Situs vendor, bukan paket klien; belum ada skenario | Ditunda (T-607b) |
+| Pemantauan (TC-LOAD-17) | — | Angka diambil dari `docker stats`; halaman Kesehatan sistem belum dicek saat beban | Ditunda (T-607b) |
+
+Satu run awal di 4 vCPU yang dipakai bersama k6 memberi angka normal yang mirip: 0 dari 22.537
+gagal, p95 API 11 ms, snapshot 71 ms, graf 250 ms.
+
+### Hambatan dan perbaikan
+
+1. **Kompresi berkas graf di gateway.** Caddy mengompresi ulang berkas graf 6,2 MB untuk setiap
+   unduhan. Pada uji titik batas, CPU Caddy mencapai 197% (dua inti penuh) dan inilah yang
+   pertama habis. Perbaikan: level kompresi tercepat (`zstd fastest`, `gzip 1`) di
+   `deploy/Caddyfile`.
+
+   | Ukuran | Sebelum (`zstd`/`gzip` bawaan) | Sesudah (tercepat) |
+   | --- | --- | --- |
+   | 60 unduhan graf, 20 paralel, satu inti | 4,8 s | 2,2 s |
+   | Ukuran graf terkompresi (zstd / gzip) | 1,63 / 1,69 MB | 1,57 / 1,72 MB |
+   | Titik batas: p95 pada ±1.330 pengunjung | 3,3 s | 0,27 s |
+   | Titik batas: p95 pada ±1.460 pengunjung | 8,5 s (gagal 1%) | 0,6 s (gagal 0%) |
+   | Titik batas: kapasitas (p95 < 5 s, gagal < 5%) | ±1.300 | ±1.550 |
+   | CPU Caddy p95 / maks saat titik batas | 154% / 197% | 75% / 117% |
+   | Lonjakan: p95 halaman / API pengunjung baru | 4,6 s / 2,8 s | 0,13 s / 0,19 s |
+   | Lonjakan: penolakan "sibuk" | 4,8% | 3,4% |
+
+   Hambatan berikutnya adalah Storage (satu proses Node.js, CPU sampai 100–115%) yang mengirim
+   snapshot dan graf. Bila perlu kapasitas lebih per inti, langkah berikutnya adalah menyimpan
+   berkas graf yang sudah terkompresi saat publish, atau cache berkas di gateway (T-607b).
+2. **Analitik menjawab 400 saat database sibuk.** Di uji titik batas, 69 kiriman analitik
+   dijawab 400 ("tidak valid") padahal penyebabnya gateway internal sibuk; pembacaan
+   pengaturan analitik menjawab 503 tanpa kode sibuk. Kini fungsi `analytics` menjawab 503
+   `SERVER_BUSY` untuk galat 5xx/429 dari database, pada kiriman maupun pengaturan.
+3. **Storage menjawab 544.** Saat kelebihan beban, Storage menjawab 544 (terlalu lama menunggu
+   koneksi database) untuk 110 unduhan snapshot dan graf, kode yang tidak dikenal browser. Kini
+   gateway mengubah 544 dari Storage menjadi 503 "server sedang sibuk", sehingga Visitor
+   memakai peta tersimpan dan mencoba lagi. Kelebihan beban: galat tidak rapi 1,43% → 0%.
+4. **Isi data uji dengan audit (T-601a).** Pengisian venue besar sebelumnya satu baris per insert
+   dan kena `statement_timeout` karena trigger audit per baris. Kini diisi per 1.000 baris
+   (`packages/data/test/support/full-venue.ts`): 44,9 s.
+
+### Perilaku saat kelebihan beban
+
+- **Gateway.** Setiap rute API (auth, rest, storage, functions) dibatasi `GATEWAY_MAX_REQUESTS`
+  permintaan yang sedang berjalan ke layanan di belakangnya (bawaan 256). Di atas batas itu,
+  Caddy langsung menjawab 503 JSON `{"code":"SERVER_BUSY","message":"Server sedang sibuk. Coba
+  lagi sebentar lagi."}` dengan `Retry-After: 5`, alih-alih menumpuk antrean sampai layanan
+  kehabisan memori.
+- **Visitor.** Permintaan yang gagal karena jaringan atau sibuk dicoba lagi sampai 5 kali dengan
+  jeda acak yang berlipat dua setiap kali (±1, 2, 4, 8, 16 s; paling lama 30 s). Service worker memakai `latest.json`
+  tersimpan bila server menjawab 429 atau 5xx, jadi peta tetap terbuka dengan versi terakhir.
+- **Admin.** Simpan fitur dan graf yang gagal tetap di antrean (tidak hilang) dan dicoba lagi
+  otomatis bila galatnya sementara, dengan jeda yang sama; tombol "Gagal, coba lagi" tetap ada.
+
+### Temuan lain
+
+- **Batas laju analitik per alamat IP** (`ANALYTICS_RATE_PER_MINUTE`, bawaan 600/menit). Bila
+  banyak HP keluar lewat satu NAT (Wi-Fi tamu), mereka berbagi batas ini. Uji puncak (1.000 pengunjung,
+  semua dari satu IP) mengirim ±550 batch per menit, sudah mendekati batas. Untuk Wi-Fi tamu
+  yang sangat ramai, naikkan nilai ini di `.env` (kini diteruskan `deploy/compose.yml`; sebelumnya
+  nilai di `.env` tidak sampai ke fungsi).
+- **Pengisian data uji 4× lebih lambat** daripada T-412 (44,9 s vs 10,9 s), karena trigger
+  audit. Ini hanya terasa saat impor massal; ditindaklanjuti bersama skenario upsert API di
+  T-607b.
+- **Batas mesin uji.** Pada ±1.700 pengunjung, proxy port Docker di loopback mesin uji berhenti
+  (`Userland proxy exited early`). Ini bagian rangkaian uji, bukan paket instalasi; angka
+  titik batas diambil sebelum titik itu.
 
 ## Matriks browser (`tests/perf/playwright.compat.config.ts`)
 

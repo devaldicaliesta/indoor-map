@@ -1,0 +1,100 @@
+# Titik batas 2 vCPU, per menit (pengunjung maks, jumlah request, p95 ms, % gagal)
+
+## Sebelum perbaikan kompresi (breakpoint-2v)
+min  0 vus=  131 n=   909 p95=122 fail%=0.00
+min  1 vus=  264 n=  1158 p95=94 fail%=0.00
+min  2 vus=  397 n=  2165 p95=136 fail%=0.00
+min  3 vus=  531 n=  2562 p95=134 fail%=0.00
+min  4 vus=  664 n=  3444 p95=148 fail%=0.00
+min  5 vus=  797 n=  3953 p95=150 fail%=0.00
+min  6 vus=  930 n=  4660 p95=171 fail%=0.00
+min  7 vus= 1064 n=  5340 p95=239 fail%=0.00
+min  8 vus= 1197 n=  5976 p95=201 fail%=0.00
+min  9 vus= 1330 n=  6391 p95=3349 fail%=0.00
+min 10 vus= 1464 n=  6221 p95=8538 fail%=1.04
+min 11 vus= 1597 n=  6363 p95=16168 fail%=5.37
+
+## Sesudah (breakpoint-2v-after). Menit 12: proxy port Docker di loopback mesin uji berhenti (bukan instalasi).
+min  0 vus=  130 n=   891 p95=118 fail%=0.00
+min  1 vus=  263 n=  1157 p95=96 fail%=0.00
+min  2 vus=  396 n=  2168 p95=115 fail%=0.00
+min  3 vus=  529 n=  2551 p95=97 fail%=0.00
+min  4 vus=  663 n=  3498 p95=144 fail%=0.00
+min  5 vus=  796 n=  3856 p95=142 fail%=0.00
+min  6 vus=  929 n=  4754 p95=187 fail%=0.00
+min  7 vus= 1063 n=  5283 p95=173 fail%=0.00
+min  8 vus= 1196 n=  6038 p95=190 fail%=0.00
+min  9 vus= 1329 n=  6773 p95=269 fail%=0.00
+min 10 vus= 1463 n=  7109 p95=598 fail%=0.00
+min 11 vus= 1596 n=  7757 p95=4890 fail%=0.00
+min 12 vus= 1707 n=  6910 p95=10538 fail%=45.47
+
+# Lonjakan: 20 pengunjung tetap (probe), 500 pengunjung masuk pada detik 60-70
+
+## Sebelum (spike-2v)
+detik    0  request= 137  p95=  1351 ms  gagal=0
+detik   15  request=   3  p95=    10 ms  gagal=0
+detik   45  request=   2  p95=    21 ms  gagal=0
+detik   60  request=  22  p95=  6726 ms  gagal=0
+detik   75  request=  16  p95=  4541 ms  gagal=0
+detik  105  request=  33  p95=   154 ms  gagal=0
+detik  120  request=  59  p95=   145 ms  gagal=0
+detik  135  request=  75  p95=   137 ms  gagal=0
+detik  150  request=  13  p95=    97 ms  gagal=0
+detik  180  request=  14  p95=     5 ms  gagal=0
+detik  195  request=   8  p95=     5 ms  gagal=0
+detik  210  request=  14  p95=     5 ms  gagal=0
+detik  225  request=  12  p95=   131 ms  gagal=0
+detik  240  request=  33  p95=   112 ms  gagal=0
+detik  255  request=  53  p95=   158 ms  gagal=0
+detik  270  request=  72  p95=   167 ms  gagal=0
+detik  285  request=  13  p95=    96 ms  gagal=0
+detik  300  request=   7  p95=    10 ms  gagal=0
+detik  315  request=   6  p95=     6 ms  gagal=0
+detik  330  request=  16  p95=     8 ms  gagal=0
+detik  345  request=  12  p95=     7 ms  gagal=0
+detik  360  request=   4  p95=     5 ms  gagal=0
+detik  375  request=  10  p95=     6 ms  gagal=0
+
+## Sesudah (spike-2v-after)
+detik    0  request= 133  p95=  1222 ms  gagal=0
+detik   15  request=   7  p95=    16 ms  gagal=0
+detik   60  request=  22  p95=   137 ms  gagal=0
+detik   75  request=  18  p95=  5431 ms  gagal=0
+detik  105  request=   8  p95=   144 ms  gagal=0
+detik  120  request=  66  p95=    98 ms  gagal=0
+detik  135  request=  92  p95=   140 ms  gagal=0
+detik  150  request=  14  p95=    98 ms  gagal=0
+detik  165  request=   2  p95=     5 ms  gagal=0
+detik  180  request=  10  p95=    16 ms  gagal=0
+detik  195  request=  16  p95=    13 ms  gagal=0
+detik  210  request=   8  p95=     6 ms  gagal=0
+detik  225  request=  12  p95=   164 ms  gagal=0
+detik  240  request=  41  p95=    96 ms  gagal=0
+detik  255  request=  71  p95=    93 ms  gagal=0
+detik  270  request=  39  p95=    79 ms  gagal=0
+detik  285  request=  22  p95=    68 ms  gagal=0
+detik  300  request=   5  p95=    11 ms  gagal=0
+detik  315  request=  14  p95=     8 ms  gagal=0
+detik  330  request=  12  p95=    10 ms  gagal=0
+detik  345  request=  12  p95=   128 ms  gagal=0
+detik  360  request=  13  p95=    13 ms  gagal=0
+detik  375  request=  14  p95=     7 ms  gagal=0
+
+# Kelebihan beban 3.000 pengunjung (overload-2v, sebelum perbaikan 544 dan analitik)
+min  0 vus= 3000 n= 18877 p95=7683 fail%=32.25
+min  1 vus= 3000 n=  5873 p95=7 fail%=0.00
+min  2 vus= 3000 n= 20466 p95=4581 fail%=23.45
+min  3 vus= 3000 n=  7817 p95=6513 fail%=3.30
+min  4 vus= 2998 n=   926 p95=363 fail%=0.00
+min  5 vus=   20 n=    56 p95=74 fail%=0.00
+min  6 vus=   20 n=    38 p95=11 fail%=0.00
+
+# Kelebihan beban 3.000 pengunjung setelah perbaikan (overload-2v-after)
+min  0 vus= 3000 n= 18683 p95=6124 fail%=18.25
+min  1 vus= 3000 n=  5849 p95=6 fail%=0.00
+min  2 vus= 3000 n= 19502 p95=4352 fail%=16.65
+min  3 vus= 3000 n=  9077 p95=8230 fail%=10.68
+min  4 vus= 3000 n=   630 p95=331 fail%=0.00
+min  5 vus=   20 n=    40 p95=21 fail%=0.00
+min  6 vus=   20 n=    40 p95=21 fail%=0.00

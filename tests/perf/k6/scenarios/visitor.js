@@ -11,7 +11,10 @@ const ANALYTICS = `${API}/functions/v1/analytics`;
 const analyticsAccepted = (r) => r.status === 202 || r.status === 429;
 
 function openMap() {
-  record(http.get(`${VISITOR}/v/${VENUE}`, { headers: gzip, tags: { kind: 'page' } }), 'halaman 200');
+  record(
+    http.get(`${VISITOR}/v/${VENUE}`, { headers: gzip, tags: { kind: 'page' } }),
+    'halaman 200',
+  );
   const snapshot = record(
     http.get(`${API}/storage/v1/object/public/snapshots/${VENUE}/latest.json`, {
       headers: gzip,
@@ -19,7 +22,10 @@ function openMap() {
     }),
     'snapshot 200',
   );
-  record(http.get(ANALYTICS, { headers: anonHeaders, tags: { kind: 'api' } }), 'analitik config 200');
+  record(
+    http.get(ANALYTICS, { headers: anonHeaders, tags: { kind: 'api' } }),
+    'analitik config 200',
+  );
   liveReads(anonHeaders);
   // Graf jalur dimuat di latar setelah peta tampil.
   const graphPath = snapshot.status === 200 ? snapshot.json('graphPath') : null;
@@ -37,7 +43,9 @@ function openMap() {
 function sendAnalytics(kinds) {
   const context = { source: 'direct', sourceRef: null, language: 'id', device: 'mobile' };
   const events = kinds.map((kind) =>
-    kind === 'search' ? { ...context, kind, query: 'toilet', resultCount: 3 } : { ...context, kind },
+    kind === 'search'
+      ? { ...context, kind, query: 'toilet', resultCount: 3 }
+      : { ...context, kind },
   );
   record(
     http.post(ANALYTICS, JSON.stringify({ venueId: VENUE, events }), {

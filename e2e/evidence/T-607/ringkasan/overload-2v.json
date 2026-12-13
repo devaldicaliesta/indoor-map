@@ -1,0 +1,189 @@
+{
+ "metrics": {
+  "http_req_duration{expected_response:true}": {
+   "med": 324.7368675,
+   "max": 27868.214889,
+   "p(90)": 4132.13066140001,
+   "p(95)": 6444.535701150001,
+   "avg": 1354.750553447149,
+   "min": 0.664709
+  },
+  "http_req_sending": {
+   "max": 135.496831,
+   "p(90)": 0.17162660000000005,
+   "p(95)": 0.22481439999999997,
+   "avg": 0.18785181094481138,
+   "min": 0.009267,
+   "med": 0.078518
+  },
+  "iteration_duration": {
+   "p(90)": 162322.71642,
+   "p(95)": 166506.3175006,
+   "avg": 146003.20013598536,
+   "min": 112298.592888,
+   "med": 145751.62961,
+   "max": 188327.778478
+  },
+  "vus": {
+   "value": 2,
+   "min": 0,
+   "max": 3000
+  },
+  "http_req_duration": {
+   "avg": 1278.8741353675603,
+   "min": 0.30273,
+   "med": 424.93489,
+   "max": 27868.214889,
+   "p(90)": 3535.204556000001,
+   "p(95)": 5799.558748199988
+  },
+  "http_req_failed{group:after}": {
+   "passes": 0,
+   "fails": 0,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "http_req_receiving": {
+   "med": 17.980637,
+   "max": 12117.360108,
+   "p(90)": 100.23492100000013,
+   "p(95)": 455.3714433999906,
+   "avg": 151.38891253120164,
+   "min": 0
+  },
+  "busy_rejections": {
+   "rate": 26.587061265561896,
+   "count": 10369
+  },
+  "unexpected_failures": {
+   "passes": 776,
+   "fails": 53277,
+   "thresholds": {
+    "rate<0.01": true
+   },
+   "value": 0.014356279947458975
+  },
+  "http_req_failed": {
+   "fails": 42908,
+   "passes": 11145,
+   "value": 0.20618652063715243
+  },
+  "http_reqs": {
+   "count": 54053,
+   "rate": 138.59681961495005
+  },
+  "http_req_blocked": {
+   "avg": 99.97878155730636,
+   "min": 0.000113,
+   "med": 0.000512,
+   "max": 6009.760778,
+   "p(90)": 18.744935600000492,
+   "p(95)": 398.13017399999984
+  },
+  "iterations": {
+   "count": 3037,
+   "rate": 7.787144860980951
+  },
+  "vus_max": {
+   "value": 3020,
+   "min": 2135,
+   "max": 3020
+  },
+  "http_req_connecting": {
+   "med": 0,
+   "max": 327.028239,
+   "p(90)": 0.14514480000000046,
+   "p(95)": 1.202422399999985,
+   "avg": 2.8681132717148,
+   "min": 0
+  },
+  "data_received": {
+   "count": 2322850122,
+   "rate": 5955999.469990541
+  },
+  "http_req_tls_handshaking": {
+   "min": 0,
+   "med": 0,
+   "max": 6009.408005,
+   "p(90)": 15.417035200000079,
+   "p(95)": 392.92759419999993,
+   "avg": 97.03790066260892
+  },
+  "http_req_waiting": {
+   "max": 23185.547095,
+   "p(90)": 3220.128315,
+   "p(95)": 5238.7616487999985,
+   "avg": 1127.2973710254137,
+   "min": 0,
+   "med": 383.672335
+  },
+  "data_sent": {
+   "count": 25668642,
+   "rate": 65816.73810953565
+  },
+  "checks": {
+   "passes": 42908,
+   "fails": 11145,
+   "value": 0.7938134793628476
+  }
+ },
+ "root_group": {
+  "name": "",
+  "path": "",
+  "id": "d41d8cd98f00b204e9800998ecf8427e",
+  "groups": {},
+  "checks": {
+   "halaman 200": {
+    "passes": 6022,
+    "fails": 0,
+    "name": "halaman 200",
+    "path": "::halaman 200",
+    "id": "c0931857e96e794dc7e28446a2fb7461"
+   },
+   "snapshot 200": {
+    "passes": 2329,
+    "fails": 3693,
+    "name": "snapshot 200",
+    "path": "::snapshot 200",
+    "id": "7c15ca2700efc9a31ddfc83f9d910ea0"
+   },
+   "analitik config 200": {
+    "id": "f4d512b6b19f6fbd5d56ea1f815a0565",
+    "passes": 4249,
+    "fails": 1773,
+    "name": "analitik config 200",
+    "path": "::analitik config 200"
+   },
+   "penutupan 200": {
+    "fails": 1790,
+    "name": "penutupan 200",
+    "path": "::penutupan 200",
+    "id": "dfac8b616519c01a74afd319b5b3bf8b",
+    "passes": 12028
+   },
+   "event 200": {
+    "name": "event 200",
+    "path": "::event 200",
+    "id": "2960fe5baba029eb3c571090547b734b",
+    "passes": 12046,
+    "fails": 1772
+   },
+   "graf 200": {
+    "name": "graf 200",
+    "path": "::graf 200",
+    "id": "8dd5b943a7a1a71a75644cc945d2ed92",
+    "passes": 1208,
+    "fails": 1121
+   },
+   "analitik diterima": {
+    "name": "analitik diterima",
+    "path": "::analitik diterima",
+    "id": "d3e58725ed545c7c0d7efc3a105acab5",
+    "passes": 5026,
+    "fails": 996
+   }
+  }
+ }
+}

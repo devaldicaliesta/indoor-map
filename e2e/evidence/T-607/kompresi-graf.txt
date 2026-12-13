@@ -1,0 +1,12 @@
+# Kompresi berkas graf di Caddy (caddy 2.11.9, image panduarah/web:2026.1.0-rc.2)
+# Berkas: v2.graph.json venue besar uji, 6.198.406 byte mentah.
+# Caddy file_server + encode, dikunci ke satu inti (--cpuset-cpus 1);
+# klien curl di inti lain: 60 unduhan, 20 paralel.
+
+konfigurasi encode             | Accept-Encoding          | ukuran terkirim | waktu 60 unduhan
+zstd gzip (bawaan, sebelum)    | gzip, deflate, br, zstd  | 1.627.091 B     | 4,80 s
+zstd gzip (bawaan, sebelum)    | gzip                     | 1.686.053 B     | 5,01 s
+zstd fastest + gzip 1 (sesudah)| gzip, deflate, br, zstd  | 1.565.082 B     | 2,24 s
+zstd fastest + gzip 1 (sesudah)| gzip                     | 1.721.383 B     | 2,62 s
+gzip (bawaan)                  | gzip                     | 1.686.053 B     | 4,51 s
+gzip 1                         | gzip                     | 1.721.383 B     | 2,54 s

@@ -1,5 +1,7 @@
 // Titik batas (TC-LOAD-06): pengunjung naik bertahap sampai gagal > 5% atau p95 > 5 detik; uji
-// berhenti sendiri di titik itu. Jumlah VU saat berhenti = kapasitas server (deploy/README.md).
+// berhenti sendiri di titik itu. Satu VU = satu pengunjung yang membuka peta lalu tinggal
+// LOAD_VISITOR_STAY menit, jadi jumlah VU saat berhenti = pengunjung bersamaan yang sanggup
+// dilayani (panduan ukuran server di deploy/README.md).
 import { base } from '../lib/profile.js';
 
 export { visitor } from '../scenarios/visitor.js';
@@ -15,7 +17,6 @@ export const options = {
       executor: 'ramping-vus',
       exec: 'visitor',
       stages: [{ duration: RAMP, target: MAX }],
-      env: { LOAD_VISITOR_STAY: '0' },
     },
   },
   thresholds: {

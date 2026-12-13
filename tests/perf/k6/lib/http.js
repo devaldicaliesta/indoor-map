@@ -30,10 +30,14 @@ export function record(res, name, ok = (r) => r.status >= 200 && r.status < 300)
 
 /** Masuk Admin dengan email dan password (Supabase Auth). */
 export function login(email, password) {
-  const res = http.post(`${API}/auth/v1/token?grant_type=password`, JSON.stringify({ email, password }), {
-    headers: { apikey: ANON, ...json },
-    tags: { kind: 'login' },
-  });
+  const res = http.post(
+    `${API}/auth/v1/token?grant_type=password`,
+    JSON.stringify({ email, password }),
+    {
+      headers: { apikey: ANON, ...json },
+      tags: { kind: 'login' },
+    },
+  );
   record(res, 'masuk 200', (r) => r.status === 200);
   return res.status === 200 ? res.json('access_token') : null;
 }

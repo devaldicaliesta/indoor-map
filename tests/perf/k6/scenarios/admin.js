@@ -14,7 +14,10 @@ export function admin(data) {
   );
   const floor = floors.status === 200 ? floors.json('0.id') : null;
   if (!floor) return sleep(3);
-  record(http.get(`${API}/rest/v1/features?select=id,kind,geom&floor_id=eq.${floor}`, api), 'fitur 200');
+  record(
+    http.get(`${API}/rest/v1/features?select=id,kind,geom&floor_id=eq.${floor}`, api),
+    'fitur 200',
+  );
   record(
     http.get(`${API}/rest/v1/locations?select=id,name&venue_id=eq.${VENUE}&limit=100`, api),
     'lokasi 200',

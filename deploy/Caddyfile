@@ -59,9 +59,18 @@
 	}
 }
 
+# Level tercepat: berkas graf ±6 MB dikompresi ulang setiap unduhan dan kompresi inilah yang
+# pertama menghabiskan CPU saat ramai. Dua kali lebih cepat dengan ukuran hampir sama (T-607).
+(compress) {
+	encode {
+		zstd fastest
+		gzip 1
+	}
+}
+
 (gateway) {
 	# Snapshot venue besar ±7 MB JSON; terkompresi ±2 MB (Storage tidak mengompresi sendiri).
-	encode zstd gzip
+	import compress
 	handle_path /auth/v1/* {
 		reverse_proxy auth:9999 {
 			import busy_limit
@@ -78,6 +87,11 @@
 		}
 		reverse_proxy storage:5000 {
 			import busy_limit
+			# 544 = Storage terlalu lama menunggu koneksi database: sibuk, jawab seperti batas di atas.
+			@db_timeout status 544
+			handle_response @db_timeout {
+				error 503
+			}
 		}
 	}
 	handle_path /functions/v1/* {
@@ -97,7 +111,7 @@
 }
 
 (spa) {
-	encode zstd gzip
+	import compress
 	# Aset bernama hash boleh disimpan lama; index.html dan service worker selalu diperiksa ulang.
 	@hashed path /assets/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"

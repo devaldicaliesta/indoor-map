@@ -105,6 +105,37 @@ tiga tahun per rilis, jadi daftar `licenses/os-packages/` setiap rilis ikut diar
   internet, kecuali check-in lisensi online ke vendor.
 - Jam server disinkronkan NTP (lisensi menolak jam yang mundur)
 
+### Panduan ukuran server
+
+"Pengunjung bersamaan" = orang yang membuka peta dalam rentang beberapa menit yang sama, misalnya
+saat jam besuk atau setelah pengumuman. Angka di bawah diukur dengan uji beban k6 (T-607,
+rincian di `docs/laporan-performa.md` bagian Uji beban F2) memakai venue besar (10 lantai, 2.000
+fitur) dan kasus terburuk: setiap pengunjung mengunduh peta dan graf rute tanpa cache. HP yang
+pernah membuka peta memakai cache dan jauh lebih ringan.
+
+| Server | Pengunjung bersamaan (terukur) | Saran pemakaian |
+| --- | --- | --- |
+| 2 vCPU, 4 GB | 200 + 20 Admin: p95 API 19 ms, 0 gagal. 1.000: lulus. Batas: ±1.550 | Gedung dengan puncak sampai ±1.000 pengunjung bersamaan |
+| 4 vCPU, 8 GB (disarankan) | Belum diukur di server khusus (T-607b) | Ruang cadangan untuk backup, scan denah, dan impor saat ramai |
+| 8 vCPU, 16 GB | Belum diukur (T-607b) | Beberapa venue besar atau acara dengan ribuan pengunjung |
+
+Yang pertama habis saat ramai adalah CPU gateway (kompresi) dan Storage (mengirim berkas peta),
+bukan database. Storage berjalan sebagai satu proses, jadi menambah vCPU tidak melipatgandakan
+kapasitasnya; angka 4 dan 8 vCPU akan diisi dari pengukuran, bukan perkiraan.
+
+Saat beban melebihi kapasitas, server menolak dengan rapi alih-alih mati:
+
+- `GATEWAY_MAX_REQUESTS` di `.env` (bawaan 256): batas permintaan yang sedang diproses per
+  layanan. Di atasnya, gateway menjawab 503 "Server sedang sibuk" dengan `Retry-After: 5`.
+  Visitor dan Admin mencoba lagi otomatis dengan jeda bertahap, dan Visitor tetap memakai peta
+  tersimpan. Naikkan hanya bila server punya CPU lebih dan uji beban menunjukkan layanan belum
+  penuh.
+- `ANALYTICS_RATE_PER_MINUTE` di `.env` (bawaan 600): batas kiriman analitik per alamat IP. HP
+  yang keluar lewat satu NAT (Wi-Fi tamu) berbagi batas ini; naikkan untuk Wi-Fi tamu yang
+  sangat ramai.
+
+Setelah mengubah `.env`, jalankan `docker compose --env-file .env up -d` di folder instalasi.
+
 ### Jaringan
 
 Tiga nama domain mengarah ke IP server:
