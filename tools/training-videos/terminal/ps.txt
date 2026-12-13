@@ -1,0 +1,8 @@
+SERVICE     STATUS
+auth        Up 6 minutes (healthy)
+cad         Up 6 minutes (healthy)
+db          Up 6 minutes (healthy)
+functions   Up 6 minutes
+rest        Up 6 minutes
+storage     Up 6 minutes (healthy)
+web         Up 6 minutes

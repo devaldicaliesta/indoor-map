@@ -1,0 +1,4 @@
+[1m==>[0m Backup database ke /opt/demo/panduarah-1.0.0/backups/20261210-063656
+[1m==>[0m Backup Storage
+[1m==>[0m Backup selesai: /opt/demo/panduarah-1.0.0/backups/20261210-063656
+/opt/demo/panduarah-1.0.0/backups/20261210-063656

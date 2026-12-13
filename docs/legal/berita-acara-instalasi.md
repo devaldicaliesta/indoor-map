@@ -46,7 +46,8 @@ lunak PanduArah oleh {Vendor / Klien dengan panduan Vendor}.
 - ☐ Paket instalasi versi {…} dan dokumen `deploy/README.md`
 - ☐ Kontak dukungan dan SLA (`docs/legal/syarat-layanan.md`)
 - ☐ Template kebijakan privasi Visitor (`docs/legal/kebijakan-privasi-visitor.md`)
-- ☐ Pelatihan awal: {tanggal, peserta} (bila termasuk kontrak)
+- ☐ Pelatihan awal: {tanggal, peserta} (bila termasuk kontrak), dengan daftar periksa kelulusan
+  terlampir (`docs/pelatihan/daftar-periksa-kelulusan.md`)
 
 ### 4. Catatan dan tindak lanjut
 

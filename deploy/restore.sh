@@ -7,7 +7,9 @@ set -euo pipefail
 source_dir=${1:-}
 [ -n "$source_dir" ] || die "Pemakaian: restore.sh <folder-backup|latest> [--yes]"
 if [ "$source_dir" = latest ]; then
-  source_dir=$(find "$BACKUP_DIR" -mindepth 2 -maxdepth 2 -name complete -printf '%h\n' | sort | tail -n 1)
+  # Hanya folder bertanggal: titik awal demo (backups/demo-awal, demo.sh) bukan backup terbaru.
+  source_dir=$(find "$BACKUP_DIR" -mindepth 2 -maxdepth 2 -path "$BACKUP_DIR/20*/complete" -printf '%h\n' |
+    sort | tail -n 1)
 fi
 source_dir=$(cd "$source_dir" 2>/dev/null && pwd) || die "Folder backup tidak ditemukan."
 [ -f "$source_dir/complete" ] || die "Backup $source_dir tidak lengkap."
