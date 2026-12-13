@@ -3,17 +3,26 @@
 //   node tools/manuals/src/cli.ts --out <folder> [--root <checkout>] [--version <versi>]
 //
 // --root  checkout sumber (bawaan: repo ini); build-release.sh memberi salinan `git archive`.
-// Hasil: manual-admin.pdf dan manual-teknisi.pdf. Chromium dari Playwright (sama dengan E2E):
+// Hasil: manual-admin.pdf, manual-teknisi.pdf, dan lembar-ringkas-<peran>.pdf (pelatihan, T-606;
+// masing-masing wajib tepat satu halaman). Chromium dari Playwright (sama dengan E2E):
 // pasang sekali dengan `pnpm --filter @indoor/e2e exec playwright install chromium`.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { type Article, adminManualHtml, type ManualMeta, technicianManualHtml } from './manuals.ts';
+import {
+  type Article,
+  adminManualHtml,
+  type ManualMeta,
+  pdfPageCount,
+  technicianManualHtml,
+  trainingSheetHtml,
+} from './manuals.ts';
 
 const ARTICLES_DIR = 'apps/admin/src/features/help/articles';
 const INSTALL_README = 'deploy/README.md';
+const TRAINING_SHEETS = 'docs/pelatihan/lembar-ringkas';
 
 function readArticles(root: string): Article[] {
   const dir = join(root, ARTICLES_DIR);
@@ -25,19 +34,19 @@ function readArticles(root: string): Article[] {
     }));
 }
 
-async function printPdf(html: string, file: string) {
+async function printPdf(html: string, file: string, pageNumbers = true) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     // Tanpa jaringan: manual tidak boleh bergantung pada sumber dari internet.
     await page.route('**/*', (route) => route.abort());
     await page.setContent(html, { waitUntil: 'load' });
-    await page.pdf({
+    return await page.pdf({
       path: file,
       format: 'A4',
       printBackground: true,
       preferCSSPageSize: true,
-      displayHeaderFooter: true,
+      displayHeaderFooter: pageNumbers,
       headerTemplate: '<span></span>',
       footerTemplate:
         '<div style="width:100%;font-size:8pt;color:#666;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
@@ -89,6 +98,14 @@ async function main() {
     if (process.env.MANUALS_KEEP_HTML === '1')
       writeFileSync(join(out, `${manual.file}.html`), manual.html);
     await printPdf(manual.html, pdf);
+    process.stdout.write(`${pdf}\n`);
+  }
+  for (const name of readdirSync(join(root, TRAINING_SHEETS)).filter((n) => n.endsWith('.md'))) {
+    const markdown = readFileSync(join(root, TRAINING_SHEETS, name), 'utf8');
+    const pdf = join(out, `lembar-ringkas-${basename(name, '.md')}.pdf`);
+    const pages = pdfPageCount(await printPdf(trainingSheetHtml(markdown, base), pdf, false));
+    if (pages !== 1)
+      throw new Error(`${TRAINING_SHEETS}/${name} menjadi ${pages} halaman; ringkas jadi satu.`);
     process.stdout.write(`${pdf}\n`);
   }
 }

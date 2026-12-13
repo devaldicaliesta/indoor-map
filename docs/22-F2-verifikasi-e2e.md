@@ -120,7 +120,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [ ] T-603 · Uji keamanan — CI gagal pada kerentanan tinggi, laporan pentest (M) · TC-KOM-04 → `e2e/evidence/T-603/` (T-603a: TC-KOM-04; T-603b: laporan pentest)
 - [x] T-604 · Proses rilis — rilis percobaan dari tag sampai arsip dan changelog (M) · TC-KOM-05 → `e2e/evidence/T-604/`
 - [ ] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
-- [ ] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
+- [x] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
 
 **Alur gabungan F2.2** (`admin/f2/F2.2-alur-gabungan.spec.ts`): Admin dengan 2FA wajib masuk
 memakai kode TOTP, menerima pengingat lisensi H-7 di Mailpit, lalu Super Admin melihat peringatan

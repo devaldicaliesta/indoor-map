@@ -1,0 +1,193 @@
+[1m==>[0m Memeriksa prasyarat
+[1m==>[0m Membuat /opt/demo/panduarah-1.0.0/.env
+[1m==>[0m Menjalankan layanan
+ Network indoor-map_default Creating 
+ Volume indoor-map_caddy-config Creating 
+ Volume indoor-map_db-data Creating 
+ Volume indoor-map_storage-data Creating 
+ Volume indoor-map_caddy-data Creating 
+ Volume indoor-map_caddy-config Created 
+ Volume indoor-map_db-data Created 
+ Volume indoor-map_storage-data Created 
+ Volume indoor-map_caddy-data Created 
+ Network indoor-map_default Created 
+ Container indoor-map-db-1 Creating 
+ Container indoor-map-cad-1 Creating 
+ Container indoor-map-cad-1 Created 
+ Container indoor-map-db-1 Created 
+ Container indoor-map-rest-1 Creating 
+ Container indoor-map-functions-1 Creating 
+ Container indoor-map-auth-1 Creating 
+ Container indoor-map-rest-1 Created 
+ Container indoor-map-storage-1 Creating 
+ Container indoor-map-auth-1 Created 
+ Container indoor-map-functions-1 Created 
+ Container indoor-map-storage-1 Created 
+ Container indoor-map-web-1 Creating 
+ Container indoor-map-web-1 Created 
+ Container indoor-map-cad-1 Starting 
+ Container indoor-map-db-1 Starting 
+ Container indoor-map-cad-1 Started 
+ Container indoor-map-db-1 Started 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-auth-1 Starting 
+ Container indoor-map-rest-1 Starting 
+ Container indoor-map-functions-1 Starting 
+ Container indoor-map-auth-1 Started 
+ Container indoor-map-rest-1 Started 
+ Container indoor-map-storage-1 Starting 
+ Container indoor-map-functions-1 Started 
+ Container indoor-map-storage-1 Started 
+ Container indoor-map-web-1 Starting 
+ Container indoor-map-web-1 Started 
+[1m==>[0m Menerapkan migrasi database
+ Container indoor-map-rest-1 Running 
+ Container indoor-map-storage-1 Running 
+ Container indoor-map-db-1 Running 
+ Container indoor-map-auth-1 Running 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-storage-1 Waiting 
+ Container indoor-map-db-1 Waiting 
+ Container indoor-map-auth-1 Waiting 
+ Container indoor-map-db-1 Healthy 
+ Container indoor-map-auth-1 Healthy 
+ Container indoor-map-storage-1 Healthy 
+ Container indoor-map-migrate-run-9c8d97e06d7c Creating 
+ Container indoor-map-migrate-run-9c8d97e06d7c Created 
+migrasi 20260929000100_0001_core_schema
+psql:<stdin>:8: NOTICE:  schema "extensions" already exists, skipping
+psql:<stdin>:10: NOTICE:  extension "pgcrypto" already exists, skipping
+migrasi 20260929000200_0002_login_lockout
+migrasi 20260929000300_0003_user_admin_guards
+migrasi 20260929000400_0004_system_settings
+migrasi 20260929000500_0005_public_assets_storage
+migrasi 20260929000600_0006_outdoor_layer_guard
+migrasi 20260929000700_0007_floor_plan_storage
+migrasi 20260929000800_0008_facility_icon_storage
+migrasi 20260930000900_0009_facility_types_manage
+migrasi 20260930001000_0010_location_links
+migrasi 20260930001100_0011_publish
+migrasi 20261001001200_0012_connectors
+migrasi 20261001001300_0013_public_visitor_url
+migrasi 20261002001400_0014_edit_locks
+migrasi 20261002001500_0015_custom_fields
+migrasi 20261002001600_0016_apply_template
+migrasi 20261002001700_0017_location_status_hours
+migrasi 20261002001800_0018_import_locations
+migrasi 20261002001900_0019_search_aliases
+migrasi 20261002002000_0020_cad_floor_plans
+migrasi 20261002002100_0021_lockout_generic_notice
+migrasi 20261002002200_0022_revoke_sessions_on_deactivate
+migrasi 20261003002300_0023_category_color
+migrasi 20261003002400_0024_basemap_settings
+migrasi 20261003002500_0025_basemap_checks
+migrasi 20261003002600_0026_publish_history
+migrasi 20261003002700_0027_license_enforcement
+migrasi 20261003002800_0028_license_source_checkin
+migrasi 20261003002900_0029_license_checkin
+ schedule 
+----------
+        1
+(1 row)
+
+migrasi 20261003003000_0030_license_quota
+migrasi 20261003003100_0031_license_features
+migrasi 20261003003200_0032_license_grace
+ schedule 
+----------
+        2
+(1 row)
+
+migrasi 20261005003300_0033_graph_fk_indexes
+migrasi 20261005003400_0034_drop_unused_license_checkin_columns
+migrasi 20261007003500_0035_table_search
+migrasi 20261007003600_0036_table_search_pages
+psql:<stdin>:7: NOTICE:  using standard form "und-u-kn" for ICU locale "und-u-kn-true"
+migrasi 20261007003700_0037_rls_read_once
+migrasi 20261008003800_0038_license_trial
+migrasi 20261011003900_0039_venue_workspace
+migrasi 20261011004000_0040_venue_rpc_guards
+migrasi 20261012004100_0041_venue_rls_initplan
+migrasi 20261012004200_0042_venue_storage_rls
+migrasi 20261012004300_0043_facility_types_manage_restore
+migrasi 20261012004400_0044_hosting_mode_venue_quota
+migrasi 20261012004500_0045_trial_lock_write
+migrasi 20261012004600_0046_user_invite_check
+migrasi 20261012004700_0047_venue_slug
+migrasi 20261012004800_0048_hosting_trial_requests
+migrasi 20261012004900_0049_hosting_provision_trial
+migrasi 20261012005000_0050_hosting_trial_lifecycle
+ schedule 
+----------
+        3
+(1 row)
+
+migrasi 20261012005100_0051_hosting_request_retention
+migrasi 20261012005200_0052_trial_quota_full_demo
+migrasi 20261012005300_0053_hosting_vendor_dashboard
+migrasi 20261012005400_0054_hosting_lifecycle_secret
+migrasi 20261026005500_0055_license_install_actor
+migrasi 20261026005600_0056_tour_progress
+migrasi 20261030005700_0057_account_data_privacy
+ schedule 
+----------
+        4
+(1 row)
+
+migrasi 20261030005800_0058_eula_acceptance
+migrasi 20261030005900_0059_admin_mfa
+migrasi 20261109006000_0060_admin_mfa_audit
+migrasi 20261109006100_0061_system_health
+migrasi 20261109006200_0062_notification_emails
+ schedule 
+----------
+        5
+(1 row)
+
+migrasi 20261110006300_0063_vendor_clients
+migrasi 20261110006400_0064_vendor_clients_anon
+migrasi 20261115006500_0065_vendor_licenses
+migrasi 20261115006600_0066_vendor_trial_requests
+migrasi 20261115006700_0067_vendor_checkins_releases
+migrasi 20261115006800_0068_vendor_license_keys
+migrasi 20261116006900_0069_model3d
+migrasi 20261116007000_0070_events
+migrasi 20261116007100_0071_info_point_playlist
+migrasi 20261116007200_0072_analytics
+ schedule 
+----------
+        6
+(1 row)
+
+migrasi 20261116007300_0073_content_translations
+migrasi 20261122007400_0074_cms
+migrasi 20261122007500_0075_integrations
+ schedule 
+----------
+        7
+(1 row)
+
+ schedule 
+----------
+        8
+(1 row)
+
+migrasi 20261129007600_0076_granular_permissions
+migrasi 20261129007700_0077_audit_data_changes
+migrasi 20261129007800_0078_private_venues
+migrasi 20261130007900_0079_edge_rules
+migrasi 20261201008000_0080_access_groups
+migrasi 20261201008100_0081_info_point_devices
+migrasi 20261202008200_0082_info_point_pairing_default
+migrasi 20261210008300_0083_analytics_retention
+83 migrasi baru diterapkan
+[1m==>[0m Health check lulus.
+[1m==>[0m Backup harian pukul 02.30 dan laporan kesehatan tiap 15 menit terjadwal (/etc/cron.d).
+
+Instalasi versi 1.0.0 selesai.
+  1. Buka https://admin.panduarah.test/aktivasi
+  2. Unggah berkas lisensi (atau aktivasi online), lalu buat Super Admin pertama.
+  Visitor: https://peta.panduarah.test  ·  API: https://api.panduarah.test
+  Isi "URL publik Visitor" di Pengaturan Sistem dengan https://peta.panduarah.test
