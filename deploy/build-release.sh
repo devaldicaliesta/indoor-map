@@ -105,7 +105,9 @@ assemble_package() {
 }
 
 package_images() {
-  APP_VERSION=$version IMAGE_PREFIX=$prefix docker compose --project-directory "$pkg" -f "$pkg/compose.yml" \
+  # Variabel wajib compose (mis. SAML_PRIVATE_KEY, T-592b) diberi pengisi: daftar image tidak
+  # bergantung padanya, tetapi tanpa nilai `config` gagal dan daftar image menjadi kosong.
+  APP_VERSION=$version IMAGE_PREFIX=$prefix SAML_PRIVATE_KEY=unused docker compose --project-directory "$pkg" -f "$pkg/compose.yml" \
     --env-file /dev/null --profile bundled --profile tools config --images 2>/dev/null | sort -u
 }
 
@@ -145,6 +147,7 @@ collect_licenses() {
 save_images() {
   local images
   mapfile -t images < <(package_images)
+  [ ${#images[@]} -gt 0 ] || die "Daftar image compose kosong; periksa: docker compose config --images."
   say "Menyimpan ${#images[@]} image ke images.tar"
   for image in "${images[@]}"; do
     docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null
