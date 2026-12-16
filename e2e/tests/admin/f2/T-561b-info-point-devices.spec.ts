@@ -116,6 +116,11 @@ test.describe('T-561b Perangkat Info Point di Admin', () => {
     const audit = new DataTablePage(page, 'Log audit');
     await audit.ready();
     await audit.searchFor(code);
+    // Tabel tetap menampilkan halaman lama selama pencarian dimuat; tunggu sampai semua baris
+    // milik Info Point ini agar gambar bukti tidak memotret hasil sebelum disaring. Hanya baris
+    // langsung tabel: rincian "Lihat n perubahan" berisi tabel bersarang.
+    const eventRows = audit.table.locator(':scope > tbody > tr');
+    await expect(eventRows.filter({ hasNotText: name })).toHaveCount(0);
     for (const label of [
       'Perangkat Info Point di-pairing',
       'Info Point dimuat ulang',
