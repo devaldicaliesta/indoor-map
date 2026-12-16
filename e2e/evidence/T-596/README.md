@@ -48,5 +48,26 @@ pelatihan masing-masing 1 halaman. Test `tools/manuals` 17 lulus.
   dipindah ke Bagian 1 (vendor), path sumber diganti nama layanan. Test `tools/manuals` kini menolak
   catatan trial dan path `docs/`, `services/`, `supabase/functions/`, `deploy/hosting/` di manual
   teknisi (18 lulus; gagal pada README lama). Gambar 10 dibuat ulang.
-- **Belum:** build rilis penuh (`deploy/build-release.sh`, Docker) belum dijalankan ulang dengan
-  perubahan font ini.
+
+### Build rilis penuh (2026-12-16)
+
+`deploy/build-release.sh 2026.12.0-rc.3 --public-key <kunci uji> --save` dengan kunci lisensi uji
+sekali pakai dari `license-cli keygen` (bukan kunci vendor; tidak disimpan). Hasil:
+
+- image `web`, `functions`, `cad-converter` dibangun; manual PDF dibuat oleh langkah `build_manuals`
+  dari salinan `git archive` (Admin 19 halaman, teknisi 16, font IBM Plex tertanam, tanpa catatan
+  trial atau path repo); empat lembar ringkas satu halaman;
+- `images.tar` berisi 7 image (3 aplikasi + `supabase/postgres`, `supabase/gotrue`,
+  `supabase/storage-api`, `postgrest/postgrest`); arsip 1,2 GB, `sha256sum -c` cocok;
+- paket tanpa sertifikat atau kunci privat (`check_package` lolos).
+
+Temuan yang diperbaiki: sejak T-592b `compose.yml` mewajibkan `SAML_PRIVATE_KEY`, sehingga
+`package_images` (membaca compose dengan `--env-file /dev/null`) gagal diam-diam, daftar image kosong,
+dan `--save` berhenti di `docker save`. Kini diberi nilai pengisi untuk interpolasi, dan daftar kosong
+menghentikan build dengan pesan yang jelas.
+
+Catatan lingkungan: sesi cloud hanya mengizinkan HTTPS lewat proxy, sedangkan `apt-get` di image
+`functions` dan `cad-converter` memakai `http://deb.debian.org`. Build dijalankan dari worktree
+sementara dengan satu commit lokal (tidak di-push) yang mengalihkan apt ke HTTPS dengan CA proxy; repo
+tidak diubah karena mesin vendor punya internet langsung. Instalasi paket ke server uji
+(`deploy/test/uji-paket.sh`) tidak dijalankan.
