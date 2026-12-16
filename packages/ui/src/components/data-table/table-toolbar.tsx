@@ -62,7 +62,9 @@ function SearchBox({
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
           clearTimeout(timer.current);
-          setQuery(text);
+          // Nilai dari elemen, bukan `text`: Enter tepat setelah mengetik bisa tiba sebelum
+          // render ulang, sehingga `text` masih kata kunci lama dan pencarian tidak berubah.
+          setQuery(event.currentTarget.value);
         }}
       />
     </div>
