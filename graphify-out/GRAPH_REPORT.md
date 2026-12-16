@@ -1,4 +1,4 @@
-# Graph Report - indoor-map  (2026-12-14)
+# Graph Report - indoor-map  (2026-12-16)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b5263f39`
+- Built from commit: `b5c5c68e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
