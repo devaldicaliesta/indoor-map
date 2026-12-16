@@ -8,9 +8,11 @@ import {
   adminManualHtml,
   headingId,
   helpLinkTarget,
+  inlineFontCss,
   pdfPageCount,
   technicianManualHtml,
   trainingSheetHtml,
+  withFonts,
   withoutVendorSections,
 } from '../src/manuals';
 
@@ -163,5 +165,25 @@ describe('lembar ringkas pelatihan', () => {
       );
     expect(pdfPageCount(pdf(1))).toBe(1);
     expect(pdfPageCount(pdf(3))).toBe(3);
+  });
+});
+
+describe('font manual', () => {
+  it('setiap url font aplikasi menjadi data URI, tanpa rujukan berkas tersisa', () => {
+    const css = readFileSync(join(ROOT, 'packages/ui/src/styles/fonts.css'), 'utf8');
+    const read: string[] = [];
+    const inlined = inlineFontCss(css, (file) => {
+      read.push(file);
+      return readFileSync(join(ROOT, 'packages/ui/src/fonts', file));
+    });
+    expect(read).toContain('ibm-plex-sans-latin-400-normal.woff2');
+    expect(inlined).not.toMatch(/url\("?\.\.\//);
+    expect(inlined.match(/url\("data:font\/woff2;base64,/g)).toHaveLength(read.length);
+  });
+
+  it('CSS font disisipkan sebelum gaya dokumen', () => {
+    const html = withFonts(adminManualHtml(realArticles(), META), '@font-face{font-family:"X"}');
+    expect(html.indexOf('@font-face')).toBeGreaterThan(-1);
+    expect(html.indexOf('@font-face')).toBeLessThan(html.indexOf('font-family: "IBM Plex Sans"'));
   });
 });

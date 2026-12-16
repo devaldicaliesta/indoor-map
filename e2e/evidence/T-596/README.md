@@ -17,7 +17,34 @@ dikerjakannya dan bisa dilewati.
 Hasil: E2E 3/3; parser Markdown 7, artikel 6 (setiap menu punya artikel, tautan dan jangkar valid,
 tanpa istilah industri), registri tur.
 
-## T-596b (manual PDF) belum
+## T-596b · Manual PDF
 
-Gambar halaman `manual-admin.pdf` dan `manual-teknisi.pdf` (sampul, daftar isi, satu halaman isi)
-belum ditambahkan ke folder ini.
+Tanggal 2026-12-16. Dibuat dengan `node tools/manuals/src/cli.ts --out <folder> --version
+2026.12.0-rc.2` dari repo ini (langkah yang sama dengan `build_manuals` di `deploy/build-release.sh`),
+Chromium Playwright, tanpa jaringan. Halaman dirender ke PNG 100 dpi dengan `pdftoppm`.
+
+| Berkas | Isi |
+| --- | --- |
+| `05-manual-admin-sampul.png` | Sampul Manual Admin: nama produk, judul, subjudul, versi dan tanggal; nomor halaman 1 / 19 |
+| `06-manual-admin-daftar-isi.png` | Daftar isi 16 bab dalam urutan menu Admin (Mulai cepat lalu Dasbor s.d. Kesehatan sistem) |
+| `07-manual-admin-mulai-cepat.png` | Bab 1 Mulai cepat dari artikel Bantuan yang sama: judul, langkah bernomor, tautan antarbab, catatan |
+| `08-manual-teknisi-sampul.png` | Sampul Manual Teknisi Instalasi |
+| `09-manual-teknisi-daftar-isi.png` | Daftar isi Bagian 2 (server klien) dan Bagian 3 (Windows lewat VM) beserta subbagiannya; Bagian 1 (vendor) tidak ikut |
+| `10-manual-teknisi-isi.png` | Pembuka dan awal Bagian 2: tabel layanan, spesifikasi server minimum |
+
+Hasil: manual Admin 19 halaman, teknisi 16 halaman, keduanya PDF bertag; empat lembar ringkas
+pelatihan masing-masing 1 halaman. Test `tools/manuals` 17 lulus.
+
+### Temuan dari pemeriksaan (2026-12-16)
+
+- **Diperbaiki:** PDF memakai huruf cadangan DejaVu Sans karena IBM Plex Sans tidak terpasang di
+  mesin pembuat (halaman dirender tanpa jaringan, jadi font web tidak terunduh). CLI kini menanamkan
+  font aplikasi dari `packages/ui/src/styles/fonts.css` sebagai data URI (`inlineFontCss`,
+  `withFonts`); `pdffonts` menunjukkan IBM Plex Sans. DejaVu Sans masih dipakai untuk
+  beberapa simbol di luar subset font aplikasi (misalnya →). Jumlah halaman turun (Admin 20 → 19, teknisi 17 → 16).
+- **Belum diputuskan:** pembuka manual teknisi (gambar 10) memuat catatan internal vendor "Trial
+  ter-hosting milik vendor (Supabase + Cloudflare Pages, F2-K) … lihat `deploy/hosting/README.md`"
+  serta path kode sumber (`supabase/functions`, `services/cad-converter`, `docs/laporan-performa.md`),
+  padahal klien hanya menerima image. Lihat "Pertanyaan terbuka" di `docs/PROGRESS.md`.
+- **Belum:** build rilis penuh (`deploy/build-release.sh`, Docker) belum dijalankan ulang dengan
+  perubahan font ini.

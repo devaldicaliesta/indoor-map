@@ -253,3 +253,19 @@ export function pdfPageCount(pdf: Uint8Array): number {
       .match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0
   );
 }
+
+/**
+ * `@font-face` dari CSS font aplikasi dengan setiap `url(...)` diganti data URI, karena halaman
+ * PDF dirender tanpa jaringan dan mesin vendor belum tentu memasang IBM Plex.
+ */
+export function inlineFontCss(css: string, readFont: (file: string) => Uint8Array): string {
+  return css.replace(/url\("?(?:\.\.\/fonts\/)?([\w.-]+\.woff2)"?\)/g, (_, file: string) => {
+    const data = Buffer.from(readFont(file)).toString('base64');
+    return `url("data:font/woff2;base64,${data}")`;
+  });
+}
+
+/** Sisipkan CSS font sebelum gaya dokumen agar nama keluarga di gaya itu menemukan font-nya. */
+export function withFonts(html: string, fontCss: string): string {
+  return html.replace('<head>', () => `<head>\n<style>${fontCss}</style>`);
+}
