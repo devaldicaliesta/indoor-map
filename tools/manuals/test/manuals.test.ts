@@ -94,6 +94,12 @@ describe('manual teknisi', () => {
     expect(html).toContain('Server klien');
   });
 
+  it('tanpa catatan trial ter-hosting dan path repo vendor', () => {
+    // Klien hanya menerima image; rujukan ke berkas repo tidak bisa dibukanya.
+    expect(html).not.toContain('Trial ter-hosting');
+    expect(html).not.toMatch(/\b(docs|services|supabase\/functions|deploy\/hosting)\//);
+  });
+
   it('tautan di dalam dokumen menuju judul yang ada', () => {
     expect(brokenAnchors(html)).toEqual([]);
   });

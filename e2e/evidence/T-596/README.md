@@ -42,9 +42,11 @@ pelatihan masing-masing 1 halaman. Test `tools/manuals` 17 lulus.
   font aplikasi dari `packages/ui/src/styles/fonts.css` sebagai data URI (`inlineFontCss`,
   `withFonts`); `pdffonts` menunjukkan IBM Plex Sans. DejaVu Sans masih dipakai untuk
   beberapa simbol di luar subset font aplikasi (misalnya →). Jumlah halaman turun (Admin 20 → 19, teknisi 17 → 16).
-- **Belum diputuskan:** pembuka manual teknisi (gambar 10) memuat catatan internal vendor "Trial
-  ter-hosting milik vendor (Supabase + Cloudflare Pages, F2-K) … lihat `deploy/hosting/README.md`"
-  serta path kode sumber (`supabase/functions`, `services/cad-converter`, `docs/laporan-performa.md`),
-  padahal klien hanya menerima image. Lihat "Pertanyaan terbuka" di `docs/PROGRESS.md`.
+- **Diperbaiki (opsi A, keputusan pemilik):** pembuka manual teknisi memuat catatan internal trial
+  ter-hosting vendor dan path kode sumber (`supabase/functions`, `services/cad-converter`,
+  `docs/laporan-performa.md`, `docs/demo/README.md`). Catatan trial dan rujukan laporan performa
+  dipindah ke Bagian 1 (vendor), path sumber diganti nama layanan. Test `tools/manuals` kini menolak
+  catatan trial dan path `docs/`, `services/`, `supabase/functions/`, `deploy/hosting/` di manual
+  teknisi (18 lulus; gagal pada README lama). Gambar 10 dibuat ulang.
 - **Belum:** build rilis penuh (`deploy/build-release.sh`, Docker) belum dijalankan ulang dengan
   perubahan font ini.
