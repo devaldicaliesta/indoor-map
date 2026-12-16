@@ -11,6 +11,13 @@ packages:
 # 3.x membawa binary lewat paket opsional, tanpa postinstall).
 minimumReleaseAge: 1440
 
+# Menutup advisory moderate di alat build (glob/minimatch lewat workbox-build, semver lewat
+# @babel/core, terser lewat vite). Hapus entri bila paket induknya sudah membawa versi ini.
+overrides:
+  workbox-build>glob: ^14.0.9
+  semver@>=6.0.0 <6.3.2: ^6.3.2
+  terser@<5.51.3: ^5.51.3
+
 # Versi bersama untuk semua paket; pakai `"nama": "catalog:"` di package.json.
 catalog:
   '@biomejs/biome': 2.6.8
