@@ -1,8 +1,5 @@
 # Paket instalasi on-premise PanduArah
 
-> Trial ter-hosting milik vendor (Supabase + Cloudflare Pages, F2-K) bukan paket ini: lihat
-> `deploy/hosting/README.md`.
-
 Satu server menjalankan seluruh platform PanduArah lewat Docker Compose:
 
 | Layanan     | Isi                                                                 |
@@ -12,8 +9,8 @@ Satu server menjalankan seluruh platform PanduArah lewat Docker Compose:
 | `auth`      | Supabase Auth (GoTrue)                                              |
 | `rest`      | PostgREST                                                           |
 | `storage`   | Supabase Storage (berkas di volume lokal)                           |
-| `functions` | Edge Runtime berisi `supabase/functions`                            |
-| `cad`       | `services/cad-converter` (DXF → gambar per layer)                   |
+| `functions` | Edge Runtime berisi fungsi server PanduArah                         |
+| `cad`       | Konverter denah CAD (DXF → gambar per layer)                        |
 
 Realtime, Studio, Kong, dan analitik Supabase tidak dipasang karena tidak dipakai aplikasi.
 Peran Kong (routing dan CORS) diambil Caddy.
@@ -25,6 +22,11 @@ Klien menerima **image Docker jadi**, bukan kode sumber. Image `web`, `functions
 itu tidak bisa diganti lalu di-build ulang di server klien.
 
 ## Bagian 1 · Rilis (vendor)
+
+> Trial ter-hosting milik vendor (Supabase + Cloudflare Pages, F2-K) bukan paket ini: lihat
+> `deploy/hosting/README.md`.
+>
+> Angka ukuran server di Bagian 2 berasal dari `docs/laporan-performa.md` (Uji beban F2).
 
 Dikerjakan di mesin vendor dengan checkout repo, Docker, dan kunci lisensi vendor
 (`license-cli keygen`, lihat `tools/license-cli/README.md`). Folder kunci tidak boleh berada di
@@ -107,8 +109,7 @@ tiga tahun per rilis, jadi daftar `licenses/os-packages/` setiap rilis ikut diar
 
 ### Ukuran server
 
-Jumlah pengunjung bersamaan yang dilayani dengan longgar, dari uji beban T-607
-(`docs/laporan-performa.md`, Uji beban F2). Pengunjung bersamaan berarti orang yang sedang membuka
+Jumlah pengunjung bersamaan yang dilayani dengan longgar, dari uji beban vendor. Pengunjung bersamaan berarti orang yang sedang membuka
 peta: rata-rata 3 menit, setengahnya pengunjung baru, semua membaca penutupan dan event tiap
 menit. Angka itu sudah termasuk 20 Admin yang bekerja dan 10 Info Point.
 
@@ -456,8 +457,7 @@ docker compose --env-file .env logs -f functions
 docker compose --env-file .env restart web
 ```
 
-`demo.sh` hanya untuk server demo penjualan vendor (`docs/demo/README.md` di repo); jangan
-dijalankan di server klien.
+`demo.sh` hanya untuk server demo penjualan vendor; jangan dijalankan di server klien.
 
 ## Bagian 3 · Server Windows (lewat VM Ubuntu)
 

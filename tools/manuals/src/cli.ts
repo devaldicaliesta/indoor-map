@@ -14,15 +14,19 @@ import { chromium } from '@playwright/test';
 import {
   type Article,
   adminManualHtml,
+  inlineFontCss,
   type ManualMeta,
   pdfPageCount,
   technicianManualHtml,
   trainingSheetHtml,
+  withFonts,
 } from './manuals.ts';
 
 const ARTICLES_DIR = 'apps/admin/src/features/help/articles';
 const INSTALL_README = 'deploy/README.md';
 const TRAINING_SHEETS = 'docs/pelatihan/lembar-ringkas';
+const FONTS_DIR = 'packages/ui/src/fonts';
+const FONTS_CSS = 'packages/ui/src/styles/fonts.css';
 
 function readArticles(root: string): Article[] {
   const dir = join(root, ARTICLES_DIR);
@@ -32,6 +36,12 @@ function readArticles(root: string): Article[] {
       slug: basename(name, '.md'),
       markdown: readFileSync(join(dir, name), 'utf8'),
     }));
+}
+
+function fontCss(root: string): string {
+  return inlineFontCss(readFileSync(join(root, FONTS_CSS), 'utf8'), (file) =>
+    readFileSync(join(root, FONTS_DIR, file)),
+  );
 }
 
 async function printPdf(html: string, file: string, pageNumbers = true) {
@@ -74,6 +84,7 @@ async function main() {
   mkdirSync(out, { recursive: true });
   const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date());
   const base = { version: values.version, date } satisfies Partial<ManualMeta>;
+  const fonts = fontCss(root);
 
   const manuals = [
     {
@@ -97,13 +108,15 @@ async function main() {
     const pdf = join(out, `${manual.file}.pdf`);
     if (process.env.MANUALS_KEEP_HTML === '1')
       writeFileSync(join(out, `${manual.file}.html`), manual.html);
-    await printPdf(manual.html, pdf);
+    await printPdf(withFonts(manual.html, fonts), pdf);
     process.stdout.write(`${pdf}\n`);
   }
   for (const name of readdirSync(join(root, TRAINING_SHEETS)).filter((n) => n.endsWith('.md'))) {
     const markdown = readFileSync(join(root, TRAINING_SHEETS, name), 'utf8');
     const pdf = join(out, `lembar-ringkas-${basename(name, '.md')}.pdf`);
-    const pages = pdfPageCount(await printPdf(trainingSheetHtml(markdown, base), pdf, false));
+    const pages = pdfPageCount(
+      await printPdf(withFonts(trainingSheetHtml(markdown, base), fonts), pdf, false),
+    );
     if (pages !== 1)
       throw new Error(`${TRAINING_SHEETS}/${name} menjadi ${pages} halaman; ringkas jadi satu.`);
     process.stdout.write(`${pdf}\n`);

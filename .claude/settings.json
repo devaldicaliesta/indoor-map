@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "deny": ["Read(./graphify-out/graph.json)", "Read(./pnpm-lock.yaml)", "Read(./e2e/evidence/**)"]
+    "deny": ["Read(./graphify-out/graph.json)", "Read(./pnpm-lock.yaml)"]
   },
   "hooks": {
     "SessionStart": [
