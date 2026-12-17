@@ -1,6 +1,7 @@
 export * from './access-group';
 export * from './aliases';
 export * from './analytics';
+export * from './analytics-send';
 export * from './area';
 export * from './audit';
 export * from './auth';

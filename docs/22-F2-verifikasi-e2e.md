@@ -192,7 +192,7 @@ Data keramaian didahulukan (keputusan pemilik 2026-12-17).
 
 - [x] T-621a · Ruas rute — `edgeIds` benar untuk semua skenario routing · TC-CRW-01 → `e2e/evidence/T-621a/`
 - [x] T-621b · Data keramaian di server — hitungan per edge, tanpa data per pengunjung, ambang anonimitas, jam zona venue, fitur lisensi `crowd_insights` · TC-CRW-02 s.d. 06, 09, 11, TC-SEC-84 → `e2e/evidence/T-621b/`
-- [ ] T-621c · Visitor mengirim ruas rute — sekali per rute, opt-out berlaku · TC-CRW-02, TC-OPS-03 → `e2e/evidence/T-621c/`
+- [x] T-621c · Visitor mengirim ruas rute — sekali per rute, opt-out berlaku · TC-CRW-02, TC-OPS-03 → `e2e/evidence/T-621c/`
 - [ ] T-622 · Dasbor Keramaian — heatmap minat, jalur, jam sibuk, versi snapshot, ekspor, isian ambang anonimitas · TC-CRW-05, 07, 08, 10 → `e2e/evidence/T-622/`
 - [ ] T-623a · Iklan dan sponsor: data — moderasi, RLS anon, slot eksklusif, fitur lisensi `placements` · TC-ADS-01 s.d. 07, 11, TC-SEC-82, 83 → `e2e/evidence/T-623a/`
 - [ ] T-623b · Admin Iklan & Sponsor — ajukan, setujui, tolak dengan alasan · TC-ADS-01 s.d. 05 → `e2e/evidence/T-623b/`

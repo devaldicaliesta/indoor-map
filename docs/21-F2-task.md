@@ -1415,8 +1415,8 @@ Batas yang berlaku untuk semua task F2-L:
 - **File:** `packages/routing/src/{types,legs,find-route}.ts`, test routing
 - **Verifikasi:** TC-CRW-01
 - **Selesai jika:**
-  - [ ] `edgeIds` cocok dengan edge di `path` untuk semua skenario test
-  - [ ] Benchmark routing 20.000 edge tidak melambat lebih dari 10 %
+  - [x] `edgeIds` cocok dengan edge di `path` untuk semua skenario test
+  - [x] Benchmark routing 20.000 edge tidak melambat lebih dari 10 %
 
 ### T-621b · Data keramaian di server
 
@@ -1448,10 +1448,10 @@ Batas yang berlaku untuk semua task F2-L:
      kunjungan, dalam jumlah gabungan".
 - **Verifikasi:** TC-CRW-02 s.d. 06, 09, 11, TC-SEC-84
 - **Selesai jika:**
-  - [ ] Rute uji menambah tepat satu hitungan per edge yang dilewati
-  - [ ] Test membuktikan tidak ada IP, sesi, urutan, atau tautan event di data edge
-  - [ ] Hitungan di bawah ambang tidak pernah keluar dari server
-  - [ ] Uji beban ingest dengan `routeEdges` ditambahkan ke `tests/perf/k6/`
+  - [x] Rute uji menambah tepat satu hitungan per edge yang dilewati
+  - [x] Test membuktikan tidak ada IP, sesi, urutan, atau tautan event di data edge
+  - [x] Hitungan di bawah ambang tidak pernah keluar dari server
+  - [x] Uji beban ingest dengan `routeEdges` ditambahkan ke `tests/perf/k6/`
 
 ### T-621c · Visitor mengirim ruas rute
 
@@ -1465,8 +1465,8 @@ Batas yang berlaku untuk semua task F2-L:
   2. Opt-out dan analitik mati tetap berarti tidak ada kiriman.
 - **Verifikasi:** TC-CRW-02, TC-OPS-03
 - **Selesai jika:**
-  - [ ] Rute yang sama dihitung ulang karena penutupan dikirim satu kali
-  - [ ] Ukuran kiriman tetap dalam batas batch yang ada
+  - [x] Rute yang sama dihitung ulang karena penutupan dikirim satu kali
+  - [x] Ukuran kiriman tetap dalam batas batch yang ada
 
 ### T-622 · Dasbor Keramaian di Admin
 

@@ -208,6 +208,16 @@ describe('penutupan live di store', () => {
     store.getState().setClosures([]);
     expect(store.getState()).toMatchObject({ closures: [], activeStep: null });
   });
+
+  it('penutupan dan jam buka menghitung ulang rute yang sama, bukan permintaan rute baru', () => {
+    const store = createExploreStore({ origin: { kind: 'origin_point', code: 'x' } });
+    store.getState().requestRoute(location);
+    const seq = store.getState().routeSeq;
+    store.getState().setClosures([closure]);
+    store.getState().setHoursAt(Date.parse('2026-12-17T08:00:00Z'));
+    store.getState().setClosures([]);
+    expect(store.getState().routeSeq).toBe(seq);
+  });
 });
 
 describe('pilihan dari event', () => {
