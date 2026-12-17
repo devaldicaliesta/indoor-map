@@ -63,6 +63,12 @@ export interface RouteSuccess {
    * Kosong bila rute tidak terdampak.
    */
   avoidedClosureIds: string[];
+  /**
+   * Edge jalan yang dilewati, termasuk edge tempat asal dan tujuan menempel; unik dan diurutkan
+   * menurut id, bukan menurut jalur, karena dikirim ke analitik sebagai hitungan per ruas, bukan
+   * sebagai lintasan.
+   */
+  edgeIds: string[];
 }
 
 export interface RouteFailure {

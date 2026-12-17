@@ -5,7 +5,7 @@ Papan status proyek. Agen membaca file ini di awal sesi dan memperbaruinya di ak
 Status: `siap` · `menunggu` · `dikerjakan` · `review` · `selesai` · `diblokir`
 
 **Rilis aktif:** F2.1 Siap jual (R0–R4 selesai)
-**Task berikutnya:** T-621a (data keramaian didahulukan; T-623a juga `siap`). T-513, T-523, T-549, T-562, T-603b menunggu pihak luar
+**Task berikutnya:** T-621b (data keramaian didahulukan; T-623a juga `siap`). T-513, T-523, T-549, T-562, T-603b menunggu pihak luar
 
 ## R0 · Fondasi (`10-R0-fondasi.md`)
 
@@ -237,8 +237,8 @@ Keputusan pemilik 2026-12-17 (`20-F2-fase-2.md` §2.17). Data keramaian didahulu
 | Task | Judul | Bergantung pada | Status | Catatan |
 | --- | --- | --- | --- | --- |
 | T-620 | Dokumen: keputusan, task F2-L, test case | – | selesai | §2.17, F2-L di `21-F2-task.md`, roadmap F2.6, §15.17 dan TC-SEC-82–84 di `16-test-case.md`, F2.6 di `22-F2-verifikasi-e2e.md`; larangan iklan di `14-R4` (T-408) dan `05-desain-ui.md` diselaraskan. Spec FR tidak diubah: modul bisnis tetap di luar lingkup `docs/spec/` seperti event dan analitik. Teks kebijakan privasi diubah saat fiturnya ada (T-621b, T-625), bukan sekarang |
-| T-621a | Routing: ruas yang dilewati rute | – | siap | |
-| T-621b | Data keramaian di server | T-621a | menunggu | |
+| T-621a | Routing: ruas yang dilewati rute | – | selesai | `RouteSuccess.edgeIds`: edge jalan yang dilewati termasuk edge tempat asal/tujuan menempel (titik bebas), tanpa konektor, unik dan **diurutkan menurut id** (bukan urutan jalur, agar tidak terbaca sebagai lintasan); `directRoute` mengisi edge tempelnya, `planTrip` menggabungkan. 8 test baru (`route-edges.test.ts`, `trip.test.ts`): satu lantai, lintas lantai, satu edge, titik bebas, nol meter, memutar karena penutupan, urutan, gagal. Routing 153 test, domain 854, Visitor 71, Landing 17, Admin 144 lulus; tsc dan Biome bersih (dijalankan per paket karena `pnpm check` di container ini gagal memulai proses anak Turborepo: `Exec format error`). Rute terjauh 20.000 edge: 1,96–2,08 ms sebelum, 2,03–2,08 ms sesudah (terbaik dari 200 putaran, 3 kali) |
+| T-621b | Data keramaian di server | T-621a | siap | |
 | T-621c | Visitor mengirim ruas rute | T-621b | menunggu | |
 | T-622 | Dasbor Keramaian di Admin | T-621b, T-621c | menunggu | |
 | T-623a | Iklan dan sponsor: data, moderasi, lisensi | – | siap | |

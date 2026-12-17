@@ -40,6 +40,7 @@ function mergeRoutes(routes: readonly RouteSuccess[]): RouteSuccess {
     distanceM: routes.reduce((sum, route) => sum + route.distanceM, 0),
     costM: routes.reduce((sum, route) => sum + route.costM, 0),
     avoidedClosureIds: [...new Set(routes.flatMap((route) => route.avoidedClosureIds))],
+    edgeIds: [...new Set(routes.flatMap((route) => route.edgeIds))].sort(),
   };
 }
 

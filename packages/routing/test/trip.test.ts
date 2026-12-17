@@ -69,6 +69,8 @@ describe('rute beberapa tujuan', () => {
     expect(trip.route.distanceM).toBeCloseTo(
       parts.reduce((sum, p) => sum + (p.ok ? p.route.distanceM : 0), 0),
     );
+    const edges = new Set(parts.flatMap((p) => (p.ok ? p.route.edgeIds : [])));
+    expect(trip.route.edgeIds).toEqual([...edges].sort());
     const lastLeg = trip.route.legs.at(-1);
     expect(lastLeg?.kind === 'walk' ? lastLeg.floorId : '').toBe(
       floorOf(second.featureId)?.id ?? 'tidak ada',
