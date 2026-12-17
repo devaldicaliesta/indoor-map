@@ -1490,8 +1490,8 @@ Batas yang berlaku untuk semua task F2-L:
   4. Tur panduan dan artikel bantuan untuk tab baru.
 - **Verifikasi:** TC-CRW-05 (E), 07, 08, 10
 - **Selesai jika:**
-  - [ ] Angka di peta dan grafik cocok dengan event uji
-  - [ ] Keterangan "bukan jumlah orang" tampil di tab dan ekspor
+  - [x] Angka di peta dan grafik cocok dengan event uji
+  - [x] Keterangan "bukan jumlah orang" tampil di tab dan ekspor
 
 ### T-623a · Iklan dan sponsor: data, moderasi, lisensi
 

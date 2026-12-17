@@ -1,5 +1,6 @@
 import {
   ANALYTICS_DAILY_RETENTION_DAYS,
+  ANALYTICS_MIN_GROUP_SIZE,
   ANALYTICS_NOTICE_MAX,
   ANALYTICS_RAW_RETENTION_DAYS,
   type AppRole,
@@ -33,6 +34,7 @@ export interface SystemFormValues {
   analyticsNoticeEn: string;
   analyticsRawRetentionDays: string;
   analyticsDailyRetentionDays: string;
+  analyticsMinGroupSize: string;
 }
 
 /** Isian teks; `mfaRequiredRoles` diisi lewat kotak centang. */
@@ -62,6 +64,7 @@ export function toFormValues(settings: SystemSettings): SystemFormValues {
     analyticsNoticeEn: settings.analyticsNotice.en,
     analyticsRawRetentionDays: settings.analyticsRawRetentionDays.toString(),
     analyticsDailyRetentionDays: settings.analyticsDailyRetentionDays.toString(),
+    analyticsMinGroupSize: settings.analyticsMinGroupSize.toString(),
   };
 }
 
@@ -113,6 +116,10 @@ export function validate(values: SystemFormValues): SystemFormErrors {
   if (!isValidRetentionDays(daily, ANALYTICS_DAILY_RETENTION_DAYS)) {
     errors.analyticsDailyRetentionDays = `Isi angka ${ANALYTICS_DAILY_RETENTION_DAYS.min}–${ANALYTICS_DAILY_RETENTION_DAYS.max} hari, misalnya 730 untuk dua tahun.`;
   }
+  const group = Number(values.analyticsMinGroupSize.trim() || Number.NaN);
+  if (!isValidRetentionDays(group, ANALYTICS_MIN_GROUP_SIZE)) {
+    errors.analyticsMinGroupSize = `Isi angka ${ANALYTICS_MIN_GROUP_SIZE.min}–${ANALYTICS_MIN_GROUP_SIZE.max}, misalnya ${ANALYTICS_MIN_GROUP_SIZE.default}.`;
+  }
   for (const key of ['analyticsNoticeId', 'analyticsNoticeEn'] as const) {
     const text = values[key].trim();
     if (!text) errors[key] = 'Teks pemberitahuan wajib diisi.';
@@ -142,5 +149,6 @@ export function toPatch(values: SystemFormValues): SystemSettingsPatch {
     analyticsNotice: { id: values.analyticsNoticeId.trim(), en: values.analyticsNoticeEn.trim() },
     analyticsRawRetentionDays: Number(values.analyticsRawRetentionDays.trim()),
     analyticsDailyRetentionDays: Number(values.analyticsDailyRetentionDays.trim()),
+    analyticsMinGroupSize: Number(values.analyticsMinGroupSize.trim()),
   };
 }
