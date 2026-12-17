@@ -6,7 +6,7 @@ Pecahan `20-F2-fase-2.md` menjadi task yang siap dikerjakan satu per satu. Forma
 
 **Status perencanaan:** final (2026-10-06). Semua task T-501 s.d. T-607 sudah punya langkah,
 kriteria selesai, dan verifikasi. Perubahan berikutnya dicatat di `PROGRESS.md` sebagai keputusan
-baru.
+baru. F2-L (T-621a s.d. T-625) ditambahkan 2026-12-17.
 
 **Prasyarat:** R0–R4 sudah di-review pemilik. Urutan pengerjaan mengikuti **Roadmap rilis F2** di
 bawah, bukan urutan bagian F2-A s.d. F2-K.
@@ -43,6 +43,7 @@ F2.1–F2.3.
 | **F2.3 · Nilai jual utama** | Fitur pembeda di demo: scan denah, ikon, 3D, papan QR, event, analitik | T-548, T-572, T-571, T-544, T-574, T-581, T-582, T-583, T-591, T-552, T-553, T-554, T-573 |
 | **F2.4 · Enterprise dan integrasi** | Korporat, rumah sakit besar, pemerintah | T-593, T-594, T-531, T-532, T-522, T-556, T-557, T-555, T-551, T-561, T-562, T-523 |
 | **F2.5 · Penyempurnaan** | Fitur spesifikasi F2 lainnya | T-533, T-534, T-536, T-541, T-542, T-543, T-545, T-546, T-547, T-549, T-563 |
+| **F2.6 · Monetisasi dan data keramaian** | Data keramaian untuk klien, iklan dan sponsor berlabel (keputusan 2026-12-17) | T-621a, T-621b, T-621c, T-622, T-623a, T-623b, T-624, T-625 |
 
 Gerbang setiap rilis (rincian di `22-F2-verifikasi-e2e.md` §7):
 - `pnpm check` dan E2E alur utama hijau;
@@ -1386,13 +1387,194 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 - **Jangan:** menjalankan uji beban ke server klien yang sedang dipakai, atau ke layanan pihak
   ketiga.
 
+## F2-L · Iklan, sponsor, dan data keramaian
+
+Keputusan pemilik 2026-12-17 (`20-F2-fase-2.md` §2.17). Dua jalur yang tidak saling bergantung:
+**keramaian** (T-621a → T-621b → T-621c → T-622) dan **iklan/sponsor** (T-623a → T-623b,
+T-624 → T-625). Keramaian didahulukan. Test case di `16-test-case.md` §15.17.
+
+Batas yang berlaku untuk semua task F2-L:
+- data keramaian adalah **keramaian permintaan** (pencarian, lokasi dibuka, rute dihitung),
+  bukan jumlah orang. UI, ekspor, dan bahan penjualan menyebutnya begitu;
+- tidak ada data per pengunjung: tanpa IP, sesi, identitas perangkat, atau urutan jalur;
+- iklan hanya dari server klien sendiri: tanpa SDK iklan, cookie, atau penargetan perorangan;
+- istilah kode tetap netral (`placement`, `sponsor`, `crowd`), bukan nama industri.
+
+### T-621a · Routing: ruas yang dilewati rute
+
+- **Untuk:** §2.17 (heatmap jalur)
+- **Bergantung pada:** —
+- **Konteks:** `RouteGraph` sudah menyimpan `edgeIds` dan setiap arc jalan punya `arcSource`
+  (indeks edge). `RouteResult` belum mengekspos edge yang dilewati.
+- **Langkah:**
+  1. Tambah `edgeIds: string[]` ke `RouteSuccess` (`packages/routing/src/types.ts`): id edge
+     jalan yang dilewati, unik, tanpa konektor. Diisi di `legs.ts` dari `search.arcs`;
+     `directRoute` mengisi edge tempat asal dan tujuan menempel.
+  2. Test: rute satu lantai, lintas lantai (konektor tidak masuk), langsung dalam satu edge,
+     rute memutar karena penutupan, dan rute gagal (tidak ada `edgeIds`).
+- **File:** `packages/routing/src/{types,legs,find-route}.ts`, test routing
+- **Verifikasi:** TC-CRW-01
+- **Selesai jika:**
+  - [ ] `edgeIds` cocok dengan edge di `path` untuk semua skenario test
+  - [ ] Benchmark routing 20.000 edge tidak melambat lebih dari 10 %
+
+### T-621b · Data keramaian di server
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-621a
+- **Langkah:**
+  1. Migrasi baru:
+     - tabel `analytics_edge_daily` (`venue_id`, `day` zona venue, `snapshot_version`,
+       `edge_id`, `count`), primary key gabungan, tanpa kolom yang menautkan ke event atau
+       pengunjung. Edge Function `analytics` menambah hitungan lewat fungsi SQL service role
+       (upsert `count + 1` per edge unik per rute). Edge tidak pernah disimpan per event;
+     - metrik `hour` (jam lokal venue 0–23) di `analytics_rollup` dan `analytics_facts`.
+       `app.analytics_metrics` tidak menerima zona waktu, jadi jam dihitung di dua fungsi itu;
+     - `system_settings.analytics_min_group_size` (3–50, bawaan 5): angka di bawahnya tidak
+       pernah dikembalikan oleh fungsi baca keramaian;
+     - fungsi baca `crowd_facts(venue, from, to)` (authenticated, role yang boleh membaca
+       analitik) yang menerapkan ambang itu di SQL, bukan di UI;
+     - retensi `analytics_edge_daily` mengikuti `analytics_daily_retention_days`;
+     - fitur lisensi `crowd_insights`: tanpa fitur itu, fungsi baca ditolak.
+  2. Edge Function `analytics` menerima `routeEdges` (unik, ≤ 300, pola id) dan
+     `snapshotVersion` pada event `route`; selebihnya dibuang.
+  3. Domain: `sanitizeAnalyticsEvents` memvalidasi `routeEdges`; `summarizeCrowd` (minat per
+     lokasi, per edge, per jam/hari) dan normalisasi 0–1 untuk tampilan, dengan test.
+     `crowd_insights` masuk `PAID_FEATURES` dan alat penerbit lisensi.
+  4. Data: `analytics.crowdFacts(...)` di `packages/data`, tipe digenerate ulang.
+  5. pgTAP: ingest, ambang k, retensi, jam zona venue, RLS dan fitur lisensi.
+  6. Dokumen: `docs/legal/kebijakan-privasi-visitor.md`, `docs/legal/inventaris-data.md`, dan
+     teks bawaan pemberitahuan analitik menyebut "ruas jalur yang dilewati rute dan jam
+     kunjungan, dalam jumlah gabungan".
+- **Verifikasi:** TC-CRW-02 s.d. 06, 09, 11, TC-SEC-84
+- **Selesai jika:**
+  - [ ] Rute uji menambah tepat satu hitungan per edge yang dilewati
+  - [ ] Test membuktikan tidak ada IP, sesi, urutan, atau tautan event di data edge
+  - [ ] Hitungan di bawah ambang tidak pernah keluar dari server
+  - [ ] Uji beban ingest dengan `routeEdges` ditambahkan ke `tests/perf/k6/`
+
+### T-621c · Visitor mengirim ruas rute
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-621b
+- **Langkah:**
+  1. `use-analytics.ts` menyertakan `routeEdges` (dari `RouteResult.edgeIds`) dan versi snapshot
+     pada event `route`, sekali per rute yang dihitung (bukan per render atau per langkah).
+  2. Opt-out dan analitik mati tetap berarti tidak ada kiriman.
+- **Verifikasi:** TC-CRW-02, TC-OPS-03
+- **Selesai jika:**
+  - [ ] Rute yang sama dihitung ulang karena penutupan dikirim satu kali
+  - [ ] Ukuran kiriman tetap dalam batas batch yang ada
+
+### T-622 · Dasbor Keramaian di Admin
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-621b, T-621c
+- **Langkah:**
+  1. map-core: layer heatmap jalur (warna dan tebal garis menurut hitungan) dan layer minat per
+     lokasi (lingkaran atau `heatmap` MapLibre). Data masuk lewat argumen.
+  2. Admin → Analitik, tab **Keramaian** (pecah `analytics-page.tsx` bila lewat ±300 baris):
+     - rentang tanggal, gedung, lantai;
+     - heatmap minat, heatmap jalur, grafik jam sibuk 7 hari × 24 jam;
+     - versi snapshot: edge yang sudah tidak ada di versi aktif tidak digambar dan dihitung
+       sebagai "di luar peta saat ini";
+     - keterangan tetap: "Berdasarkan pencarian dan rute di peta, bukan jumlah orang";
+     - ekspor CSV dan PDF;
+     - menu terkunci dengan keterangan bila fitur `crowd_insights` tidak ada.
+  3. Tur panduan dan artikel bantuan untuk tab baru.
+- **Verifikasi:** TC-CRW-07, 08, 10
+- **Selesai jika:**
+  - [ ] Angka di peta dan grafik cocok dengan event uji
+  - [ ] Keterangan "bukan jumlah orang" tampil di tab dan ekspor
+
+### T-623a · Iklan dan sponsor: data, moderasi, lisensi
+
+- **Untuk:** §2.17
+- **Bergantung pada:** —
+- **Langkah:**
+  1. Migrasi baru, tabel `placements` (terpisah dari `events`, pola RLS dan Storage sama):
+     - `kind` (`ad`/`sponsor`), `slot` (`visitor_banner`, `search_featured`,
+       `location_featured`, `infopoint_idle`), `status` (`draft`, `pending_review`,
+       `approved`, `rejected`, `ended`), judul/ringkasan ID/EN, `image_path`, `link_url`
+       (hanya `https://`), `location_id` sasaran opsional, `advertiser_name`, `starts_at`,
+       `ends_at`, `priority`, `reject_reason`, `moderated_by`, `moderated_at`;
+     - tabel `placement_locations` untuk lokasi unggulan;
+     - trigger: hanya Admin ke atas (`app.can_moderate_placements()`) mengubah status ke
+       `approved`/`rejected`; `rejected` wajib `reject_reason`; perubahan isi pada baris
+       `approved` mengembalikannya ke `pending_review`;
+     - slot sponsor `search_featured` eksklusif per venue per rentang waktu
+       (`exclude using gist`);
+     - cron mengubah yang lewat `ends_at` menjadi `ended`;
+     - RLS anon: hanya `approved`, sedang berlaku, dan lisensi membawa fitur `placements`;
+     - gambar di bucket `public-assets` folder `placements/<venue>/`, maks. 2 MB, PNG/JPG/WebP.
+  2. Fitur lisensi `placements` di `PAID_FEATURES` dan alat penerbit lisensi.
+  3. Domain `placement.ts`: skema zod, validasi sama dengan constraint, `isPlacementLive`,
+     `pickPlacements(slot, now)` (prioritas lalu rotasi adil), dengan test.
+  4. Repository `placements` di `packages/data`: CRUD, `submit`, `moderate`, `listLive`.
+  5. pgTAP dan test integrasi per role.
+- **Verifikasi:** TC-ADS-01 s.d. 07, 11, TC-SEC-82, 83
+- **Selesai jika:**
+  - [ ] Editor tidak bisa menyetujui iklannya sendiri, juga lewat API langsung
+  - [ ] Iklan yang disetujui lalu diubah hilang dari anon sampai disetujui lagi
+
+### T-623b · Admin: Iklan & Sponsor
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-623a
+- **Langkah:**
+  1. Menu **Iklan & Sponsor**: `DataTable` (cari, filter jenis/slot/status/tanggal),
+     form (gambar dari pustaka media, slot, jadwal, lokasi, nama pengiklan), pratinjau kartu
+     berlabel, tombol **Ajukan**.
+  2. Tab **Menunggu persetujuan** untuk Admin ke atas: setujui, atau tolak dengan alasan.
+  3. Menu terkunci dengan keterangan tanpa fitur `placements`. Tur dan bantuan.
+- **Verifikasi:** TC-ADS-01 s.d. 05
+- **Selesai jika:**
+  - [ ] Alur ajukan → setujui/tolak berjalan dan tercatat di audit
+
+### T-624 · Visitor dan Info Point: iklan dan sponsor berlabel
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-623a
+- **Langkah:**
+  1. Dibaca langsung tiap menit seperti event (T-582), dimuat setelah peta tampil.
+  2. Visitor:
+     - satu banner di slot `visitor_banner` yang tidak menutupi peta, panel rute, atau langkah;
+     - satu slot sponsor di atas hasil pencarian; urutan hasil organik tidak berubah;
+     - lencana dan penanda lokasi unggulan;
+     - setiap tampilan berlabel **Iklan** atau **Sponsor** (komponen `AdLabel` di `packages/ui`,
+       tidak bisa dimatikan); tautan luar dibuka hanya setelah diketuk.
+  3. Info Point: slot `infopoint_idle` masuk playlist T-583, hanya saat idle, tanpa tautan luar
+     (QR atau rute ke lokasi sasaran saja).
+  4. i18n ID/EN. Update `05-desain-ui.md` bila ada pola visual baru.
+- **Verifikasi:** TC-ADS-08 s.d. 10, 13
+- **Selesai jika:**
+  - [ ] Iklan dan sponsor selalu berlabel; iklan kedaluwarsa hilang tanpa publish
+  - [ ] Muat awal Visitor tidak melambat
+
+### T-625 · Laporan tayang dan klik
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-624, T-621b
+- **Langkah:**
+  1. Migrasi: nilai `placement_view` dan `placement_click` di `analytics_kind` (migrasi
+     tersendiri, karena nilai enum baru tidak boleh dipakai di transaksi yang sama), kolom
+     `placement_id` dan constraint-nya di migrasi berikutnya; metrik per placement.
+  2. Visitor mengirim tayang sekali per placement per sesi tab dan klik per ketukan; batas laju
+     ingest yang ada berlaku; opt-out berlaku.
+  3. Admin: tayang dan klik per iklan di halaman Iklan & Sponsor, dengan ambang k yang sama.
+  4. Kebijakan privasi Visitor menyebut tayang/klik iklan anonim.
+- **Verifikasi:** TC-ADS-12
+- **Selesai jika:**
+  - [ ] Render ulang tidak menambah tayang; angka cocok dengan event uji
+
 ## Backlog (tidak dijadwalkan)
 
 | ID | Fitur |
 | --- | --- |
 | FR-NAV-16 | Mode evakuasi diaktifkan dari Admin |
 | FR-DEV-09 | Beacon dan blue dot |
-| BL-01 | Lokasi unggulan dan slot iklan (monetisasi venue komersial) |
+| T-626 | Keramaian fisik (jumlah orang per area) dari Wi-Fi venue atau beacon. Butuh FR-DEV-09, venue pilot, dan keputusan sumber data serta privasi. Skema tidak dibuat sebelum itu |
+| ~~BL-01~~ | Lokasi unggulan dan slot iklan: dijadwalkan di F2-L (T-623a s.d. T-625), 2026-12-17 |
 | BL-02 | Portal pemilik lokasi: pengelola lokasi memperbarui data dan promo sendiri |
 | BL-03 | Tema musiman (Ramadan, HUT RI, Natal, dan lainnya) |
 | BL-04 | Jadwal layar Info Point (nyala/mati, konten per jam) dan screenshot jarak jauh |

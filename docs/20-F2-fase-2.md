@@ -283,9 +283,9 @@ Task: T-591 s.d. T-598 (`21-F2-task.md`, F2-J).
 
 ### 2.12 Backlog tambahan
 
-Keputusan pemilik 2026-10-05; tidak dijadwalkan:
+Keputusan pemilik 2026-10-05; tidak dijadwalkan (lokasi unggulan dan slot iklan dipindah ke
+§2.17 pada 2026-12-17):
 
-- lokasi unggulan dan slot iklan;
 - portal pemilik lokasi;
 - tema musiman;
 - jadwal layar dan screenshot Info Point;
@@ -361,8 +361,41 @@ Task: T-607 (`21-F2-task.md`, F2-K). Test case: `16-test-case.md` §15.14.
 Keputusan pemilik 2026-10-06. Berbeda dengan R0–R3 (diverifikasi belakangan di T-307a), setiap
 task F2 membawa spec E2E, test case, dan bukti gambarnya sendiri. Setiap rilis F2.1–F2.5 punya
 spec alur gabungan dan gerbang rilis. Alurnya di `22-F2-verifikasi-e2e.md`; test case di
-`16-test-case.md` §15 (187 test case, termasuk uji beban dan matriks keamanan F2).
+`16-test-case.md` §15 (214 test case, termasuk uji beban dan matriks keamanan F2).
 
 Urutan pengerjaan seluruh F2 ada di bagian **Roadmap rilis F2** di `21-F2-task.md`
-(F2.1 siap jual s.d. F2.5 penyempurnaan).
+(F2.1 siap jual s.d. F2.6 monetisasi dan data keramaian).
+
+### 2.17 Data keramaian, iklan, dan sponsor
+
+Keputusan pemilik 2026-12-17, setelah masukan calon mitra: mulai dari venue atau acara kecil yang
+aksesnya bisa diatur, dengan tiga jalur pendapatan (langganan, iklan, slot sponsor). **Data
+keramaian adalah prioritas utama** dan dikerjakan lebih dulu dari iklan.
+
+**Data keramaian (fitur lisensi `crowd_insights`):**
+- **Heatmap minat:** lokasi yang paling sering dibuka dan dituju, per lantai dan rentang waktu.
+- **Heatmap jalur:** ruas jalur yang paling sering dilewati rute yang dihitung.
+- **Jam sibuk:** pola per jam dan per hari dalam seminggu, zona waktu venue.
+- Semua angka adalah **keramaian permintaan** (apa yang dicari dan dituju lewat peta), bukan
+  jumlah orang. Pengunjung yang tidak memakai peta tidak terhitung, dan rute yang dihitung belum
+  tentu dilalui. Kalimat ini wajib ada di UI, ekspor, dan bahan penjualan.
+- Privasi: ruas rute disimpan hanya sebagai hitungan gabungan per hari, tanpa urutan dan tanpa
+  tautan ke event atau pengunjung. Hitungan di bawah ambang (bawaan 5, minimal 3, diatur Super
+  Admin) tidak pernah keluar dari server. Retensi mengikuti pengaturan analitik yang ada.
+- **Keramaian fisik** (jumlah orang per area saat ini) butuh Wi-Fi venue atau beacon (FR-DEV-09).
+  Tetap backlog (T-626) sampai ada venue pilot dan keputusan sumber data serta privasi.
+
+**Iklan dan sponsor (fitur lisensi `placements`):**
+- Staf venue berperan Editor memasukkan iklan atas nama pengiklan (nama pengiklan sebagai teks).
+  Portal pemilik lokasi (BL-02) tetap backlog.
+- Iklan tayang setelah disetujui Admin venue. Mengubah iklan yang sudah disetujui
+  mengembalikannya ke antrean persetujuan.
+- Penagihan dan harga di luar aplikasi; aplikasi hanya mengatur jadwal, slot, dan jatah.
+- Tempat tayang: satu banner Visitor yang tidak menutupi peta atau rute, satu slot sponsor di
+  atas hasil pencarian (urutan hasil organik tidak berubah), lencana lokasi unggulan, dan slide
+  idle Info Point. Tidak ada iklan saat pengunjung sedang bernavigasi di Info Point.
+- Selalu berlabel **Iklan** atau **Sponsor**. Tanpa SDK iklan, cookie, atau penargetan
+  perorangan; tayang dan klik dicatat anonim dengan opt-out analitik yang sama.
+
+Task: T-621a s.d. T-625 (`21-F2-task.md`, F2-L). Test case: `16-test-case.md` §15.17.
 

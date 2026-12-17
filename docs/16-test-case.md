@@ -403,9 +403,9 @@ Bagian ini melengkapi bagian 3–10 dengan semua kemungkinan yang bisa terjadi d
 
 ## 14. Ringkasan jumlah test case
 
-Bagian 3–10: 129 test case utama. Bagian 13: 133 kasus tepi, negatif, batas, konkurensi, keamanan lanjutan, dan ketahanan. Total 262 untuk R0–R4, ditambah 187 test case F2 di bagian 15. Jumlah ini ditinjau ulang setiap kali satu task selesai diverifikasi; kasus baru yang ditemukan saat pengujian ditambahkan ke bagian area yang sesuai dengan ID lanjutan.
+Bagian 3–10: 129 test case utama. Bagian 13: 133 kasus tepi, negatif, batas, konkurensi, keamanan lanjutan, dan ketahanan. Total 262 untuk R0–R4, ditambah 214 test case F2 di bagian 15. Jumlah ini ditinjau ulang setiap kali satu task selesai diverifikasi; kasus baru yang ditemukan saat pengujian ditambahkan ke bagian area yang sesuai dengan ID lanjutan.
 
-## 15. Fase 2 (F2) — T-501 s.d. T-607
+## 15. Fase 2 (F2) — T-501 s.d. T-625
 
 Test case untuk task di `21-F2-task.md`. Cara menjalankan dan urutannya ada di
 `22-F2-verifikasi-e2e.md`. Kolom dan arti Level/P sama dengan bagian 1. Spec F2 menyebut ID di
@@ -677,9 +677,41 @@ Uji langsung ke server dengan token role itu. ✓ diizinkan, ✗ ditolak.
 | TC-SEC-79 | Buat/batalkan publish terjadwal | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | D |
 | TC-SEC-80 | Mulai trial atau pasang lisensi | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | I |
 | TC-SEC-81 | Total baris `DataTable` untuk data yang tidak boleh dibaca | tidak membocorkan jumlah | | | | | | I |
+| TC-SEC-82 | Buat/ubah/ajukan iklan dan sponsor | ✓ | ✓ | ✓ | ✗ | ✗ | baca yang disetujui dan berlaku saja | D |
+| TC-SEC-83 | Setujui/tolak iklan dan sponsor | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | D |
+| TC-SEC-84 | Baca data keramaian / ubah ambang anonimitas | ✓ / ✓ | ✓ / ✗ | ✗ / ✗ | ✗ / ✗ | ✓ / ✗ | ✗ / ✗ | D, I |
 
 ### 15.16 Ringkasan jumlah test case F2
 
 Merek dan tur 17, tabel 10, trial 14, landing 8, pengerasan dan instalasi 15, Admin dan data 11,
 peta dan scan 13, navigasi 15, Info Point 5, kesetaraan produk 12, event 11, operasional 19,
-komersial 8, uji beban 17, keamanan 12. Total F2: **187**.
+komersial 8, uji beban 17, keamanan 15, keramaian 11, iklan dan sponsor 13. Total F2: **214**.
+
+### 15.17 Data keramaian, iklan, dan sponsor (T-621a s.d. T-625)
+
+| ID | Skenario | Hasil diharapkan | Level | P |
+| --- | --- | --- | --- | --- |
+| TC-CRW-01 | `edgeIds` untuk rute satu lantai, lintas lantai, langsung dalam satu edge, memutar karena penutupan, dan gagal | Edge jalan yang dilewati, unik, tanpa konektor; rute gagal tanpa `edgeIds` | U | P1 |
+| TC-CRW-02 | Visitor menghitung rute uji (juga dihitung ulang karena penutupan) | `analytics_edge_daily` bertambah satu per edge yang dilewati, satu kali per rute | I, D | P1 |
+| TC-CRW-03 | Isi `analytics_edge_daily` dan kiriman ingest | Tanpa IP, sesi, urutan jalur, atau tautan ke event | D, U | P1 |
+| TC-CRW-04 | Edge, lokasi, atau jam dengan hitungan di bawah ambang | Tidak dikembalikan fungsi baca maupun ekspor | D, I | P1 |
+| TC-CRW-05 | Ambang anonimitas diisi 2 | Ditolak; minimal 3 | D, E | P2 |
+| TC-CRW-06 | Rute uji pukul 23.30 waktu venue | Tercatat di jam 23 hari itu menurut zona venue | D | P2 |
+| TC-CRW-07 | Tab Keramaian: heatmap minat, heatmap jalur, jam sibuk | Angka cocok dengan event uji; keterangan "bukan jumlah orang" tampil | E | P1 |
+| TC-CRW-08 | Publish ulang dengan edge yang dihapus | Heatmap per versi snapshot; edge yang hilang tidak digambar dan dihitung terpisah | I, E | P2 |
+| TC-CRW-09 | Tanpa fitur lisensi `crowd_insights` | Fungsi baca ditolak; tab terkunci dengan keterangan | D, E | P1 |
+| TC-CRW-10 | Ekspor CSV dan PDF keramaian | Isi sama dengan tampilan, tanpa sel di bawah ambang, keterangan ikut tercetak | E | P3 |
+| TC-CRW-11 | `routeEdges` lebih dari 300, id tidak sah, atau pada event selain `route` | Ditolak atau dibuang tanpa memengaruhi event lain | I | P2 |
+| TC-ADS-01 | CRUD iklan dan sponsor dengan gambar, slot, jadwal, dan lokasi | Tersimpan sebagai draft; tampil di `DataTable` | I, E | P1 |
+| TC-ADS-02 | Selesai ≤ mulai, durasi > 1 tahun, judul ID kosong, tautan bukan `https://`, gambar > 2 MB atau bukan PNG/JPG/WebP | Ditolak dengan pesan | U, E | P1 |
+| TC-ADS-03 | Editor mengajukan, lalu mencoba menyetujui lewat API langsung | Status `pending_review`; persetujuan ditolak server | D | P1 |
+| TC-ADS-04 | Admin menyetujui; Admin menolak tanpa alasan | Disetujui tampil di Visitor; tolak tanpa alasan ditolak | D, E | P1 |
+| TC-ADS-05 | Mengubah iklan yang sudah disetujui | Kembali `pending_review` dan hilang dari Visitor sampai disetujui lagi | D, E | P1 |
+| TC-ADS-06 | anon membaca iklan draft, menunggu, ditolak, berakhir, atau venue lain | 0 baris | D | P1 |
+| TC-ADS-07 | Dua sponsor di slot pencarian dengan rentang waktu tumpang tindih | Yang kedua ditolak | D | P2 |
+| TC-ADS-08 | Visitor: banner, sponsor di pencarian, lencana lokasi unggulan | Selalu berlabel Iklan/Sponsor; urutan hasil organik sama dengan tanpa sponsor; peta dan rute tidak tertutup | E | P1 |
+| TC-ADS-09 | Iklan berakhir (jam palsu) | Hilang tanpa publish dan tanpa muat ulang | E | P1 |
+| TC-ADS-10 | Info Point idle, lalu sedang bernavigasi | Iklan hanya di slide idle; tanpa tautan luar | E | P2 |
+| TC-ADS-11 | Tanpa fitur lisensi `placements` | Server menolak; menu terkunci; Visitor tanpa iklan | D, E | P1 |
+| TC-ADS-12 | Laporan tayang dan klik: render ulang dalam satu sesi tab, pengunjung opt-out | Tayang dihitung sekali per sesi; opt-out tidak terkirim; angka cocok | I, E | P2 |
+| TC-ADS-13 | `<script>` di judul dan ringkasan iklan | Tampil sebagai teks | E | P1 |
