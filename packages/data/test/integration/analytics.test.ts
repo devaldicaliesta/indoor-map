@@ -30,7 +30,7 @@ describe.runIf(url && anonKey && serviceKey)('analitik penggunaan (Supabase loka
     for (const id of userIds) await service.auth.admin.deleteUser(id);
   });
 
-  async function signIn(role: 'admin' | 'editor') {
+  async function signIn(role: 'admin' | 'editor' | 'viewer') {
     const email = `${role}-${suffix}@analytics.test`;
     const created = await service.auth.admin.createUser({
       email,
@@ -79,6 +79,33 @@ describe.runIf(url && anonKey && serviceKey)('analitik penggunaan (Supabase loka
     expect(await visitor.send(venueId, [{ ...context, kind: 'visit' }])).toBe(0);
     const after = await admin.analytics.facts(venueId, shift(-1), shift(1));
     expect(after.find((f) => f.metric === 'kind' && f.key === 'visit')?.count).toBe(1);
+  });
+
+  it('TC-CRW-02/04, TC-SEC-84: ruas rute lewat endpoint dihitung per edge; di bawah ambang tidak terbaca', async () => {
+    await service.from('system_settings').update({ analytics_enabled: true }).eq('id', true);
+    const edge = (n: number) => `0a9b3f6e-1c2d-4e5f-8a9b-${String(n).padStart(12, '0')}`;
+    const route = (edges: string[]): AnalyticsEvent => ({
+      ...context,
+      kind: 'route',
+      targetKind: 'location',
+      targetId: randomUUID(),
+      originKind: 'point',
+      originRef: null,
+      routeEdges: edges,
+      snapshotVersion: 2,
+    });
+    const busy = Array.from({ length: 5 }, () => route([edge(1), edge(2)]));
+    expect(await visitor.send(venueId, [...busy, route([edge(1), edge(3)])])).toBe(6);
+
+    const viewer = await signIn('viewer');
+    const edges = (await viewer.analytics.crowdFacts(venueId, shift(-1), shift(1)))
+      .filter((f) => f.metric === 'edge')
+      .sort((a, b) => a.key.localeCompare(b.key));
+    expect(edges).toEqual([
+      { metric: 'edge', key: `2:${edge(1)}`, count: 6 },
+      { metric: 'edge', key: `2:${edge(2)}`, count: 5 },
+    ]);
+    await service.from('system_settings').update({ analytics_enabled: false }).eq('id', true);
   });
 
   it('TC-OPS-04: kiriman melebihi batas laju ditolak tanpa melempar galat ke Visitor', async () => {

@@ -12,6 +12,7 @@ export * from './changelog';
 export * from './closure';
 export * from './connector';
 export * from './content-language';
+export * from './crowd';
 export * from './csv';
 export * from './custom-fields';
 export * from './deep-link';

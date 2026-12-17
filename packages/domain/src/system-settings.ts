@@ -24,6 +24,8 @@ export interface SystemSettings {
   analyticsRawRetentionDays: number;
   /** Masa simpan ringkasan analitik harian dalam hari. */
   analyticsDailyRetentionDays: number;
+  /** Ambang anonimitas data keramaian: angka di bawahnya tidak pernah ditampilkan atau diekspor. */
+  analyticsMinGroupSize: number;
   updatedAt: string;
 }
 
@@ -87,6 +89,8 @@ export const AUDIT_RETENTION_DAYS = { min: 30, max: 3650, default: 365 } as cons
 /** Batas masa simpan analitik; sama dengan CHECK di database (migrasi 0083). */
 export const ANALYTICS_RAW_RETENTION_DAYS = { min: 7, max: 365, default: 90 } as const;
 export const ANALYTICS_DAILY_RETENTION_DAYS = { min: 30, max: 3650, default: 730 } as const;
+/** Sama dengan constraint `system_settings.analytics_min_group_size`. */
+export const ANALYTICS_MIN_GROUP_SIZE = { min: 3, max: 50, default: 5 } as const;
 
 export interface RetentionRange {
   readonly min: number;

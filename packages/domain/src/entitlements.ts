@@ -1,5 +1,11 @@
 /** Fitur berbayar yang dibuka lisensi (`features` di berkas lisensi). */
-export const PAID_FEATURES = ['3d', 'info_point', 'cad_import', 'events'] as const;
+export const PAID_FEATURES = [
+  '3d',
+  'info_point',
+  'cad_import',
+  'events',
+  'crowd_insights',
+] as const;
 export type PaidFeature = (typeof PAID_FEATURES)[number];
 
 export const FEATURE_LABELS: Record<PaidFeature, string> = {
@@ -7,6 +13,7 @@ export const FEATURE_LABELS: Record<PaidFeature, string> = {
   info_point: 'Info Point',
   cad_import: 'Impor denah CAD (DXF)',
   events: 'Event & Promo',
+  crowd_insights: 'Data keramaian',
 };
 
 /** Keterangan pada kontrol yang terkunci. */

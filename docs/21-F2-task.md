@@ -1460,6 +1460,8 @@ Batas yang berlaku untuk semua task F2-L:
 - **Langkah:**
   1. `use-analytics.ts` menyertakan `routeEdges` (dari `RouteResult.edgeIds`) dan versi snapshot
      pada event `route`, sekali per rute yang dihitung (bukan per render atau per langkah).
+     Kiriman dipecah menurut ukuran (`ANALYTICS_BODY_MAX_BYTES`, 64 KiB), bukan hanya jumlah
+     event: satu rute 300 ruas ±12 KB, jadi 50 rute seperti itu melebihi batas dan ditolak utuh.
   2. Opt-out dan analitik mati tetap berarti tidak ada kiriman.
 - **Verifikasi:** TC-CRW-02, TC-OPS-03
 - **Selesai jika:**
@@ -1478,11 +1480,15 @@ Batas yang berlaku untuk semua task F2-L:
      - heatmap minat, heatmap jalur, grafik jam sibuk 7 hari × 24 jam;
      - versi snapshot: edge yang sudah tidak ada di versi aktif tidak digambar dan dihitung
        sebagai "di luar peta saat ini";
-     - keterangan tetap: "Berdasarkan pencarian dan rute di peta, bukan jumlah orang";
+     - keterangan tetap `CROWD_DISCLAIMER` ("Berdasarkan pencarian dan rute di peta, bukan
+       jumlah orang");
      - ekspor CSV dan PDF;
      - menu terkunci dengan keterangan bila fitur `crowd_insights` tidak ada.
-  3. Tur panduan dan artikel bantuan untuk tab baru.
-- **Verifikasi:** TC-CRW-07, 08, 10
+  3. Pengaturan → Sistem → Analitik: isian ambang anonimitas (`ANALYTICS_MIN_GROUP_SIZE`, 3–50,
+     Super Admin), dipindah dari T-621b. Formulir sistem sudah lewat ±300 baris, jadi bagian
+     analitik dipecah ke komponen sendiri.
+  4. Tur panduan dan artikel bantuan untuk tab baru.
+- **Verifikasi:** TC-CRW-05 (E), 07, 08, 10
 - **Selesai jika:**
   - [ ] Angka di peta dan grafik cocok dengan event uji
   - [ ] Keterangan "bukan jumlah orang" tampil di tab dan ekspor

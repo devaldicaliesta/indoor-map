@@ -159,6 +159,39 @@ export type Database = {
           },
         ];
       };
+      analytics_edge_daily: {
+        Row: {
+          count: number;
+          day: string;
+          edge_id: string;
+          snapshot_version: number;
+          venue_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count: number;
+          day: string;
+          edge_id: string;
+          snapshot_version: number;
+          venue_id: string;
+        };
+        Update: {
+          count?: number;
+          day?: string;
+          edge_id?: string;
+          snapshot_version?: number;
+          venue_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'analytics_edge_daily_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       analytics_events: {
         Row: {
           device: Database['public']['Enums']['analytics_device'];
@@ -2164,6 +2197,7 @@ export type Database = {
         Row: {
           analytics_daily_retention_days: number;
           analytics_enabled: boolean;
+          analytics_min_group_size: number;
           analytics_notice_en: string;
           analytics_notice_id: string;
           analytics_raw_retention_days: number;
@@ -2185,6 +2219,7 @@ export type Database = {
         Insert: {
           analytics_daily_retention_days?: number;
           analytics_enabled?: boolean;
+          analytics_min_group_size?: number;
           analytics_notice_en?: string;
           analytics_notice_id?: string;
           analytics_raw_retention_days?: number;
@@ -2205,6 +2240,7 @@ export type Database = {
         Update: {
           analytics_daily_retention_days?: number;
           analytics_enabled?: boolean;
+          analytics_min_group_size?: number;
           analytics_notice_en?: string;
           analytics_notice_id?: string;
           analytics_raw_retention_days?: number;
@@ -2552,6 +2588,14 @@ export type Database = {
       create_webhook: {
         Args: { p_events: string[]; p_name: string; p_url: string; p_venue_ids?: string[] };
         Returns: Json;
+      };
+      crowd_facts: {
+        Args: { p_from: string; p_to: string; p_venue: string };
+        Returns: {
+          count: number;
+          key: string;
+          metric: string;
+        }[];
       };
       delete_connector: { Args: { p_id: string }; Returns: undefined };
       delete_webhook: { Args: { p_id: string }; Returns: undefined };
