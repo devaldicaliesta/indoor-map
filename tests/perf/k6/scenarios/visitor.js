@@ -137,9 +137,6 @@ export function visitor(data) {
   for (let minute = 0; minute < STAY_MINUTES; minute += 1) {
     sleep(think(50, 70));
     liveReads();
-    sendAnalytics([
-      { ...context, kind: 'search', query: 'toilet', resultCount: 3 },
-      routeEvent(),
-    ]);
+    sendAnalytics([{ ...context, kind: 'search', query: 'toilet', resultCount: 3 }, routeEvent()]);
   }
 }
