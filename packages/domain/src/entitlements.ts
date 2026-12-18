@@ -5,6 +5,7 @@ export const PAID_FEATURES = [
   'cad_import',
   'events',
   'crowd_insights',
+  'placements',
 ] as const;
 export type PaidFeature = (typeof PAID_FEATURES)[number];
 
@@ -14,6 +15,7 @@ export const FEATURE_LABELS: Record<PaidFeature, string> = {
   cad_import: 'Impor denah CAD (DXF)',
   events: 'Event & Promo',
   crowd_insights: 'Data keramaian',
+  placements: 'Iklan & Sponsor',
 };
 
 /** Keterangan pada kontrol yang terkunci. */

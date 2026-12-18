@@ -1520,8 +1520,8 @@ Batas yang berlaku untuk semua task F2-L:
   5. pgTAP dan test integrasi per role.
 - **Verifikasi:** TC-ADS-01 s.d. 07, 11, TC-SEC-82, 83
 - **Selesai jika:**
-  - [ ] Editor tidak bisa menyetujui iklannya sendiri, juga lewat API langsung
-  - [ ] Iklan yang disetujui lalu diubah hilang dari anon sampai disetujui lagi
+  - [x] Editor tidak bisa menyetujui iklannya sendiri, juga lewat API langsung
+  - [x] Iklan yang disetujui lalu diubah hilang dari anon sampai disetujui lagi
 
 ### T-623b · Admin: Iklan & Sponsor
 

@@ -61,6 +61,7 @@ export const AUDIT_MODULES = [
   'locations',
   'closures',
   'events',
+  'placements',
   'origin_points',
   'publish',
   'users',

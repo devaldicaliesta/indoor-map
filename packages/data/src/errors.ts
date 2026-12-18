@@ -44,6 +44,7 @@ const CODE_RULES: Record<string, CodeRule> = {
   '23505': { kind: 'conflict', message: 'Data dengan nilai yang sama sudah ada.' },
   '23503': { kind: 'conflict', message: 'Data masih dipakai atau merujuk data yang tidak ada.' },
   '23514': { kind: 'invalid', message: 'Data melanggar aturan validasi.' },
+  '23P01': { kind: 'conflict', message: 'Jadwal bertabrakan dengan data lain.' },
   '23502': { kind: 'invalid', message: 'Ada isian wajib yang kosong.' },
   '22P02': { kind: 'invalid', message: 'Format data tidak valid.' },
   '22001': { kind: 'invalid', message: 'Teks terlalu panjang.' },

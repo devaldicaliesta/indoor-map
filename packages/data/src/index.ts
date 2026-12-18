@@ -83,6 +83,11 @@ export type { Models3dRepository, UploadedModel } from './repositories/models3d'
 export type { NavGraphChanges, NavGraphRepository } from './repositories/nav-graph';
 export type { NotificationsRepository } from './repositories/notifications';
 export type { OriginPointsRepository } from './repositories/origin-points';
+export type {
+  PlacementDecision,
+  PlacementPageFilters,
+  PlacementsRepository,
+} from './repositories/placements';
 export type { ProfilesRepository } from './repositories/profiles';
 export type {
   ActivePublication,
