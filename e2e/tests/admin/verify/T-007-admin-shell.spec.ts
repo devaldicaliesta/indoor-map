@@ -18,6 +18,7 @@ const ALL = [
   'Media',
   'Penutupan',
   'Event & Promo',
+  'Iklan & Sponsor',
   'Titik Asal',
   'Publish',
   'Analitik',

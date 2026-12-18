@@ -19,6 +19,7 @@ import { LocationsPage } from './features/locations/locations-page';
 import { MediaPage } from './features/media/media-page';
 import { UnsubscribePage } from './features/notifications/unsubscribe-page';
 import { OriginPointsPage } from './features/origin-points/origin-points-page';
+import { PlacementsPage } from './features/placements/placements-page';
 import { PublishPage } from './features/publish/publish-page';
 import { SettingsPage } from './features/settings/settings-page';
 import { SystemHealthPage } from './features/system-health/system-health-page';
@@ -87,6 +88,7 @@ export const router = createBrowserRouter([
       { path: 'media', element: <MediaPage /> },
       { path: 'closures', element: <ClosuresPage /> },
       { path: 'events', element: <EventsPage /> },
+      { path: 'placements', element: <PlacementsPage /> },
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'origin-points', element: <OriginPointsPage /> },
       { path: 'publish', element: <PublishPage /> },

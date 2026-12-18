@@ -1,6 +1,7 @@
 import type { AdminModule, AppRole, PaidFeature, PermissionModule } from '@indoor/domain';
 import {
   ActivityIcon,
+  BadgePercentIcon,
   BarChart3Icon,
   BuildingIcon,
   ImagesIcon,
@@ -40,6 +41,12 @@ export const MODULE_NAV: Record<AdminModule, ModuleNav> = {
   media: { path: '/media', label: 'Media', icon: ImagesIcon },
   closures: { path: '/closures', label: 'Penutupan', icon: OctagonXIcon },
   events: { path: '/events', label: 'Event & Promo', icon: MegaphoneIcon, feature: 'events' },
+  placements: {
+    path: '/placements',
+    label: 'Iklan & Sponsor',
+    icon: BadgePercentIcon,
+    feature: 'placements',
+  },
   origin_points: { path: '/origin-points', label: 'Titik Asal', icon: QrCodeIcon },
   publish: { path: '/publish', label: 'Publish', icon: SendIcon },
   analytics: { path: '/analytics', label: 'Analitik', icon: BarChart3Icon },

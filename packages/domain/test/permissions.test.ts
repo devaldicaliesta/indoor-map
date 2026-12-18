@@ -35,6 +35,21 @@ describe('visibleModules', () => {
     expect(licenseAllows('media.edit', false)).toBe(false);
   });
 
+  it('Iklan & Sponsor diubah Editor ke atas, disetujui hanya Admin ke atas (TC-SEC-82, 83)', () => {
+    expect(moduleAccess('editor', 'placements')).toBe('edit');
+    expect(moduleAccess('viewer', 'placements')).toBe('read');
+    expect(moduleAccess('operator', 'placements')).toBeNull();
+    expect(APP_ROLES.filter((role) => can(role, 'placement.edit'))).toEqual([
+      'super_admin',
+      'admin',
+      'editor',
+    ]);
+    expect(APP_ROLES.filter((role) => can(role, 'placement.moderate'))).toEqual([
+      'super_admin',
+      'admin',
+    ]);
+  });
+
   it('Pengguna, Lisensi, dan Kesehatan sistem hanya untuk Super Admin', () => {
     for (const role of APP_ROLES.filter((r) => r !== 'super_admin')) {
       expect(moduleAccess(role, 'users')).toBeNull();
@@ -155,6 +170,8 @@ describe('licenseAllows (masa tenggang: Admin hanya-baca)', () => {
       'media.edit',
       'closure.manage',
       'event.edit',
+      'placement.edit',
+      'placement.moderate',
       'origin_point.edit',
       'info_point.device',
       'publish.publish',

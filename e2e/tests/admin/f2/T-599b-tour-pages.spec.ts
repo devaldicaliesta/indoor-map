@@ -25,6 +25,7 @@ const MENU_TOURS = [
   { path: '/media', key: 'media@1', first: 'Pustaka media' },
   { path: '/closures', key: 'closures@1', first: 'Penutupan' },
   { path: '/events', key: 'events@1', first: 'Event & Promo' },
+  { path: '/placements', key: 'placements@1', first: 'Iklan & Sponsor' },
   { path: '/origin-points', key: 'origin-points@1', first: 'Titik Asal dan Info Point' },
   { path: '/publish', key: 'publish@1', first: 'Publish' },
   { path: '/analytics', key: 'analytics@2', first: 'Analitik' },
