@@ -18,8 +18,17 @@ export function analyticsRouteEdges(
   return { routeEdges: [...edgeIds], snapshotVersion };
 }
 
-const encoder = new TextEncoder();
-const bytes = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
+// Paket domain tanpa lib DOM (TextEncoder), sama seperti `sso.ts`.
+function utf8Length(text: string): number {
+  let length = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    length += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return length;
+}
+
+const bytes = (value: unknown) => utf8Length(JSON.stringify(value));
 
 /**
  * Pecah event menjadi kiriman yang masing-masing diterima Edge Function `analytics`: paling banyak
