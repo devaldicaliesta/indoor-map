@@ -73,6 +73,15 @@ describe('validatePlacementInput', () => {
     );
   });
 
+  it('slot lencana lokasi unggulan wajib memilih minimal satu lokasi', () => {
+    expect(validatePlacementInput(input({ slot: 'location_featured' })).featuredLocationIds).toBe(
+      'Pilih minimal satu lokasi unggulan.',
+    );
+    expect(
+      validatePlacementInput(input({ slot: 'location_featured', featuredLocationIds: ['l1'] })),
+    ).toEqual({});
+  });
+
   it('TC-ADS-02: gambar maks. 2 MB, PNG/JPG/WebP', () => {
     const file = (name: string, size: number, type = '') => ({ name, size, type });
     expect(

@@ -3,10 +3,15 @@ import { ACCOUNTS } from '../../../accounts';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { AdminShell } from '../../../pages/admin-shell';
+import { DataTablePage } from '../../../pages/data-table';
 
 const evidence = (name: string) => `evidence/T-623b/${name}.png`;
 const HOUR = 3_600_000;
 const XSS_TITLE = '<script>window.__xss=1</script>Diskon Kopi';
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 function venueInput(offsetMs: number) {
   return new Intl.DateTimeFormat('sv-SE', {
@@ -202,5 +207,74 @@ test.describe('T-623b Iklan & Sponsor di Admin', () => {
     await expect(page.getByRole('button', { name: 'Ubah' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Menunggu persetujuan' })).toHaveCount(0);
     await page.screenshot({ path: evidence('07-viewer-baca') });
+  });
+
+  test('saring jenis dan tanggal; gambar dari pustaka media; lokasi unggulan wajib', async ({
+    page,
+    loginAs,
+    superAdmin,
+    publishedVenue,
+  }) => {
+    test.setTimeout(90_000);
+    const { venue } = publishedVenue;
+    const venueId = venue.id as Venue['id'];
+    await superAdmin.locations.uploadFieldImage(venueId, new Blob([PNG], { type: 'image/png' }));
+    // 10–12 Maret 2030, 09.00 WIB.
+    await superAdmin.placements.create(
+      venueId,
+      base({
+        kind: 'sponsor',
+        title: { id: 'Sponsor Maret', en: '' },
+        startsAt: '2030-03-10T02:00:00Z',
+        endsAt: '2030-03-12T02:00:00Z',
+      }),
+    );
+    await superAdmin.placements.create(venueId, base({ title: { id: 'Iklan Sekarang', en: '' } }));
+
+    await loginAs('editor');
+    await new AdminShell(page).selectVenue(venue.name);
+    await page.goto('/placements');
+    const table = new DataTablePage(page, 'Iklan & Sponsor');
+    await table.expectTotal(2);
+    await table.check('Jenis', ['Sponsor']);
+    await table.expectTotal(1);
+    await table.dateRange('Tanggal', '2030-03-13', '2030-03-13');
+    await table.expectTotal(0);
+    await table.dateRange('Tanggal', '2030-03-12', '2030-03-12');
+    await table.expectTotal(1);
+    await expect(table.rows.first()).toContainText('Sponsor Maret');
+    await page.screenshot({ path: evidence('09-saring-jenis-tanggal') });
+
+    await page.getByRole('button', { name: 'Tambah iklan' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Iklan baru' });
+    await dialog.getByLabel('Judul (Indonesia)').fill('Lencana Kopi');
+    await dialog.getByLabel('Nama pengiklan').fill('Kafe Contoh');
+    await dialog.getByRole('combobox', { name: 'Tempat tayang' }).click();
+    await page.getByRole('option', { name: 'Lencana lokasi unggulan' }).click();
+    await dialog.getByRole('button', { name: 'Simpan draf' }).click();
+    await expect(dialog.getByText('Pilih minimal satu lokasi unggulan.')).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'Tautkan Radiologi' }).check();
+    await expect(dialog.getByText('Pilih minimal satu lokasi unggulan.')).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Pilih dari pustaka media' }).click();
+    const picker = page.getByRole('dialog', { name: 'Pilih gambar iklan' });
+    await picker.getByRole('list', { name: 'Gambar pustaka' }).getByRole('button').first().click();
+    await picker.getByRole('button', { name: 'Pakai 1 gambar' }).click();
+    const card = dialog.getByRole('article', { name: 'Pratinjau kartu' });
+    await expect(card.locator('img')).toHaveAttribute('src', new RegExp(`/locations/${venueId}/`));
+    await page.screenshot({ path: evidence('10-pustaka-media') });
+    await dialog.getByRole('button', { name: 'Simpan draf' }).click();
+    await expect(page.getByText('Iklan disimpan')).toBeVisible();
+
+    // Iklan memakai salinan di folder iklan, bukan berkas pustaka yang bisa diganti.
+    const saved = await superAdmin.placements.listPage(venueId, {
+      q: 'Lencana Kopi',
+      filters: { statuses: [], slots: [] },
+      page: 0,
+      size: 5,
+    });
+    expect(saved.rows).toHaveLength(1);
+    expect(saved.rows[0]?.imagePath).toMatch(new RegExp(`^placements/${venueId}/`));
+    expect(saved.rows[0]?.featuredLocationIds).toHaveLength(1);
   });
 });

@@ -1,6 +1,4 @@
 import {
-  checkImageFile,
-  PLACEMENT_IMAGE_MAX_BYTES,
   PLACEMENT_KIND_LABELS,
   PLACEMENT_KINDS,
   PLACEMENT_LIMITS,
@@ -36,9 +34,9 @@ import { FormNotice } from '../auth/auth-layout';
 import { fromVenueInput, toVenueInput } from '../closures/closure-model';
 import { LocationPicker } from '../events/event-dialog';
 import { useVenueLocationNames } from '../events/queries';
-import { IMAGE_MESSAGES } from '../locations/labels';
 import { PlacementCard } from './placement-card';
-import { placementImageUrl, usePlacementMutations } from './queries';
+import { PlacementImageField } from './placement-image-field';
+import { type PlacementImage, placementImageUrl, usePlacementMutations } from './queries';
 
 const TEXTAREA =
   'w-full rounded-sm border border-ink-muted bg-surface px-3 py-2 text-ink disabled:cursor-not-allowed disabled:opacity-50';
@@ -73,11 +71,6 @@ const inputOf = ({
   ...input
 }: Placement): PlacementInput => input;
 
-const IMAGE_PROBLEMS = {
-  ...IMAGE_MESSAGES,
-  too_large: 'Gambar iklan terlalu besar. Maksimal 2 MB.',
-};
-
 function PlacementForm({
   venueId,
   timezone,
@@ -95,15 +88,13 @@ function PlacementForm({
   );
   const [starts, setStarts] = useState(() => toVenueInput(input.startsAt, timezone));
   const [ends, setEnds] = useState(() => toVenueInput(input.endsAt, timezone));
-  const [image, setImage] = useState<File | null>(null);
-  const [imageProblem, setImageProblem] = useState<string | null>(null);
-  // Mengganti key mengosongkan isian berkas setelah gambar dihapus atau ditolak.
-  const [imageField, setImageField] = useState(0);
+  const [image, setImage] = useState<PlacementImage>(null);
   const [preview, setPreview] = useState<'id' | 'en'>('id');
   const [submitted, setSubmitted] = useState(false);
   const locations = useVenueLocationNames(venueId).data ?? [];
 
-  const localUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image]);
+  const file = image && 'file' in image ? image.file : null;
+  const localUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => (localUrl ? URL.revokeObjectURL(localUrl) : undefined), [localUrl]);
 
   const draft: PlacementInput = {
@@ -111,6 +102,8 @@ function PlacementForm({
     startsAt: fromVenueInput(starts, timezone) ?? '',
     endsAt: fromVenueInput(ends, timezone) ?? '',
     linkUrl: input.linkUrl?.trim() ? input.linkUrl.trim() : null,
+    // Lokasi unggulan hanya berarti di slot lencana; slot lain tidak menyimpannya.
+    featuredLocationIds: input.slot === 'location_featured' ? input.featuredLocationIds : [],
   };
   const errors = validatePlacementInput(draft);
   const shown = submitted ? errors : {};
@@ -119,16 +112,9 @@ function PlacementForm({
   const setText = (key: 'title' | 'summary', language: 'id' | 'en', value: string) =>
     setInput((current) => ({ ...current, [key]: { ...current[key], [language]: value } }));
 
-  function chooseImage(file: File | undefined) {
-    if (!file) return;
-    const check = checkImageFile(file, PLACEMENT_IMAGE_MAX_BYTES);
-    setImageProblem(check.ok ? null : IMAGE_PROBLEMS[check.problem]);
-    if (check.ok) setImage(file);
-  }
-
   function store(submit: boolean) {
     setSubmitted(true);
-    if (Object.keys(errors).length > 0 || imageProblem) return;
+    if (Object.keys(errors).length > 0) return;
     save.mutate(
       { id: placement?.id ?? null, input: draft, image, submit },
       {
@@ -145,7 +131,10 @@ function PlacementForm({
     store(true);
   }
 
-  const imageUrl = localUrl ?? (input.imagePath ? placementImageUrl(input.imagePath) : null);
+  const imageUrl =
+    localUrl ??
+    (image && 'asset' in image ? placementImageUrl(image.asset.path) : null) ??
+    (input.imagePath ? placementImageUrl(input.imagePath) : null);
   const locationName = locations.find((l) => l.id === input.locationId)?.name ?? null;
 
   return (
@@ -318,44 +307,27 @@ function PlacementForm({
               </SelectContent>
             </Select>
           </Field>
-          <Field
-            id="placement-image"
-            label="Gambar (opsional)"
-            hint="PNG, JPG, atau WebP, maksimal 2 MB. Rasio 16:9 paling pas."
-            error={imageProblem ?? undefined}
-          >
-            <div className="flex items-center gap-2">
-              <Input
-                key={imageField}
-                id="placement-image"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => chooseImage(e.target.files?.[0])}
+          <PlacementImageField
+            venueId={venueId}
+            hasImage={imageUrl !== null}
+            onChange={setImage}
+            onClear={() => {
+              setImage(null);
+              set('imagePath', null);
+            }}
+          />
+          {input.slot === 'location_featured' ? (
+            <div className="grid gap-1">
+              <LocationPicker
+                venueId={venueId}
+                label="Lokasi unggulan"
+                value={input.featuredLocationIds}
+                onChange={(ids) => set('featuredLocationIds', ids)}
               />
-              {imageUrl || imageProblem ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setImage(null);
-                    setImageProblem(null);
-                    setImageField((n) => n + 1);
-                    set('imagePath', null);
-                  }}
-                >
-                  Hapus gambar
-                </Button>
+              {shown.featuredLocationIds ? (
+                <p className="text-danger text-sm">{shown.featuredLocationIds}</p>
               ) : null}
             </div>
-          </Field>
-          {input.slot === 'location_featured' ? (
-            <LocationPicker
-              venueId={venueId}
-              label="Lokasi unggulan"
-              value={input.featuredLocationIds}
-              onChange={(ids) => set('featuredLocationIds', ids)}
-            />
           ) : null}
         </div>
         <div className="grid content-start gap-2">

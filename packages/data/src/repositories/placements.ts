@@ -3,6 +3,7 @@ import {
   PLACEMENT_IMAGE_MAX_BYTES,
   type Placement,
   type PlacementInput,
+  type PlacementKind,
   type PlacementSlot,
   type PlacementStatus,
   type VenueId,
@@ -12,6 +13,7 @@ import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
 import { fetchAllPages, listPage, type Page, type PageQuery } from '../pagination';
 import type { Db } from '../supabase';
+import { dayStart, nextDay } from '../venue-day';
 
 const ASSETS_BUCKET = 'public-assets';
 
@@ -46,6 +48,11 @@ type PlacementRow = Pick<
 export interface PlacementPageFilters {
   statuses: readonly PlacementStatus[];
   slots: readonly PlacementSlot[];
+  kinds?: readonly PlacementKind[];
+  /** Tanggal YYYY-MM-DD di zona waktu venue; iklan yang jadwalnya bersinggungan ikut tampil. */
+  from?: string | null;
+  to?: string | null;
+  timeZone?: string;
 }
 
 export type PlacementDecision = { approve: true } | { approve: false; reason: string };
@@ -64,10 +71,34 @@ export interface PlacementsRepository {
   end(id: string): Promise<Placement>;
   remove(id: string): Promise<void>;
   uploadImage(venueId: VenueId, file: File): Promise<string>;
+  /**
+   * Menyalin gambar pustaka media ke folder iklan. Iklan tidak merujuk berkas pustaka langsung:
+   * berkas itu bisa diganti atau dihapus tanpa persetujuan ulang.
+   */
+  copyImage(
+    venueId: VenueId,
+    source: { path: string; mimeType: string; sizeBytes: number },
+  ): Promise<string>;
   imageUrl(path: string): string;
 }
 
 const blank = (value: string) => (value.trim() ? value.trim() : null);
+
+function checkPlacementImage(file: { name: string; type: string; size: number }) {
+  const check = checkImageFile(file, PLACEMENT_IMAGE_MAX_BYTES);
+  if (check.ok) return check;
+  throw new DataError('invalid', {
+    message:
+      check.problem === 'too_large'
+        ? 'Gambar iklan terlalu besar. Maksimal 2 MB.'
+        : check.problem === 'empty'
+          ? 'Berkas gambar kosong.'
+          : 'Gambar harus berupa PNG, JPG, atau WebP.',
+  });
+}
+
+const placementImagePath = (venueId: VenueId, extension: string) =>
+  `placements/${venueId}/${globalThis.crypto.randomUUID()}.${extension}`;
 
 export function toPlacementRow(input: PlacementInput) {
   return {
@@ -178,6 +209,12 @@ export function createPlacementsRepository(db: Db): PlacementsRepository {
           }
           if (filters.statuses.length) request = request.in('status', [...filters.statuses]);
           if (filters.slots.length) request = request.in('slot', [...filters.slots]);
+          if (filters.kinds?.length) request = request.in('kind', [...filters.kinds]);
+          const timeZone = filters.timeZone ?? 'UTC';
+          if (filters.from) request = request.gt('ends_at', dayStart(filters.from, timeZone));
+          if (filters.to) {
+            request = request.lt('starts_at', dayStart(nextDay(filters.to), timeZone));
+          }
           return request.order('starts_at', { ascending: false }).order('id').range(from, to);
         },
         { page, size },
@@ -257,19 +294,21 @@ export function createPlacementsRepository(db: Db): PlacementsRepository {
     },
 
     async uploadImage(venueId, file) {
-      const check = checkImageFile(file, PLACEMENT_IMAGE_MAX_BYTES);
-      if (!check.ok) {
-        throw new DataError('invalid', {
-          message:
-            check.problem === 'too_large'
-              ? 'Gambar iklan terlalu besar. Maksimal 2 MB.'
-              : check.problem === 'empty'
-                ? 'Berkas gambar kosong.'
-                : 'Gambar harus berupa PNG, JPG, atau WebP.',
-        });
-      }
-      const path = `placements/${venueId}/${globalThis.crypto.randomUUID()}.${check.extension}`;
+      const check = checkPlacementImage(file);
+      const path = placementImagePath(venueId, check.extension);
       const { error } = await storage().upload(path, file, { contentType: check.mime });
+      if (error) throw toDataError(error);
+      return path;
+    },
+
+    async copyImage(venueId, source) {
+      const check = checkPlacementImage({
+        name: source.path,
+        type: source.mimeType,
+        size: source.sizeBytes,
+      });
+      const path = placementImagePath(venueId, check.extension);
+      const { error } = await storage().copy(source.path, path);
       if (error) throw toDataError(error);
       return path;
     },

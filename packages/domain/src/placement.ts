@@ -123,6 +123,13 @@ export const PlacementInputSchema = z
     featuredLocationIds: z.array(z.string()),
   })
   .superRefine((input, ctx) => {
+    if (input.slot === 'location_featured' && input.featuredLocationIds.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['featuredLocationIds'],
+        message: 'Pilih minimal satu lokasi unggulan.',
+      });
+    }
     const starts = Date.parse(input.startsAt);
     const ends = Date.parse(input.endsAt);
     if (Number.isNaN(starts) || Number.isNaN(ends)) return;

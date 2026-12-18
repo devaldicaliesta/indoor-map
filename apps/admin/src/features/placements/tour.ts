@@ -28,7 +28,8 @@ export const PLACEMENTS_TOUR: AdminTour = {
     {
       target: 'table-toolbar',
       title: 'Cari dan saring',
-      description: 'Cari judul atau pengiklan, lalu saring per status atau tempat tayang.',
+      description:
+        'Cari judul atau pengiklan, lalu saring per jenis, tempat tayang, status, atau tanggal tayang.',
       side: 'bottom',
     },
   ],

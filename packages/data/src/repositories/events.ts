@@ -11,6 +11,7 @@ import { geometryToColumn, positionFromColumn } from '../geometry';
 import { zeroRowsError } from '../mutations';
 import { fetchAllPages, listPage, type Page, type PageQuery } from '../pagination';
 import type { Db } from '../supabase';
+import { dayStart, nextDay } from '../venue-day';
 
 const ASSETS_BUCKET = 'public-assets';
 const IMAGE_EXTENSIONS: Record<string, string> = {
@@ -278,26 +279,4 @@ export function createEventsRepository(db: Db): EventsRepository {
       return storage().getPublicUrl(path).data.publicUrl;
     },
   };
-}
-
-function nextDay(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
-function dayStart(date: string, timeZone: string): string {
-  const utc = Date.parse(`${date}T00:00:00Z`);
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(new Date(utc));
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
-  return new Date(utc - (wall - utc)).toISOString();
 }

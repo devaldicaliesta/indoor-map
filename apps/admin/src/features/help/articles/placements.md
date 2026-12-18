@@ -18,12 +18,20 @@ jadwalnya berlaku. Harga dan tagihan diatur di luar aplikasi.
 1. Tekan **Tambah iklan**.
 2. Pilih label dan tempat tayang, isi judul (ID/EN), nama pengiklan, dan jadwal (paling lama 1
    tahun).
-3. Tambahkan gambar PNG, JPG, atau WebP, maksimal 2 MB, dan tautan `https://` bila perlu.
+3. Tambahkan gambar PNG, JPG, atau WebP, maksimal 2 MB, dari komputer atau lewat **Pilih dari
+   pustaka media**; gambar pustaka disalin ke iklan saat disimpan. Tambahkan tautan `https://`
+   bila perlu. Untuk **Lencana lokasi unggulan**, pilih minimal satu lokasi.
 4. Tekan **Simpan dan ajukan**. Iklan menunggu persetujuan Admin; **Simpan draf** menyimpannya tanpa
    mengajukan.
 
 Mengubah iklan yang sudah disetujui mengembalikannya ke antrean, dan iklan itu turun dari Visitor
 sampai disetujui lagi.
+
+## Mencari dan menyaring
+
+Cari judul atau pengiklan, lalu saring per jenis, tempat tayang, status, atau tanggal. Saringan
+tanggal menampilkan iklan yang jadwalnya bersinggungan dengan rentang itu, menurut zona waktu
+venue.
 
 ## Menyetujui atau menolak
 
