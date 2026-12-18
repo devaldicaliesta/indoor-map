@@ -69,10 +69,10 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     );
     record(
       'TC-SEC-01b',
-      'anon hanya punya policy baca untuk closures, publications, dan event aktif',
+      'anon hanya punya policy baca untuk closures, publications, event aktif, dan iklan tayang',
       sql(
         "select distinct tablename from pg_policies where schemaname='public' and cmd in ('SELECT','ALL') and (roles @> '{anon}' or roles @> '{public}') order by 1",
-      ).join(',') === 'closures,event_locations,events,publications',
+      ).join(',') === 'closures,event_locations,events,placement_locations,placements,publications',
     );
   });
 
