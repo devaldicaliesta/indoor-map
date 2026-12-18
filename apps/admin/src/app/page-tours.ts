@@ -11,6 +11,7 @@ import { ACTIVATION_TOUR, LICENSE_TOUR } from '../features/license/tour';
 import { LOCATIONS_TOUR } from '../features/locations/tour';
 import { MEDIA_TOUR } from '../features/media/tour';
 import { ORIGIN_POINTS_TOUR } from '../features/origin-points/tour';
+import { PLACEMENTS_TOUR } from '../features/placements/tour';
 import { PUBLISH_TOUR } from '../features/publish/tour';
 import { SETTINGS_TOUR } from '../features/settings/tour';
 import { SYSTEM_HEALTH_TOUR } from '../features/system-health/tour';
@@ -27,6 +28,7 @@ export const MODULE_TOURS: Record<AdminModule, AdminTour> = {
   media: MEDIA_TOUR,
   closures: CLOSURES_TOUR,
   events: EVENTS_TOUR,
+  placements: PLACEMENTS_TOUR,
   origin_points: ORIGIN_POINTS_TOUR,
   publish: PUBLISH_TOUR,
   analytics: ANALYTICS_TOUR,

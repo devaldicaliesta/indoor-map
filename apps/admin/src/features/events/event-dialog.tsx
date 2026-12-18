@@ -73,14 +73,16 @@ const inputOf = (event: VenueEvent): EventInput => {
   return input;
 };
 
-function LocationPicker({
+export function LocationPicker({
   venueId,
   value,
   onChange,
+  label = 'Lokasi',
 }: {
   venueId: VenueId;
   value: readonly string[];
   onChange: (ids: string[]) => void;
+  label?: string;
 }) {
   const locations = useVenueLocationNames(venueId).data ?? [];
   const [q, setQ] = useState('');
@@ -97,7 +99,9 @@ function LocationPicker({
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-1 font-bold text-sm">Lokasi ({value.length} dipilih)</legend>
+      <legend className="mb-1 font-bold text-sm">
+        {label} ({value.length} dipilih)
+      </legend>
       <Input
         type="search"
         aria-label="Cari lokasi"

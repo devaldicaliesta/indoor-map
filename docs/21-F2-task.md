@@ -1535,7 +1535,7 @@ Batas yang berlaku untuk semua task F2-L:
   3. Menu terkunci dengan keterangan tanpa fitur `placements`. Tur dan bantuan.
 - **Verifikasi:** TC-ADS-01 s.d. 05
 - **Selesai jika:**
-  - [ ] Alur ajukan → setujui/tolak berjalan dan tercatat di audit
+  - [x] Alur ajukan → setujui/tolak berjalan dan tercatat di audit
 
 ### T-624 · Visitor dan Info Point: iklan dan sponsor berlabel
 

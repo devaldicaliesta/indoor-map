@@ -13,6 +13,7 @@ export const ADMIN_MODULES = [
   'media',
   'closures',
   'events',
+  'placements',
   'origin_points',
   'publish',
   'analytics',
@@ -47,6 +48,7 @@ const MODULE_ACCESS: Record<AdminModule, Partial<Record<AppRole, ModuleAccess>>>
     viewer: 'read',
   },
   events: { super_admin: 'edit', admin: 'edit', editor: 'edit', viewer: 'read' },
+  placements: { super_admin: 'edit', admin: 'edit', editor: 'edit', viewer: 'read' },
   origin_points: { super_admin: 'edit', admin: 'edit', editor: 'edit', viewer: 'read' },
   // Editor hanya menjalankan validasi; tombol Publish/Rollback diatur per aksi.
   publish: { super_admin: 'edit', admin: 'edit', editor: 'edit', viewer: 'read' },
@@ -78,6 +80,8 @@ export const ADMIN_ACTIONS = [
   'media.edit',
   'closure.manage',
   'event.edit',
+  'placement.edit',
+  'placement.moderate',
   'origin_point.edit',
   'info_point.device',
   'publish.validate',
@@ -100,6 +104,9 @@ const ACTION_ROLES: Record<AdminAction, readonly AppRole[]> = {
   'media.edit': ['super_admin', 'admin', 'editor'],
   'closure.manage': ['super_admin', 'admin', 'operator'],
   'event.edit': ['super_admin', 'admin', 'editor'],
+  'placement.edit': ['super_admin', 'admin', 'editor'],
+  // Menyetujui atau menolak iklan (TC-SEC-83); server: `app.can_moderate_placements()`.
+  'placement.moderate': ['super_admin', 'admin'],
   'origin_point.edit': ['super_admin', 'admin', 'editor'],
   // Pairing, cabut, reload, dan "Wajib pairing" perangkat Info Point (TC-SEC-77).
   'info_point.device': ['super_admin', 'admin'],
@@ -149,6 +156,8 @@ const LICENSE_GATED_ACTIONS: ReadonlySet<AdminAction> = new Set<AdminAction>([
   'media.edit',
   'closure.manage',
   'event.edit',
+  'placement.edit',
+  'placement.moderate',
   'origin_point.edit',
   'info_point.device',
   'publish.publish',

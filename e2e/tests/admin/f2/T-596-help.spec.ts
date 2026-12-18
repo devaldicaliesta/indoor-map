@@ -27,6 +27,7 @@ const MENUS = [
   { path: '/media', article: 'Media' },
   { path: '/closures', article: 'Penutupan' },
   { path: '/events', article: 'Event & Promo' },
+  { path: '/placements', article: 'Iklan & Sponsor' },
   { path: '/origin-points', article: 'Titik Asal' },
   { path: '/publish', article: 'Publish' },
   { path: '/analytics', article: 'Analitik' },

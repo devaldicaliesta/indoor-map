@@ -15,6 +15,7 @@ export const ADMIN_CHAPTERS = [
   'media',
   'closures',
   'events',
+  'placements',
   'origin-points',
   'publish',
   'analytics',
