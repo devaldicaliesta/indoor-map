@@ -1,5 +1,6 @@
 // Pengunjung Visitor di HP: membuka peta, lalu tinggal beberapa menit sambil membaca penutupan
-// dan event tiap menit (T-216, T-582) dan mengirim analitik (T-591), seperti aplikasi sungguhan.
+// dan event tiap menit (T-216, T-582) dan mengirim analitik (T-591) beserta ruas rute (T-621b),
+// seperti aplikasi sungguhan.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import { Rate } from 'k6/metrics';
@@ -78,6 +79,27 @@ function liveReads() {
 
 const context = { source: 'direct', sourceRef: null, language: 'id', device: 'mobile' };
 
+// Ruas sintetis dari kumpulan kecil: rute pengunjung berbagi ruas populer, sehingga penambahan
+// hitungan di `analytics_edge_daily` saling menunggu di baris yang sama seperti di venue
+// sungguhan. Tanpa fitur lisensi `crowd_insights`, server mengabaikan ruasnya.
+const EDGE_POOL = 500;
+const ROUTE_EDGES = 40;
+const syntheticId = (n) => `0a9b3f6e-1c2d-4e5f-8a9b-${String(n).padStart(12, '0')}`;
+
+function routeEvent() {
+  const first = Math.floor(Math.random() * (EDGE_POOL - ROUTE_EDGES));
+  return {
+    ...context,
+    kind: 'route',
+    targetKind: 'location',
+    targetId: syntheticId(EDGE_POOL + first),
+    originKind: 'point',
+    originRef: null,
+    routeEdges: Array.from({ length: ROUTE_EDGES }, (_, i) => syntheticId(first + i)),
+    snapshotVersion: 1,
+  };
+}
+
 function sendAnalytics(events) {
   const res = http.post(
     `${API}/functions/v1/analytics`,
@@ -115,6 +137,6 @@ export function visitor(data) {
   for (let minute = 0; minute < STAY_MINUTES; minute += 1) {
     sleep(think(50, 70));
     liveReads();
-    sendAnalytics([{ ...context, kind: 'search', query: 'toilet', resultCount: 3 }]);
+    sendAnalytics([{ ...context, kind: 'search', query: 'toilet', resultCount: 3 }, routeEvent()]);
   }
 }

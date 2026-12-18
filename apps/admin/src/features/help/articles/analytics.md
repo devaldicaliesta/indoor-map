@@ -17,4 +17,25 @@ kata itu sebagai nama atau alias [lokasi](/help/locations).
 
 Unduh periode yang dipilih sebagai CSV untuk diolah lagi, atau PDF untuk laporan.
 
+## Keramaian
+
+Tab **Keramaian** menunjukkan bagian venue yang paling diminati. Angkanya **berdasarkan pencarian
+dan rute di peta, bukan jumlah orang**: satu pengunjung bisa mencari beberapa kali, dan pengunjung
+yang tidak membuka peta tidak terhitung.
+
+1. Pilih **periode** dan **gedung**, lalu ganti lantai di kanan peta. Lantai bertanda punya data.
+2. **Peta keramaian**: garis makin tebal dan gelap berarti ruas jalur makin sering dilewati rute;
+   lingkaran menunjukkan minat ke tempat (dibuka ditambah rute ke sana). Arahkan kursor untuk
+   angkanya.
+3. **Tabel** berisi angka yang sama untuk lantai yang tampil. Tempat atau ruas yang sudah dihapus
+   sejak data tercatat tidak digambar; hitungannya muncul di baris **di luar peta saat ini**.
+4. **Jam sibuk**: aktivitas per hari dan jam dalam zona waktu venue, dengan jam puncaknya.
+
+Angka di bawah **ambang anonimitas** (bawaan 5) tidak ditampilkan dan tidak diekspor, agar
+pengunjung tidak bisa ditebak dari hitungan kecil. Super Admin mengubah ambang ini di
+[Pengaturan](/help/settings), tab Sistem. Export CSV dan PDF dari tab ini memuat angka yang sama
+dengan layar beserta catatan bahwa angkanya bukan jumlah orang.
+
+Tab ini perlu fitur lisensi **Data keramaian**; tanpa fitur itu tab tampil terkunci.
+
 > Pencatatan analitik bisa dimatikan di [Pengaturan](/help/settings), tab Sistem.

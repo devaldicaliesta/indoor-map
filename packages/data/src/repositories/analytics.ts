@@ -1,6 +1,7 @@
 import {
   type AnalyticsEvent,
   type AnalyticsFact,
+  type CrowdFact,
   type LocalizedText,
   trimTrailingSlashes,
   type VenueId,
@@ -22,6 +23,8 @@ export interface AnalyticsRepository {
     options?: { keepalive?: boolean },
   ): Promise<number>;
   facts(venueId: VenueId, from: string, to: string): Promise<AnalyticsFact[]>;
+  /** Data keramaian atas seluruh rentang; angka di bawah ambang anonimitas tidak pernah ada. */
+  crowdFacts(venueId: VenueId, from: string, to: string): Promise<CrowdFact[]>;
 }
 
 const DISABLED: AnalyticsConfig = { enabled: false, notice: { id: '', en: '' } };
@@ -70,6 +73,19 @@ export function createAnalyticsRepository(
       if (error) throw toDataError(error);
       return (data ?? []).map((row) => ({
         day: row.day,
+        metric: row.metric,
+        key: row.key,
+        count: Number(row.count),
+      }));
+    },
+    async crowdFacts(venueId, from, to) {
+      const { data, error } = await db.rpc('crowd_facts', {
+        p_venue: venueId,
+        p_from: from,
+        p_to: to,
+      });
+      if (error) throw toDataError(error);
+      return (data ?? []).map((row) => ({
         metric: row.metric,
         key: row.key,
         count: Number(row.count),

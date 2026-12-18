@@ -140,7 +140,8 @@
   - [ ] Pencarian bisa dilakukan seluruhnya dengan keyboard di layar
   - [ ] Setelah idle, tampilan dan bahasa kembali ke default
   - [ ] Tampilan benar di 1080 × 1920 dan 1920 × 1080
-- **Jangan:** menampilkan iklan atau konten promosi.
+- **Jangan:** menampilkan iklan atau konten promosi di task ini. Promosi dan iklan di layar idle
+  Info Point diatur T-583 dan T-624 (keputusan pemilik 2026-12-17).
 
 ### T-409 · Lanjutkan di HP, pembaruan otomatis, tahan jaringan
 

@@ -2,6 +2,7 @@ import {
   type AnalyticsContext,
   type AnalyticsEvent,
   analyticsDevice,
+  analyticsRouteEdges,
   analyticsSource,
   type ExploreTarget,
   normalizeAnalyticsQuery,
@@ -14,8 +15,11 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data } from '../../data/client';
 import { useInfoPointMode } from '../../infopoint/info-point-mode';
+import { routePlanFor } from '../route/use-route-plan';
 import { useExplore } from '../search/explore-context';
-import { privacyChoice, subscribePrivacy, track } from './tracker';
+import type { ExploreState } from '../search/explore-store';
+import { createRouteRecorder } from './route-recorder';
+import { onBeforeHide, privacyChoice, subscribePrivacy, track } from './tracker';
 
 export const SEARCH_SETTLE_MS = 1_200;
 
@@ -24,6 +28,7 @@ type Payload = AnalyticsEvent extends infer E
     ? Omit<E, keyof AnalyticsContext>
     : never
   : never;
+type RoutePayload = Extract<Payload, { kind: 'route' }>;
 
 export const analyticsConfigQuery = {
   queryKey: ['analytics-config'] as const,
@@ -72,15 +77,17 @@ function originEvent(index: SnapshotIndex, origin: RoutePlace) {
 }
 
 export function useAnalytics(enabled: boolean) {
-  const { snapshot, index, store, search, link } = useExplore();
+  const explore = useExplore();
+  const { snapshot, index, store, search, link, routeStatus } = explore;
   const { i18n } = useTranslation();
   const infoPoint = useInfoPointMode();
   const config = useAnalyticsConfig(enabled);
   const { optedOut } = usePrivacyChoice();
   const active = enabled && config?.enabled === true && (infoPoint !== null || !optedOut);
   const kioskCode = infoPoint?.code ?? null;
-  const latest = useRef({ search, index, i18n, link });
-  latest.current = { search, index, i18n, link };
+  const latest = useRef({ search, index, i18n, link, explore });
+  latest.current = { search, index, i18n, link, explore };
+  const routeGraphChanged = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -99,15 +106,42 @@ export function useAnalytics(enabled: boolean) {
       device,
       language: latest.current.i18n.resolvedLanguage === 'en' ? 'en' : 'id',
     });
-    const send = (event: Payload) => track(venueId, { ...context(), ...event } as AnalyticsEvent);
-    const sendRoute = (state: ReturnType<typeof store.getState>) => {
+    const send = (event: Payload) => {
+      // Pembersihan efek berjalan setelah pengunjung menolak; sisa antrean tidak boleh terkirim.
+      if (kioskCode === null && privacyChoice().optedOut) return;
+      track(venueId, { ...context(), ...event } as AnalyticsEvent);
+    };
+    const routes = createRouteRecorder<RoutePayload>({
+      send,
+      loading: () => latest.current.explore.routeStatus === 'loading',
+      edges: (seq) => {
+        const state = store.getState();
+        if (state.routeSeq !== seq) return null;
+        try {
+          const choosing = state.originMode !== 'off';
+          const plan = routePlanFor(latest.current.explore, { ...state, choosing });
+          return plan?.ok ? analyticsRouteEdges(plan.route.edgeIds, snapshot.version) : null;
+        } catch {
+          // Dipanggil dari dalam `set` store: galat di sini tidak boleh menahan pembaruan tampilan.
+          return null;
+        }
+      },
+    });
+    routeGraphChanged.current = routes.graphChanged;
+    // Halaman bisa ditutup sebelum graf selesai dimuat: rute yang menunggu dicatat tanpa ruas.
+    const stopHide = onBeforeHide(routes.close);
+    const sendRoute = (state: ExploreState) => {
       const target = state.stops.at(-1) ?? state.destination;
-      if (!state.origin || !target) return;
-      send({
-        kind: 'route',
-        ...targetEvent(target),
-        ...originEvent(latest.current.index, state.origin),
-      });
+      routes.request(
+        state.routeSeq,
+        state.origin && target
+          ? {
+              kind: 'route',
+              ...targetEvent(target),
+              ...originEvent(latest.current.index, state.origin),
+            }
+          : null,
+      );
     };
 
     send({ kind: 'visit' });
@@ -145,7 +179,14 @@ export function useAnalytics(enabled: boolean) {
     });
     return () => {
       commit();
+      routes.close();
+      stopHide();
+      routeGraphChanged.current = null;
       unsubscribe();
     };
   }, [active, snapshot, kioskCode, store]);
+
+  useEffect(() => {
+    if (routeStatus !== 'loading') routeGraphChanged.current?.();
+  }, [routeStatus]);
 }

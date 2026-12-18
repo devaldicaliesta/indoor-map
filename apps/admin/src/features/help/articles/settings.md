@@ -27,6 +27,7 @@ Pengaturan venue yang dipilih dikelompokkan per tab. Tab yang dibuka tersimpan d
 ## Tab Sistem dan Catatan (Super Admin)
 
 - **Sistem** berlaku untuk seluruh instalasi: alamat Visitor, peta dasar, server email (SMTP),
-  privasi data, analitik, dan verifikasi dua langkah.
+  privasi data, analitik (termasuk ambang anonimitas data keramaian, 3–50), dan verifikasi dua
+  langkah.
 - **Catatan** adalah catatan audit: siapa mengubah apa dan kapan, beserta nilai sebelum dan
   sesudahnya.

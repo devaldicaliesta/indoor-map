@@ -10,7 +10,7 @@ import { fromFunctionError } from '../functions';
 import type { Db } from '../supabase';
 
 const COLUMNS =
-  'public_visitor_url, smtp_host, smtp_port, smtp_username, smtp_from, default_timezone, default_language, basemap_tile_url, basemap_attribution, audit_retention_days, mfa_required_roles, analytics_enabled, analytics_notice_id, analytics_notice_en, analytics_raw_retention_days, analytics_daily_retention_days, updated_at';
+  'public_visitor_url, smtp_host, smtp_port, smtp_username, smtp_from, default_timezone, default_language, basemap_tile_url, basemap_attribution, audit_retention_days, mfa_required_roles, analytics_enabled, analytics_notice_id, analytics_notice_en, analytics_raw_retention_days, analytics_daily_retention_days, analytics_min_group_size, updated_at';
 
 export type SystemSettingsRow = Omit<Tables<'system_settings'>, 'id'>;
 
@@ -31,6 +31,7 @@ export function mapSystemSettingsRow(row: SystemSettingsRow): SystemSettings {
     analyticsNotice: { id: row.analytics_notice_id, en: row.analytics_notice_en },
     analyticsRawRetentionDays: row.analytics_raw_retention_days,
     analyticsDailyRetentionDays: row.analytics_daily_retention_days,
+    analyticsMinGroupSize: row.analytics_min_group_size,
     updatedAt: row.updated_at,
   };
 }
@@ -60,6 +61,8 @@ export function toSystemSettingsUpdate(
     update.analytics_raw_retention_days = patch.analyticsRawRetentionDays;
   if (patch.analyticsDailyRetentionDays !== undefined)
     update.analytics_daily_retention_days = patch.analyticsDailyRetentionDays;
+  if (patch.analyticsMinGroupSize !== undefined)
+    update.analytics_min_group_size = patch.analyticsMinGroupSize;
   return update;
 }
 

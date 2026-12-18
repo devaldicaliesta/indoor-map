@@ -145,6 +145,16 @@ export {
   graphLayers,
 } from './layers/graph-style';
 export {
+  HEAT_LAYER_IDS,
+  HEAT_RAMP,
+  HEAT_SOURCE_ID,
+  type HeatMark,
+  type HeatMarks,
+  heatCollection,
+  heatLayers,
+  setHeatMarks,
+} from './layers/heat';
+export {
   HIGHLIGHT_COLORS,
   highlightFilters,
   highlightLayers,

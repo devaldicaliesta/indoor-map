@@ -2,7 +2,9 @@
 
 Template untuk **klien** (pengelola gedung) sebagai pengendali data. Klien menerbitkannya di
 situsnya dan menautkannya dari halaman informasi peta. Bagian `{…}` diisi klien; bagian
-`{Bila analitik diaktifkan: …}` dihapus bila analitik mati. Versi bahasa Inggris ada di bawah.
+`{Bila analitik diaktifkan: …}` dihapus bila analitik mati, dan `{Bila data keramaian
+diaktifkan: …}` dihapus bila lisensi tidak membawa fitur Data keramaian. Versi bahasa Inggris ada
+di bawah.
 Masa simpan analitik diisi sesuai Pengaturan → Sistem → Analitik pengunjung (bawaan: data mentah
 90 hari, ringkasan harian 730 hari). **[tinjau]** Naskah final ditinjau konsultan hukum klien.
 
@@ -27,8 +29,11 @@ Peta dan petunjuk arah di {alamat Visitor} dan layar Info Point di {Nama Gedung}
   dibuka, rute yang dibuat, sumber kunjungan (misalnya QR atau Info Point), bahasa, dan jenis
   perangkat (HP, tablet, desktop). Statistik ini tidak memuat alamat IP, identitas perangkat,
   atau sesi, sehingga tidak bisa dikaitkan dengan Anda. Statistik dipakai untuk memperbaiki
-  penunjuk arah di gedung. Catatan rinci disimpan {90} hari, ringkasan per hari {730} hari, lalu
-  dihapus otomatis. Pemberitahuan tampil saat pertama kali membuka peta di HP; Anda bisa menolak
+  penunjuk arah di gedung. {Bila data keramaian diaktifkan:} Kami juga menghitung ruas jalur yang
+  dilewati rute dan jam pemakaian peta, hanya sebagai jumlah gabungan per hari tanpa urutan jalan
+  Anda, untuk melihat area dan jam yang paling sering dituju. Jumlah yang terlalu kecil untuk
+  menyamarkan satu orang tidak pernah ditampilkan. Catatan rinci disimpan {90} hari, ringkasan
+  per hari {730} hari, lalu dihapus otomatis. Pemberitahuan tampil saat pertama kali membuka peta di HP; Anda bisa menolak
   di sana atau mematikannya kapan saja di menu Informasi peta.
 - Server kami mencatat log teknis (alamat IP dan waktu akses) untuk keamanan. Log disimpan
   paling lama {N} hari.
@@ -77,8 +82,11 @@ use the map.
 - {If analytics is enabled:} **Anonymous usage statistics**: search terms, places opened, routes
   created, visit source (for example a QR code or Info Point), language, and device type (phone,
   tablet, desktop). These statistics contain no IP address, device identifier, or session, so they
-  cannot be linked to you. We use them to improve wayfinding in the building. Detailed records are
-  kept for {90} days and daily summaries for {730} days, then deleted automatically. A notice
+  cannot be linked to you. We use them to improve wayfinding in the building. {If crowd data is
+  enabled:} We also count the path segments that routes pass through and the hours the map is
+  used, only as combined daily totals without the order of your route, to see which areas and
+  hours are most in demand. Totals too small to hide a single person are never shown. Detailed
+  records are kept for {90} days and daily summaries for {730} days, then deleted automatically. A notice
   appears the first time you open the map on your phone; you can decline there or turn it off at
   any time in the Map information menu.
 - Our server keeps technical logs (IP address and access time) for security, for at most {N}

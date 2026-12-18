@@ -1,4 +1,4 @@
-import type { AnalyticsEvent, VenueId } from '@indoor/domain';
+import { type AnalyticsEvent, analyticsBatches, type VenueId } from '@indoor/domain';
 import { data } from '../../data/client';
 
 const OPT_OUT_KEY = 'panduarah.analytics.optOut';
@@ -56,6 +56,9 @@ class AnalyticsQueue {
 
   push(venueId: VenueId, event: AnalyticsEvent) {
     if (this.venueId && this.venueId !== venueId) this.flush();
+    // Antrean tidak pernah lebih dari satu kiriman, sehingga kiriman `keepalive` saat halaman
+    // ditutup tetap di bawah kuota 64 KiB browser.
+    else if (analyticsBatches(venueId, [...this.events, event]).length > 1) this.flush();
     this.venueId = venueId;
     this.events.push(event);
     if (this.events.length >= ANALYTICS_FLUSH_SIZE) this.flush();
@@ -69,8 +72,10 @@ class AnalyticsQueue {
     this.timer = undefined;
     const venueId = this.venueId;
     const events = this.events.splice(0);
-    if (!venueId || !events.length) return;
-    void data.analytics.send(venueId, events, { keepalive });
+    if (!venueId) return;
+    for (const batch of analyticsBatches(venueId, events)) {
+      void data.analytics.send(venueId, batch, { keepalive });
+    }
   }
 
   clear() {
@@ -81,11 +86,23 @@ class AnalyticsQueue {
 }
 
 const queue = new AnalyticsQueue();
+const beforeHide = new Set<() => void>();
+
+/** Dipanggil tepat sebelum antrean dikirim saat halaman disembunyikan atau ditutup. */
+export function onBeforeHide(listener: () => void): () => void {
+  beforeHide.add(listener);
+  return () => beforeHide.delete(listener);
+}
+
+function hide() {
+  for (const listener of beforeHide) listener();
+  queue.flush(true);
+}
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => queue.flush(true));
+  window.addEventListener('pagehide', hide);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') queue.flush(true);
+    if (document.visibilityState === 'hidden') hide();
   });
 }
 

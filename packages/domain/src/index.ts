@@ -1,6 +1,7 @@
 export * from './access-group';
 export * from './aliases';
 export * from './analytics';
+export * from './analytics-send';
 export * from './area';
 export * from './audit';
 export * from './auth';
@@ -12,6 +13,9 @@ export * from './changelog';
 export * from './closure';
 export * from './connector';
 export * from './content-language';
+export * from './crowd';
+export * from './crowd-map';
+export * from './crowd-report';
 export * from './csv';
 export * from './custom-fields';
 export * from './deep-link';

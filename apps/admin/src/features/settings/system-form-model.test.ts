@@ -19,6 +19,7 @@ const base: SystemFormValues = {
   analyticsNoticeEn: 'We record statistics.',
   analyticsRawRetentionDays: '90',
   analyticsDailyRetentionDays: ' 730 ',
+  analyticsMinGroupSize: '5',
 };
 
 describe('validate', () => {
@@ -63,6 +64,7 @@ describe('toPatch', () => {
       analyticsNotice: { id: 'Kami mencatat statistik.', en: 'We record statistics.' },
       analyticsRawRetentionDays: 90,
       analyticsDailyRetentionDays: 730,
+      analyticsMinGroupSize: 5,
     });
   });
 });
@@ -91,6 +93,22 @@ describe('analitik', () => {
     expect(validate({ ...base, analyticsRawRetentionDays: '9.5' })).toHaveProperty(
       'analyticsRawRetentionDays',
     );
+  });
+});
+
+describe('ambang anonimitas keramaian', () => {
+  it('3–50, bilangan bulat; 2 ditolak', () => {
+    expect(validate({ ...base, analyticsMinGroupSize: '2' }).analyticsMinGroupSize).toContain(
+      '3–50',
+    );
+    expect(validate({ ...base, analyticsMinGroupSize: '51' })).toHaveProperty(
+      'analyticsMinGroupSize',
+    );
+    expect(validate({ ...base, analyticsMinGroupSize: '4.5' })).toHaveProperty(
+      'analyticsMinGroupSize',
+    );
+    expect(validate({ ...base, analyticsMinGroupSize: '3' })).toEqual({});
+    expect(toPatch({ ...base, analyticsMinGroupSize: ' 50 ' }).analyticsMinGroupSize).toBe(50);
   });
 });
 

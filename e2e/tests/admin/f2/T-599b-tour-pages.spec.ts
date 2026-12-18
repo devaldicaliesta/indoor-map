@@ -27,7 +27,7 @@ const MENU_TOURS = [
   { path: '/events', key: 'events@1', first: 'Event & Promo' },
   { path: '/origin-points', key: 'origin-points@1', first: 'Titik Asal dan Info Point' },
   { path: '/publish', key: 'publish@1', first: 'Publish' },
-  { path: '/analytics', key: 'analytics@1', first: 'Analitik' },
+  { path: '/analytics', key: 'analytics@2', first: 'Analitik' },
   { path: '/settings', key: 'settings@1', first: 'Pengaturan' },
   { path: '/users', key: 'users@1', first: 'Pengguna' },
   { path: '/integrations', key: 'integrations@1', first: 'Integrasi' },
@@ -64,7 +64,7 @@ test.describe('T-599b Tur setiap halaman Admin', () => {
     for (const menu of MENU_TOURS) {
       await page.goto(menu.path);
       await expect(tour.title, menu.path).toHaveText(menu.first, { timeout: 15_000 });
-      await page.screenshot({ path: shot(`b-${menu.key.replace('@1', '')}`) });
+      await page.screenshot({ path: shot(`b-${menu.key.replace(/@\d+$/, '')}`) });
       const titles = await tour.walkTitles();
       expect(titles.length, menu.path).toBeGreaterThan(1);
     }

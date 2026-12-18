@@ -1,5 +1,6 @@
 import {
   ANALYTICS_BATCH_MAX,
+  ANALYTICS_BODY_MAX_BYTES,
   sanitizeAnalyticsEvents,
 } from '../../../packages/domain/src/analytics.ts';
 import { createRateLimiter } from '../../../packages/domain/src/trial-request.ts';
@@ -11,7 +12,6 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-const MAX_BODY_BYTES = 32 * 1024;
 const allow = createRateLimiter(Number(Deno.env.get('ANALYTICS_RATE_PER_MINUTE') || 600), 60_000);
 const BUSY = { code: 'server_busy', message: 'Server sedang sibuk. Coba lagi sebentar lagi.' };
 const VENUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -50,7 +50,9 @@ async function ingest(request: Request): Promise<Response> {
     return json(429, { code: 'rate_limited', message: 'Terlalu banyak kiriman analitik.' });
   }
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return json(413, { message: 'Kiriman terlalu besar.' });
+  if (new TextEncoder().encode(text).length > ANALYTICS_BODY_MAX_BYTES) {
+    return json(413, { message: 'Kiriman terlalu besar.' });
+  }
   let body: { venueId?: unknown; events?: unknown } | null = null;
   try {
     body = JSON.parse(text);

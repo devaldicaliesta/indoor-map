@@ -22,6 +22,15 @@ function walk(graph: RouteGraph, node: number): WalkLeg {
   };
 }
 
+function walkedEdgeIds(graph: RouteGraph, edges: readonly (number | undefined)[]): string[] {
+  const ids = new Set<string>();
+  for (const edge of edges) {
+    const id = edge === undefined ? undefined : graph.edgeIds[edge];
+    if (id) ids.add(id);
+  }
+  return [...ids].sort();
+}
+
 /**
  * Hasil rute dari arc hasil A*: bagian berjalan per lantai dan perpindahan konektor, dengan
  * potongan dari/ke titik bebas di kedua ujung.
@@ -72,6 +81,7 @@ export function routeFromSearch(
     current.distanceM += end?.cost ?? 0;
   }
   legs.push(current);
+  const walkedArcs = search.arcs.filter((arc) => !((graph.arcFlags[arc] ?? 0) & ARC_CONNECTOR));
   return {
     ok: true,
     path,
@@ -79,6 +89,11 @@ export function routeFromSearch(
     distanceM: legs.reduce((sum, leg) => sum + (leg.kind === 'walk' ? leg.distanceM : 0), 0),
     costM: search.cost,
     avoidedClosureIds: [],
+    edgeIds: walkedEdgeIds(graph, [
+      from.snap?.edge,
+      ...walkedArcs.map((arc) => graph.arcSource[arc]),
+      to.snap?.edge,
+    ]),
   };
 }
 
@@ -100,5 +115,6 @@ export function directRoute(
     distanceM: cost,
     costM: cost,
     avoidedClosureIds: [],
+    edgeIds: walkedEdgeIds(graph, [from.snap?.edge]),
   };
 }

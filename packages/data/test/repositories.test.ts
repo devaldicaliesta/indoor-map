@@ -76,6 +76,7 @@ describe('pengaturan sistem', () => {
     analytics_notice_en: 'We record statistics.',
     analytics_raw_retention_days: 90,
     analytics_daily_retention_days: 730,
+    analytics_min_group_size: 5,
     updated_at: '2026-09-29T08:00:00+00:00',
   };
 
@@ -96,6 +97,7 @@ describe('pengaturan sistem', () => {
       analyticsNotice: { id: 'Kami mencatat statistik.', en: 'We record statistics.' },
       analyticsRawRetentionDays: 90,
       analyticsDailyRetentionDays: 730,
+      analyticsMinGroupSize: 5,
       updatedAt: '2026-09-29T08:00:00+00:00',
     });
   });
@@ -111,6 +113,7 @@ describe('pengaturan sistem', () => {
         analyticsNotice: { id: 'A', en: 'B' },
         analyticsRawRetentionDays: 30,
         analyticsDailyRetentionDays: 365,
+        analyticsMinGroupSize: 7,
       }),
     ).toEqual({
       public_visitor_url: null,
@@ -122,6 +125,7 @@ describe('pengaturan sistem', () => {
       analytics_notice_en: 'B',
       analytics_raw_retention_days: 30,
       analytics_daily_retention_days: 365,
+      analytics_min_group_size: 7,
     });
   });
 });

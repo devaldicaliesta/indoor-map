@@ -16,6 +16,24 @@ export function useAnalyticsFacts(venueId: VenueId, from: string, to: string) {
   });
 }
 
+export function useCrowdFacts(venueId: VenueId, from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['analytics', 'crowd', venueId, from, to],
+    queryFn: () => data.analytics.crowdFacts(venueId, from, to),
+    enabled,
+  });
+}
+
+/** Versi terbit beserta grafnya: ruas di luar graf ini tidak digambar. */
+export function useSnapshotWithGraph(venueId: VenueId, enabled: boolean) {
+  return useQuery({
+    queryKey: ['snapshot', 'latest-with-graph', venueId],
+    queryFn: () => data.snapshots.latestWithGraph(venueId).catch(() => null),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+}
+
 export function useLatestSnapshot(venueId: VenueId) {
   return useQuery({
     queryKey: ['snapshot', 'latest', venueId],

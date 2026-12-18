@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANALYTICS_BODY_MAX_BYTES,
+  ANALYTICS_ROUTE_EDGES_MAX,
   analyticsCsv,
   analyticsDays,
   analyticsDevice,
@@ -71,6 +73,77 @@ describe('sanitizeAnalyticsEvents', () => {
   it('paling banyak 50 event per kiriman', () => {
     const many = Array.from({ length: 60 }, () => ({ ...base, kind: 'visit' }));
     expect(sanitizeAnalyticsEvents(many)).toHaveLength(50);
+  });
+});
+
+describe('ruas rute (data keramaian)', () => {
+  const edge = (n: number) => `0a9b3f6e-1c2d-4e5f-8a9b-${n.toString(16).padStart(12, '0')}`;
+  const route = {
+    ...base,
+    kind: 'route',
+    targetKind: 'location',
+    targetId: ID,
+    originKind: 'point',
+    originRef: null,
+  };
+  const withoutEdges = { ...route };
+
+  it('ruas unik diurutkan menurut id, bersama versi snapshot', () => {
+    expect(
+      sanitizeAnalyticsEvents([
+        { ...route, routeEdges: [edge(3), edge(1), edge(3)], snapshotVersion: 7 },
+      ]),
+    ).toEqual([{ ...route, routeEdges: [edge(1), edge(3)], snapshotVersion: 7 }]);
+  });
+
+  it('ruas yang salah bentuk dibuang, event rutenya tetap', () => {
+    const bad = [
+      { routeEdges: [edge(1)] },
+      { routeEdges: [edge(1)], snapshotVersion: 0 },
+      { routeEdges: [edge(1)], snapshotVersion: 1.5 },
+      { routeEdges: [edge(1)], snapshotVersion: 1_000_000_000 },
+      { routeEdges: [edge(1)], snapshotVersion: '7' },
+      { routeEdges: ['bukan-uuid'], snapshotVersion: 7 },
+      { routeEdges: [edge(1).toUpperCase()], snapshotVersion: 7 },
+      { routeEdges: [], snapshotVersion: 7 },
+      { routeEdges: 'ruas', snapshotVersion: 7 },
+      { routeEdges: Array.from({ length: 301 }, (_, i) => edge(i)), snapshotVersion: 7 },
+    ];
+    expect(sanitizeAnalyticsEvents(bad.map((extra) => ({ ...route, ...extra })))).toEqual(
+      bad.map(() => withoutEdges),
+    );
+  });
+
+  it('300 ruas masih diterima', () => {
+    const edges = Array.from({ length: 300 }, (_, i) => edge(i));
+    const [kept] = sanitizeAnalyticsEvents([{ ...route, routeEdges: edges, snapshotVersion: 1 }]);
+    expect(kept && 'routeEdges' in kept ? kept.routeEdges : []).toHaveLength(300);
+  });
+
+  it('ruas pada event selain rute diabaikan', () => {
+    expect(
+      sanitizeAnalyticsEvents([
+        { ...base, kind: 'visit', routeEdges: [edge(1)], snapshotVersion: 1 },
+      ]),
+    ).toEqual([{ ...base, kind: 'visit' }]);
+  });
+
+  it('satu rute 300 ruas muat dalam batas badan; 50 rute seperti itu tidak, jadi Visitor memecah kiriman menurut ukuran (T-621c)', () => {
+    const edges = Array.from({ length: ANALYTICS_ROUTE_EDGES_MAX }, (_, i) => edge(i));
+    const body = JSON.stringify({
+      venueId: ID,
+      events: Array.from({ length: 50 }, () => ({
+        ...route,
+        routeEdges: edges,
+        snapshotVersion: 1,
+      })),
+    });
+    expect(new TextEncoder().encode(body).length).toBeGreaterThan(ANALYTICS_BODY_MAX_BYTES);
+    const one = JSON.stringify({
+      venueId: ID,
+      events: [{ ...route, routeEdges: edges, snapshotVersion: 1 }],
+    });
+    expect(new TextEncoder().encode(one).length).toBeLessThan(ANALYTICS_BODY_MAX_BYTES);
   });
 });
 

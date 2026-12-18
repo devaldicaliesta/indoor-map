@@ -21,6 +21,14 @@ export const ANALYTICS_ORIGIN_KINDS = [
 export type AnalyticsOriginKind = (typeof ANALYTICS_ORIGIN_KINDS)[number];
 
 export const ANALYTICS_BATCH_MAX = 50;
+/** Ruas jalur paling banyak per rute (data keramaian); sama dengan batas di `analytics_ingest`. */
+export const ANALYTICS_ROUTE_EDGES_MAX = 300;
+/**
+ * Batas badan satu kiriman ke Edge Function `analytics`. Satu rute 300 ruas ±12 KB, jadi pengirim
+ * memecah kiriman menurut ukuran, bukan hanya menurut jumlah event.
+ */
+export const ANALYTICS_BODY_MAX_BYTES = 64 * 1024;
+const SNAPSHOT_VERSION_MAX = 999_999_999;
 export const ANALYTICS_QUERY_MAX = 100;
 export const ANALYTICS_RETENTION_DAYS = 90;
 
@@ -57,18 +65,27 @@ export interface AnalyticsContext {
   device: AnalyticsDevice;
 }
 
+/**
+ * Ruas jalur yang dilewati rute, untuk heatmap jalur: id edge unik diurutkan menurut id (bukan
+ * urutan jalan) beserta versi snapshot tempat id itu berlaku.
+ */
+export interface AnalyticsRouteEdges {
+  routeEdges: string[];
+  snapshotVersion: number;
+}
+
 export type AnalyticsEvent = AnalyticsContext &
   (
     | { kind: 'visit' }
     | { kind: 'search'; query: string; resultCount: number }
     | { kind: 'location'; targetKind: 'location'; targetId: string }
-    | {
+    | ({
         kind: 'route';
         targetKind: AnalyticsTargetKind;
         targetId: string;
         originKind: AnalyticsOriginKind;
         originRef: string | null;
-      }
+      } & (AnalyticsRouteEdges | { routeEdges?: never; snapshotVersion?: never }))
   );
 
 export function normalizeAnalyticsQuery(query: string): string | null {
@@ -97,6 +114,17 @@ function parseOriginRef(value: unknown): string | null | undefined {
   return typeof value === 'string' && value.length >= 1 && value.length <= 64 ? value : undefined;
 }
 
+/** Ruas yang salah bentuk dibuang tanpa membuang event rutenya. */
+function parseRouteEdges(item: Record<string, unknown>): AnalyticsRouteEdges | null {
+  const { routeEdges, snapshotVersion } = item;
+  if (!Array.isArray(routeEdges) || !routeEdges.length) return null;
+  if (routeEdges.length > ANALYTICS_ROUTE_EDGES_MAX) return null;
+  if (!routeEdges.every((edge) => typeof edge === 'string' && UUID.test(edge))) return null;
+  if (typeof snapshotVersion !== 'number' || !Number.isInteger(snapshotVersion)) return null;
+  if (snapshotVersion < 1 || snapshotVersion > SNAPSHOT_VERSION_MAX) return null;
+  return { routeEdges: [...new Set(routeEdges as string[])].sort(), snapshotVersion };
+}
+
 function parseEvent(input: unknown): AnalyticsEvent | null {
   if (!input || typeof input !== 'object') return null;
   const item = input as Record<string, unknown>;
@@ -123,7 +151,16 @@ function parseEvent(input: unknown): AnalyticsEvent | null {
       const originRef = parseOriginRef(item.originRef);
       if (!oneOf(ANALYTICS_TARGET_KINDS, targetKind) || !targetId) return null;
       if (!oneOf(ANALYTICS_ORIGIN_KINDS, originKind) || originRef === undefined) return null;
-      return { ...context, kind: 'route', targetKind, targetId, originKind, originRef };
+      const route = {
+        ...context,
+        kind: 'route',
+        targetKind,
+        targetId,
+        originKind,
+        originRef,
+      } as const;
+      const edges = parseRouteEdges(item);
+      return edges ? { ...route, ...edges } : route;
     }
     default:
       return null;

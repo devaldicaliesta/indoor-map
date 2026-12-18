@@ -52,7 +52,9 @@ Mappedin adalah acuan produk terdekat. Ambil **pola tata letak dan alur interaks
 
 ### Yang tidak ditiru
 - Warna merek, logo, ilustrasi, font, dan teks pemasaran Mappedin. Pengecualian: landing page vendor memakai Figtree (font open source OFL, juga dipakai Mappedin) atas keputusan pemilik 2026-10-12; Admin, Visitor, dan Info Point tidak.
-- Iklan layar penuh dan konten promosi di layar sentuh (di luar lingkup).
+- Iklan yang menutupi peta, panel rute, atau langkah navigasi. Iklan dan sponsor hanya di slot
+  yang ditentukan (banner Visitor, slot sponsor di pencarian, lencana lokasi unggulan, slide idle
+  Info Point) dan selalu berlabel (keputusan pemilik 2026-12-17, T-624).
 - Blue dot dan fitur positioning.
 
 ## 3. Token desain

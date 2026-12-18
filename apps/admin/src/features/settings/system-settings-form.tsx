@@ -10,7 +10,7 @@ import {
   Skeleton,
   toast,
 } from '@indoor/ui';
-import { type ChangeEvent, type FormEvent, type ReactNode, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { Field } from '../../app/components/field';
 import { TimezoneSelect } from '../../app/components/timezone-select';
 import { ROLE_LABELS } from '../../app/navigation';
@@ -20,6 +20,7 @@ import {
   useSmtpPasswordIsSet,
   useSystemSettings,
 } from './queries';
+import { AnalyticsSettings } from './system-analytics-section';
 import {
   type SystemFormErrors,
   type SystemFormValues,
@@ -28,26 +29,7 @@ import {
   toPatch,
   validate,
 } from './system-form-model';
-
-function Section({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="grid gap-4 border-line border-t pt-4 first:border-t-0 first:pt-0">
-      <div>
-        <h2 className="font-bold text-lg">{title}</h2>
-        <p className="text-ink-muted">{description}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-4">{children}</div>
-    </section>
-  );
-}
+import { Section } from './system-section';
 
 function Form({ settings, passwordIsSet }: { settings: SystemSettings; passwordIsSet: boolean }) {
   const [values, setValues] = useState<SystemFormValues>(() => toFormValues(settings));
@@ -212,68 +194,7 @@ function Form({ settings, passwordIsSet }: { settings: SystemSettings; passwordI
         </Field>
       </Section>
 
-      <Section
-        title="Analitik pengunjung"
-        description="Statistik anonim pemakaian Visitor dan Info Point: pencarian, lokasi yang dibuka, rute, sumber kunjungan, bahasa, dan jenis perangkat. Tanpa alamat IP atau identitas pengunjung; data tetap di server ini. Pengunjung bisa menolak lewat pemberitahuan di Visitor."
-      >
-        <label className="col-span-2 flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={values.analyticsEnabled}
-            onChange={(e) => set('analyticsEnabled')(e.target.checked)}
-            className="size-4 accent-ink"
-          />
-          Aktifkan analitik pengunjung
-        </label>
-        {(['analyticsNoticeId', 'analyticsNoticeEn'] as const).map((key) => (
-          <div key={key} className="col-span-2">
-            <Field
-              id={key}
-              label={
-                key === 'analyticsNoticeId'
-                  ? 'Teks pemberitahuan privasi (Indonesia)'
-                  : 'Teks pemberitahuan privasi (English)'
-              }
-              error={errors[key]}
-            >
-              <textarea
-                id={key}
-                rows={2}
-                maxLength={500}
-                value={values[key]}
-                onChange={(e) => set(key)(e.target.value)}
-                aria-invalid={errors[key] ? true : undefined}
-                aria-describedby={errors[key] ? `${key}-error` : undefined}
-                className="w-full rounded-sm border border-line bg-surface px-3 py-2"
-              />
-            </Field>
-          </div>
-        ))}
-        <Field
-          id="analyticsRawRetentionDays"
-          label="Masa simpan data mentah (hari)"
-          hint="7–365 hari. Bawaan 90 hari. Setelah itu hanya ringkasan harian yang tersisa."
-          error={errors.analyticsRawRetentionDays}
-        >
-          <Input
-            {...input('analyticsRawRetentionDays')}
-            inputMode="numeric"
-            className="font-mono"
-          />
-        </Field>
-        <Field
-          id="analyticsDailyRetentionDays"
-          label="Masa simpan ringkasan harian (hari)"
-          hint="30–3650 hari. Bawaan 730 hari (dua tahun)."
-          error={errors.analyticsDailyRetentionDays}
-        >
-          <Input
-            {...input('analyticsDailyRetentionDays')}
-            inputMode="numeric"
-            className="font-mono"
-          />
-        </Field>
-      </Section>
+      <AnalyticsSettings values={values} errors={errors} set={set} input={input} />
 
       <Section
         title="Verifikasi dua langkah"
