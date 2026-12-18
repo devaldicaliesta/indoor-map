@@ -1,5 +1,5 @@
 import type { PageQuery, PlacementDecision, PlacementPageFilters } from '@indoor/data';
-import type { PlacementInput, VenueId } from '@indoor/domain';
+import type { MediaAsset, PlacementInput, VenueId } from '@indoor/domain';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { data } from '../../app/data-client';
 
@@ -16,10 +16,13 @@ export function usePlacementPage(venueId: VenueId, query: PageQuery<PlacementPag
   });
 }
 
+/** Gambar baru: berkas dari komputer, atau gambar pustaka media yang disalin saat disimpan. */
+export type PlacementImage = { file: File } | { asset: MediaAsset } | null;
+
 export interface PlacementSave {
   id: string | null;
   input: PlacementInput;
-  image: File | null;
+  image: PlacementImage;
   /** Ajukan setelah tersimpan. */
   submit: boolean;
 }
@@ -30,8 +33,12 @@ export function usePlacementMutations(venueId: VenueId) {
   return {
     save: useMutation({
       mutationFn: async ({ id, input, image, submit }: PlacementSave) => {
-        const uploaded = image ? await data.placements.uploadImage(venueId, image) : null;
-        const next = uploaded ? { ...input, imagePath: uploaded } : input;
+        const imagePath = !image
+          ? input.imagePath
+          : 'file' in image
+            ? await data.placements.uploadImage(venueId, image.file)
+            : await data.placements.copyImage(venueId, image.asset);
+        const next = { ...input, imagePath };
         const saved = id
           ? await data.placements.update(id, next)
           : await data.placements.create(venueId, next);

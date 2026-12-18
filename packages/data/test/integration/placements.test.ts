@@ -188,4 +188,58 @@ describe.runIf(url && anonKey && serviceKey)('iklan dan sponsor (Supabase lokal)
     expect((await editor.placements.end(first.id)).status).toBe('ended');
     expect((await editor.placements.submit(second.id)).status).toBe('pending_review');
   });
+
+  it('gambar pustaka media disalin ke folder iklan; server tetap menolak yang lebih dari 2 MB', async () => {
+    const editor = await signIn('editor');
+    const id = venueId as VenueId;
+    const library = editor.db.storage.from('public-assets');
+    const small = `locations/${id}/pustaka-${suffix}.png`;
+    const large = `locations/${id}/besar-${suffix}.png`;
+    await library.upload(small, png(64), { contentType: 'image/png' });
+    await library.upload(large, png(2 * 1024 * 1024 + 1), { contentType: 'image/png' });
+
+    const copied = await editor.placements.copyImage(id, {
+      path: small,
+      mimeType: 'image/png',
+      sizeBytes: 64,
+    });
+    expect(copied).toMatch(new RegExp(`^placements/${id}/[0-9a-f-]{36}\\.png$`));
+    const ad = await editor.placements.create(id, input({ imagePath: copied }));
+    expect(ad.imagePath).toBe(copied);
+
+    await expect(
+      editor.placements.copyImage(id, { path: large, mimeType: 'image/png', sizeBytes: 64 }),
+    ).rejects.toBeTruthy();
+    await service.storage.from('public-assets').remove([small, large]);
+  });
+
+  it('tabel menyaring per jenis dan tanggal di zona waktu venue', async () => {
+    const editor = await signIn('editor');
+    const id = venueId as VenueId;
+    const sponsor = await editor.placements.create(
+      id,
+      input({
+        kind: 'sponsor',
+        title: { id: `Saring ${suffix}`, en: '' },
+        startsAt: '2030-03-10T02:00:00Z',
+        endsAt: '2030-03-12T02:00:00Z',
+      }),
+    );
+    const page = (filters: { from?: string; to?: string; kinds?: ('ad' | 'sponsor')[] }) =>
+      editor.placements
+        .listPage(id, {
+          q: `Saring ${suffix}`,
+          filters: { statuses: [], slots: [], timeZone: 'Asia/Jakarta', ...filters },
+          page: 0,
+          size: 20,
+        })
+        .then((p) => p.rows.map((r) => r.id));
+    expect(await page({ kinds: ['sponsor'], from: '2030-03-12', to: '2030-03-12' })).toEqual([
+      sponsor.id,
+    ]);
+    expect(await page({ kinds: ['ad'] })).toEqual([]);
+    // 12 Maret 09.00 WIB = selesai; 13 Maret tidak bersinggungan.
+    expect(await page({ from: '2030-03-13' })).toEqual([]);
+    expect(await page({ to: '2030-03-09' })).toEqual([]);
+  });
 });

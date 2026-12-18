@@ -15,12 +15,13 @@ import { useState } from 'react';
 import { useMediaAssets, useMediaPreviews } from './queries';
 
 /**
- * Memilih gambar yang sudah ada di pustaka media untuk dipakai ulang sebagai logo atau foto
+ * Memilih gambar yang sudah ada di pustaka media untuk dipakai ulang, misalnya logo atau foto
  * lokasi. Hanya gambar di folder lokasi venue yang ditawarkan (aturan path `save_location`).
  */
 export function MediaPickerDialog({
   venueId,
   title,
+  description = 'Gambar yang sama bisa dipakai banyak lokasi. Unggah gambar baru di menu Media.',
   max,
   exclude,
   onPick,
@@ -28,6 +29,7 @@ export function MediaPickerDialog({
 }: {
   venueId: VenueId;
   title: string;
+  description?: string;
   /** Jumlah gambar paling banyak yang boleh dipilih. */
   max: number;
   /** Path yang sudah dipakai formulir; tidak ditawarkan lagi. */
@@ -56,9 +58,7 @@ export function MediaPickerDialog({
       <DialogContent className="max-h-[90vh] grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            Gambar yang sama bisa dipakai banyak lokasi. Unggah gambar baru di menu Media.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <Input
           aria-label="Cari gambar"

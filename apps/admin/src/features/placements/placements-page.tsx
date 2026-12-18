@@ -2,11 +2,8 @@ import {
   lockedFeatureMessage,
   PLACEMENT_KIND_LABELS,
   PLACEMENT_SLOT_LABELS,
-  PLACEMENT_SLOTS,
   PLACEMENT_STATUS_LABELS,
-  PLACEMENT_STATUSES,
   type Placement,
-  type PlacementSlot,
   type PlacementStatus,
   type VenueSummary,
 } from '@indoor/domain';
@@ -16,7 +13,6 @@ import {
   type DataColumn,
   DataTable,
   EmptyState,
-  type FilterDef,
   StatusDot,
   Tabs,
   TabsContent,
@@ -35,6 +31,7 @@ import { useVenueTimezone } from '../closures/queries';
 import { useFeature } from '../license/queries';
 import { placementSchedule } from './placement-card';
 import { PlacementDialog } from './placement-dialog';
+import { PLACEMENT_FILTERS, placementPageFilters } from './placement-filters';
 import { usePlacementMutations, usePlacementPage } from './queries';
 import { RejectDialog } from './reject-dialog';
 
@@ -45,26 +42,6 @@ const STATUS_TONE: Record<PlacementStatus, 'neutral' | 'ok' | 'warn' | 'danger'>
   rejected: 'danger',
   ended: 'neutral',
 };
-
-const isStatus = (value: string): value is PlacementStatus =>
-  (PLACEMENT_STATUSES as readonly string[]).includes(value);
-const isSlot = (value: string): value is PlacementSlot =>
-  (PLACEMENT_SLOTS as readonly string[]).includes(value);
-
-const FILTERS: FilterDef[] = [
-  {
-    kind: 'multi',
-    key: 'status',
-    label: 'Status',
-    options: PLACEMENT_STATUSES.map((value) => ({ value, label: PLACEMENT_STATUS_LABELS[value] })),
-  },
-  {
-    kind: 'multi',
-    key: 'tempat',
-    label: 'Tempat tayang',
-    options: PLACEMENT_SLOTS.map((value) => ({ value, label: PLACEMENT_SLOT_LABELS[value] })),
-  },
-];
 
 function PlacementTable({
   venue,
@@ -82,16 +59,15 @@ function PlacementTable({
   const timezone = useVenueTimezone(venue.id);
   const mutations = usePlacementMutations(venue.id);
   const [rejecting, setRejecting] = useState<Placement | null>(null);
-  const table = useTableState({ filters: review ? [] : FILTERS });
+  const table = useTableState({ filters: review ? [] : PLACEMENT_FILTERS });
   const { q, page, size } = table.state;
   const placements = usePlacementPage(venue.id, {
     q,
     page,
     size,
-    filters: {
-      statuses: review ? ['pending_review'] : (table.state.filters.status ?? []).filter(isStatus),
-      slots: review ? [] : (table.state.filters.tempat ?? []).filter(isSlot),
-    },
+    filters: review
+      ? { statuses: ['pending_review'], slots: [] }
+      : placementPageFilters(table.state.filters, timezone),
   });
   const busy = Object.values(mutations).some((m) => m.isPending);
   const failure = Object.values(mutations).find((m) => m.error)?.error;
@@ -200,7 +176,7 @@ function PlacementTable({
         total={placements.data?.total ?? 0}
         table={table}
         search={{ placeholder: 'Cari judul atau pengiklan' }}
-        filters={review ? [] : FILTERS}
+        filters={review ? [] : PLACEMENT_FILTERS}
         loading={placements.isFetching && placements.isPlaceholderData}
         error={placements.error?.message ?? null}
         onRetry={() => void placements.refetch()}
