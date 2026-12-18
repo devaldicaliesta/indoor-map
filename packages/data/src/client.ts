@@ -60,6 +60,7 @@ import {
   createOriginPointsRepository,
   type OriginPointsRepository,
 } from './repositories/origin-points';
+import { createPlacementsRepository, type PlacementsRepository } from './repositories/placements';
 import { createProfilesRepository, type ProfilesRepository } from './repositories/profiles';
 import {
   createPublicationsRepository,
@@ -110,6 +111,7 @@ export interface DataClient {
   categories: CategoriesRepository;
   closures: ClosuresRepository;
   events: EventsRepository;
+  placements: PlacementsRepository;
   connectors: ConnectorsRepository;
   displaySettings: DisplaySettingsRepository;
   editLocks: EditLocksRepository;
@@ -169,6 +171,7 @@ export function createRepositories(db: Db, endpoint?: DataClientConfig): DataCli
     categories: createCategoriesRepository(db),
     closures: createClosuresRepository(db),
     events: createEventsRepository(db),
+    placements: createPlacementsRepository(db),
     connectors: createConnectorsRepository(db),
     displaySettings: createDisplaySettingsRepository(db),
     editLocks: createEditLocksRepository(db, endpoint),

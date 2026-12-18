@@ -1967,6 +1967,125 @@ export type Database = {
           },
         ];
       };
+      placement_locations: {
+        Row: {
+          location_id: string;
+          placement_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          location_id: string;
+          placement_id: string;
+        };
+        Update: {
+          location_id?: string;
+          placement_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'placement_locations_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'placement_locations_placement_id_fkey';
+            columns: ['placement_id'];
+            isOneToOne: false;
+            referencedRelation: 'placements';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      placements: {
+        Row: {
+          advertiser_name: string;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          image_path: string | null;
+          kind: Database['public']['Enums']['placement_kind'];
+          link_url: string | null;
+          location_id: string | null;
+          moderated_at: string | null;
+          moderated_by: string | null;
+          priority: number;
+          reject_reason: string | null;
+          slot: Database['public']['Enums']['placement_slot'];
+          starts_at: string;
+          status: Database['public']['Enums']['placement_status'];
+          summary_en: string | null;
+          summary_id: string | null;
+          title_en: string | null;
+          title_id: string;
+          updated_at: string;
+          venue_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          advertiser_name: string;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          image_path?: string | null;
+          kind?: Database['public']['Enums']['placement_kind'];
+          link_url?: string | null;
+          location_id?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
+          priority?: number;
+          reject_reason?: string | null;
+          slot: Database['public']['Enums']['placement_slot'];
+          starts_at: string;
+          status?: Database['public']['Enums']['placement_status'];
+          summary_en?: string | null;
+          summary_id?: string | null;
+          title_en?: string | null;
+          title_id: string;
+          updated_at?: string;
+          venue_id: string;
+        };
+        Update: {
+          advertiser_name?: string;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          image_path?: string | null;
+          kind?: Database['public']['Enums']['placement_kind'];
+          link_url?: string | null;
+          location_id?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
+          priority?: number;
+          reject_reason?: string | null;
+          slot?: Database['public']['Enums']['placement_slot'];
+          starts_at?: string;
+          status?: Database['public']['Enums']['placement_status'];
+          summary_en?: string | null;
+          summary_id?: string | null;
+          title_en?: string | null;
+          title_id?: string;
+          updated_at?: string;
+          venue_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'placements_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'placements_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           all_venues: boolean;
@@ -3406,6 +3525,9 @@ export type Database = {
       license_status: 'active' | 'grace' | 'expired' | 'revoked';
       location_status: 'active' | 'coming_soon' | 'inactive_temporary' | 'inactive_permanent';
       node_role: 'path' | 'entrance' | 'origin' | 'info_point' | 'connector';
+      placement_kind: 'ad' | 'sponsor';
+      placement_slot: 'visitor_banner' | 'search_featured' | 'location_featured' | 'infopoint_idle';
+      placement_status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'ended';
       publication_origin: 'publish' | 'rollback';
       unit_status: 'occupied' | 'vacant' | 'renovation';
       venue_type:
@@ -3584,6 +3706,9 @@ export const Constants = {
       license_status: ['active', 'grace', 'expired', 'revoked'],
       location_status: ['active', 'coming_soon', 'inactive_temporary', 'inactive_permanent'],
       node_role: ['path', 'entrance', 'origin', 'info_point', 'connector'],
+      placement_kind: ['ad', 'sponsor'],
+      placement_slot: ['visitor_banner', 'search_featured', 'location_featured', 'infopoint_idle'],
+      placement_status: ['draft', 'pending_review', 'approved', 'rejected', 'ended'],
       publication_origin: ['publish', 'rollback'],
       unit_status: ['occupied', 'vacant', 'renovation'],
       venue_type: [

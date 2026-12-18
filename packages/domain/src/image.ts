@@ -20,11 +20,14 @@ const EXTENSION_BY_MIME: Record<ImageMime, 'png' | 'jpg' | 'webp'> = {
 };
 
 /** PNG, JPG, atau WebP. SVG ditolak karena bisa membawa skrip (lihat migrasi 0005). */
-export function checkImageFile(file: { name: string; type: string; size: number }): ImageFileCheck {
+export function checkImageFile(
+  file: { name: string; type: string; size: number },
+  maxBytes = MAX_IMAGE_BYTES,
+): ImageFileCheck {
   const mime = MIME_BY_EXTENSION[file.name.split('.').pop()?.toLowerCase() ?? ''];
   // Browser kadang tidak mengirim MIME; bila ada, harus sepakat dengan ekstensinya.
   if (!mime || (file.type && file.type !== mime)) return { ok: false, problem: 'unsupported_type' };
   if (file.size === 0) return { ok: false, problem: 'empty' };
-  if (file.size > MAX_IMAGE_BYTES) return { ok: false, problem: 'too_large' };
+  if (file.size > maxBytes) return { ok: false, problem: 'too_large' };
   return { ok: true, mime, extension: EXTENSION_BY_MIME[mime] };
 }

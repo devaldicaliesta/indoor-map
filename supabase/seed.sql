@@ -11,7 +11,7 @@
 --   license-cli issue --key tools/license-cli/dev-keys/license-private.pkcs8.b64
 --     --client "Pengembangan Lokal" --plan dev --instance 00000000-0000-4000-8000-0000000de701
 --     --from 2026-01-01 --until 2099-12-31 --venues 100000 --buildings 100000
---     --floors 100000 --info-points 100000 --features 3d,info_point,events,crowd_insights --id LIC-DEV-LOCAL
+--     --floors 100000 --info-points 100000 --features 3d,info_point,events,crowd_insights,placements --id LIC-DEV-LOCAL
 -- ---------------------------------------------------------------------
 update public.installation set instance_id = '00000000-0000-4000-8000-0000000de701';
 insert into public.licenses (license_id, payload, signature, status, source)
@@ -33,12 +33,13 @@ values (
     "3d",
     "info_point",
     "events",
-    "crowd_insights"
+    "crowd_insights",
+    "placements"
   ],
   "instanceId": "00000000-0000-4000-8000-0000000de701",
-  "issuedAt": "2026-12-17T14:24:59Z"
+  "issuedAt": "2026-12-18T02:20:50Z"
 }$license$::jsonb,
-  'PXRHKlRXzUx45cKO9DLilJDnuJSYW93NhfJICi3rDbKQ6LFtKZM8tsI4sAa38EwPh0wUg0OYWWC3mpEABae1DA==',
+  'NPDKxuYCxYVU59TAjeJ+zHCsiKwTP4qH4+Hqv79yG9UljW9AZf9WEz5rdgAliTvxoV61qFO7X7hXNmVxa4VaBg==',
   'active',
   'manual'
 );

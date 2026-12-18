@@ -64,6 +64,7 @@ export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
   locations: 'Lokasi',
   closures: 'Penutupan',
   events: 'Event & Promo',
+  placements: 'Iklan & Sponsor',
   origin_points: 'Titik Asal',
   publish: 'Publish',
   users: 'Pengguna',
@@ -95,6 +96,8 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   closures: 'Penutupan',
   events: 'Event & Promo',
   event_locations: 'Lokasi event',
+  placements: 'Iklan & Sponsor',
+  placement_locations: 'Lokasi unggulan',
   origin_points: 'Titik Asal',
   profiles: 'Profil pengguna',
   venue_members: 'Akses venue',
@@ -147,6 +150,11 @@ const FIELD_LABELS: Record<string, string> = {
   timezone: 'zona waktu',
   address: 'alamat',
   labels: 'label istilah',
+  advertiser_name: 'pengiklan',
+  slot: 'tempat tayang',
+  priority: 'prioritas',
+  reject_reason: 'alasan penolakan',
+  location_id: 'lokasi',
 };
 
 export const auditFieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
