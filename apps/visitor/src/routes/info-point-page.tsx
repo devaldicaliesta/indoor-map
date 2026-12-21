@@ -1,6 +1,5 @@
 import {
   type DeepLink,
-  type EventListing,
   type FloorId,
   infoPointSnapshot,
   type LocationId,
@@ -20,7 +19,8 @@ import { showLanguage } from '../i18n';
 import { InfoPointModeContext } from '../infopoint/info-point-mode';
 import { OfflineBadge } from '../infopoint/offline-badge';
 import { PairingScreen } from '../infopoint/pairing-screen';
-import { PromoPlaylist, usePlaylistListings } from '../infopoint/promo-playlist';
+import { placementLocation } from '../infopoint/placement-slide';
+import { type PlaylistSlide, PromoPlaylist, usePlaylistSlides } from '../infopoint/promo-playlist';
 import { useIdle } from '../infopoint/use-idle';
 import { useInfoPointDevice } from '../infopoint/use-info-point-device';
 import { usePendingUpdate } from '../infopoint/use-pending-update';
@@ -121,7 +121,7 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
   useAccessibleSurface(accessible);
   const [entry, setEntry] = useState<Pick<DeepLink, 'to' | 'eventId'>>({});
   const playlist = view?.infoPoint.playlist ?? null;
-  const listings = usePlaylistListings(view?.snapshot ?? null, playlist);
+  const slides = usePlaylistSlides(view?.snapshot ?? null, playlist);
   const language = view?.infoPoint.defaultLanguage;
   useEffect(() => {
     if (language) showLanguage(language);
@@ -137,16 +137,25 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
     if (playlist) setAttract(true);
   });
   const leavePlaylist = useCallback(
-    (listing: EventListing | null) => {
+    (slide: PlaylistSlide | null) => {
       setAttract(false);
-      if (!listing || !view) return;
-      const locationId = listing.event.locationIds.find((id) =>
+      if (!slide || !view) return;
+      if (slide.kind === 'placement') {
+        // Iklan tanpa lokasi tujuan di peta: sentuhan hanya menutup playlist.
+        const location = placementLocation(slide.placement, view.snapshot);
+        if (!location) return;
+        setEntry({ to: { kind: 'location', locationId: location.id as LocationId } });
+        setSession((s) => s + 1);
+        return;
+      }
+      const { event } = slide.listing;
+      const locationId = event.locationIds.find((id) =>
         view.snapshot.locations.some((l) => l.id === id),
       );
       setEntry(
         locationId
           ? { to: { kind: 'location', locationId: locationId as LocationId } }
-          : { eventId: listing.event.id },
+          : { eventId: event.id },
       );
       setSession((s) => s + 1);
     },
@@ -208,7 +217,7 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
       {attract && playlist ? (
         <PromoPlaylist
           snapshot={view.snapshot}
-          listings={listings}
+          slides={slides}
           slideSeconds={playlist.slideSeconds}
           onTouch={leavePlaylist}
         />

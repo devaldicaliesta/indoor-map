@@ -360,6 +360,8 @@
     "searchFeatured": "Sponsor pencarian",
     "advertiser": "Dari {{name}}",
     "viewLocation": "Lihat lokasi",
-    "visit": "Kunjungi situs"
+    "visit": "Kunjungi situs",
+    "idleQr": "QR rute ke lokasi iklan untuk HP",
+    "idleScan": "Pindai untuk rute di HP"
   }
 }

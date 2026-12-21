@@ -2,7 +2,10 @@ import {
   currentEvents,
   deepLinkUrl,
   type EventListing,
+  idleSlideOrder,
   localizedText,
+  type Placement,
+  pickPlacements,
   type Snapshot,
   type SnapshotPlaylist,
   type VenueId,
@@ -13,29 +16,50 @@ import { useTranslation } from 'react-i18next';
 import { data } from '../data/client';
 import { EVENT_REFRESH_MS, eventsQuery, occurrenceText } from '../features/events/use-live-events';
 import { useNow } from '../features/events/use-now';
+import { placementsQuery } from '../features/placements/use-live-placements';
+import { PlacementSlide } from './placement-slide';
 import { QrCode } from './qr-code';
 
-export function usePlaylistListings(
+export type PlaylistSlide =
+  | { kind: 'event'; listing: EventListing }
+  | { kind: 'placement'; placement: Placement };
+
+const slideKey = (slide: PlaylistSlide) =>
+  slide.kind === 'event' ? `event:${slide.listing.event.id}` : `placement:${slide.placement.id}`;
+
+/** Event playlist dan iklan slot `infopoint_idle` yang sedang tayang, bergantian. */
+export function usePlaylistSlides(
   snapshot: Snapshot | null,
   playlist: SnapshotPlaylist | null,
-): EventListing[] {
+): PlaylistSlide[] {
   const venueId = (snapshot?.venue.id ?? '') as VenueId;
+  const enabled = snapshot !== null && playlist !== null;
   const events = useQuery({
     ...eventsQuery(venueId),
-    enabled: snapshot !== null && playlist !== null,
+    enabled,
+    refetchInterval: EVENT_REFRESH_MS,
+  }).data;
+  const placements = useQuery({
+    ...placementsQuery(venueId),
+    enabled,
     refetchInterval: EVENT_REFRESH_MS,
   }).data;
   const now = useNow((playlist?.slideSeconds ?? 30) * 1000);
   return useMemo(() => {
-    if (!snapshot || !playlist || !events) return [];
+    if (!snapshot || !playlist) return [];
     const chosen = playlist.eventIds.length
-      ? events.filter((e) => playlist.eventIds.includes(e.id))
-      : events;
-    return currentEvents(chosen, snapshot.venue.timezone, new Date(now));
-  }, [events, playlist, snapshot, now]);
+      ? (events ?? []).filter((e) => playlist.eventIds.includes(e.id))
+      : (events ?? []);
+    const listings = currentEvents(chosen, snapshot.venue.timezone, new Date(now));
+    const ads = pickPlacements(placements ?? [], 'infopoint_idle', new Date(now));
+    return idleSlideOrder<PlaylistSlide, PlaylistSlide>(
+      listings.map((listing) => ({ kind: 'event', listing })),
+      ads.map((placement) => ({ kind: 'placement', placement })),
+    );
+  }, [events, placements, playlist, snapshot, now]);
 }
 
-function Slide({
+function EventSlide({
   listing,
   snapshot,
   active,
@@ -101,14 +125,14 @@ function Slide({
 
 export function PromoPlaylist({
   snapshot,
-  listings,
+  slides,
   slideSeconds,
   onTouch,
 }: {
   snapshot: Snapshot;
-  listings: EventListing[];
+  slides: PlaylistSlide[];
   slideSeconds: number;
-  onTouch: (listing: EventListing | null) => void;
+  onTouch: (slide: PlaylistSlide | null) => void;
 }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
@@ -117,22 +141,36 @@ export function PromoPlaylist({
     return () => window.clearInterval(timer);
   }, [slideSeconds]);
   useEffect(() => {
-    if (listings.length) return;
+    if (slides.length) return;
     const dismiss = () => onTouch(null);
     window.addEventListener('pointerdown', dismiss);
     return () => window.removeEventListener('pointerdown', dismiss);
-  }, [listings.length, onTouch]);
-  if (!listings.length) return null;
-  const index = step % listings.length;
+  }, [slides.length, onTouch]);
+  if (!slides.length) return null;
+  const index = step % slides.length;
   return (
     <section
       aria-label={t('infoPoint.playlist')}
       data-slide={index}
       className="fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)_auto] bg-surface"
     >
-      {listings.map((listing, i) => (
-        <Slide key={listing.event.id} listing={listing} snapshot={snapshot} active={i === index} />
-      ))}
+      {slides.map((slide, i) =>
+        slide.kind === 'event' ? (
+          <EventSlide
+            key={slideKey(slide)}
+            listing={slide.listing}
+            snapshot={snapshot}
+            active={i === index}
+          />
+        ) : (
+          <PlacementSlide
+            key={slideKey(slide)}
+            placement={slide.placement}
+            snapshot={snapshot}
+            active={i === index}
+          />
+        ),
+      )}
       <p aria-hidden="true" className="bg-ink py-6 text-center font-bold text-2xl text-surface">
         {t('infoPoint.playlistTouch')}
       </p>
@@ -140,7 +178,7 @@ export function PromoPlaylist({
         type="button"
         aria-label={t('infoPoint.playlistTouch')}
         className="absolute inset-0 cursor-pointer"
-        onClick={() => onTouch(listings[index] ?? null)}
+        onClick={() => onTouch(slides[index] ?? null)}
       />
     </section>
   );
