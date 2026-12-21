@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkImageFile,
   featuredLocationKinds,
+  idleSlideOrder,
   isPlacementLive,
   livePlacements,
   PLACEMENT_IMAGE_MAX_BYTES,
@@ -215,5 +216,23 @@ describe('livePlacements', () => {
   it('kosong bila tidak ada yang tayang', () => {
     const live = livePlacements([placement('lewat', { endsAt: now.toISOString() })], now);
     expect(live).toEqual({ banner: null, searchFeatured: null, featuredLocations: new Map() });
+  });
+});
+
+describe('idleSlideOrder', () => {
+  it('event dan iklan bergantian, event lebih dulu', () => {
+    expect(idleSlideOrder(['e1', 'e2', 'e3'], ['a1', 'a2'])).toEqual([
+      'e1',
+      'a1',
+      'e2',
+      'a2',
+      'e3',
+    ]);
+  });
+
+  it('sisa salah satunya menyusul di belakang', () => {
+    expect(idleSlideOrder(['e1'], ['a1', 'a2', 'a3'])).toEqual(['e1', 'a1', 'a2', 'a3']);
+    expect(idleSlideOrder([], ['a1'])).toEqual(['a1']);
+    expect(idleSlideOrder(['e1', 'e2'], [])).toEqual(['e1', 'e2']);
   });
 });
