@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 export function ListRow({
   icon,
   title,
+  badge,
   subtitle,
   status,
   mono = false,
@@ -17,6 +18,8 @@ export function ListRow({
 }: {
   icon?: ReactNode;
   title: string;
+  /** Label di samping judul, misalnya lencana lokasi unggulan. */
+  badge?: ReactNode;
   subtitle?: string | null;
   status?: ReactNode;
   /** Judul berupa kode (unit) memakai font mono. */
@@ -31,7 +34,10 @@ export function ListRow({
     >
       {icon}
       <span className="grid min-w-0 flex-1">
-        <span className={cn('truncate font-bold', mono && 'font-mono')}>{title}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn('truncate font-bold', mono && 'font-mono')}>{title}</span>
+          {badge}
+        </span>
         {subtitle ? <span className="truncate text-ink-muted text-sm">{subtitle}</span> : null}
         {status}
       </span>

@@ -179,6 +179,13 @@ export {
   setOriginMarkers,
 } from './layers/origin';
 export {
+  FEATURED_LAYER_IDS,
+  FEATURED_SOURCE_ID,
+  type FeaturedMark,
+  featuredCollection,
+  setFeaturedMarks,
+} from './layers/placements';
+export {
   REFERENCE_LAYER_IDS,
   REFERENCE_OPACITY,
   type ReferenceFloor,

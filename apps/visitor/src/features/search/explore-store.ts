@@ -1,4 +1,4 @@
-import type { Closure, VenueEvent } from '@indoor/domain';
+import type { Closure, LivePlacements, VenueEvent } from '@indoor/domain';
 import {
   type DirectoryFilter,
   type ExploreSelection,
@@ -73,6 +73,8 @@ export interface ExploreState {
   hoursAt: number | null;
   events: readonly VenueEvent[];
   eventId: string | null;
+  /** Iklan dan sponsor yang sedang tayang menurut jam di perangkat. */
+  placements: LivePlacements;
   mapReady: boolean;
 
   search(query: string): void;
@@ -106,10 +108,17 @@ export interface ExploreState {
   setClosures(closures: readonly Closure[]): void;
   setHoursAt(at: number): void;
   setEvents(events: readonly VenueEvent[]): void;
+  setPlacements(placements: LivePlacements): void;
   openEvent(id: string): void;
   closeEvent(): void;
   setMapReady(): void;
 }
+
+export const NO_PLACEMENTS: LivePlacements = {
+  banner: null,
+  searchFeatured: null,
+  featuredLocations: new Map(),
+};
 
 const INITIAL = {
   query: '',
@@ -134,6 +143,7 @@ const INITIAL = {
   hoursAt: null as number | null,
   events: [] as readonly VenueEvent[],
   eventId: null as string | null,
+  placements: NO_PLACEMENTS,
   mapReady: false,
 };
 
@@ -153,6 +163,13 @@ export function sameClosures(a: readonly Closure[], b: readonly Closure[]): bool
 
 export function sameEvents(a: readonly VenueEvent[], b: readonly VenueEvent[]): boolean {
   return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Isi sama (dihitung ulang tiap 30 detik): tidak ada render ulang di daftar lokasi. */
+export function samePlacements(a: LivePlacements, b: LivePlacements): boolean {
+  const key = (p: LivePlacements) =>
+    JSON.stringify([p.banner, p.searchFeatured, [...p.featuredLocations]]);
+  return key(a) === key(b);
 }
 
 /** Keadaan awal dari tautan bagikan atau QR; tanpa tautan semuanya kosong. */
@@ -393,6 +410,10 @@ export const createExploreStore = (initial: InitialExplore = {}) =>
     setEvents: (events) => {
       if (sameEvents(get().events, events)) return;
       set({ events });
+    },
+    setPlacements: (placements) => {
+      if (samePlacements(get().placements, placements)) return;
+      set({ placements });
     },
     openEvent: (id) =>
       set((s) => ({

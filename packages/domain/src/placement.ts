@@ -210,3 +210,39 @@ export function pickPlacements<
   }
   return result;
 }
+
+/**
+ * Lokasi unggulan yang sedang tayang beserta jenis labelnya (Iklan/Sponsor). Lokasi yang ada di
+ * beberapa penempatan memakai label penempatan yang menang menurut `pickPlacements`.
+ */
+export function featuredLocationKinds(
+  placements: readonly Placement[],
+  now: Date,
+): Map<string, PlacementKind> {
+  const kinds = new Map<string, PlacementKind>();
+  for (const placement of pickPlacements(placements, 'location_featured', now)) {
+    for (const id of placement.featuredLocationIds) {
+      if (!kinds.has(id)) kinds.set(id, placement.kind);
+    }
+  }
+  return kinds;
+}
+
+/** Yang tayang di Visitor saat ini: satu banner, satu sponsor pencarian, dan lokasi unggulan. */
+export interface LivePlacements {
+  banner: Placement | null;
+  searchFeatured: Placement | null;
+  featuredLocations: ReadonlyMap<string, PlacementKind>;
+}
+
+export function livePlacements(
+  placements: readonly Placement[],
+  now: Date,
+  turn = 0,
+): LivePlacements {
+  return {
+    banner: pickPlacements(placements, 'visitor_banner', now, turn)[0] ?? null,
+    searchFeatured: pickPlacements(placements, 'search_featured', now, turn)[0] ?? null,
+    featuredLocations: featuredLocationKinds(placements, now),
+  };
+}

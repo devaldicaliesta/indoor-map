@@ -4,7 +4,7 @@ import {
   PLACEMENT_SLOT_LABELS,
   type PlacementInput,
 } from '@indoor/domain';
-import { Badge } from '@indoor/ui';
+import { AdLabel } from '@indoor/ui';
 import { ExternalLinkIcon, MapPinIcon } from 'lucide-react';
 import { inVenueTime } from '../../app/format';
 
@@ -48,7 +48,7 @@ export function PlacementCard({
         <div className="aspect-video w-full bg-canvas" aria-hidden="true" />
       )}
       <div className="grid min-w-0 gap-2 p-4 [overflow-wrap:anywhere]">
-        <Badge className="w-fit">{label}</Badge>
+        <AdLabel>{label}</AdLabel>
         <h3 className="font-bold text-lg leading-tight">{title || 'Judul iklan'}</h3>
         {summary ? <p className="text-ink-muted text-sm">{summary}</p> : null}
         <p className="text-ink-muted text-xs">

@@ -352,5 +352,14 @@
   "term": {
     "locationInline": "lokasi",
     "event": "Event & Promo"
+  },
+  "placements": {
+    "ad": "Iklan",
+    "sponsor": "Sponsor",
+    "banner": "Iklan dan sponsor",
+    "searchFeatured": "Sponsor pencarian",
+    "advertiser": "Dari {{name}}",
+    "viewLocation": "Lihat lokasi",
+    "visit": "Kunjungi situs"
   }
 }

@@ -43,7 +43,7 @@ F2.1–F2.3.
 | **F2.3 · Nilai jual utama** | Fitur pembeda di demo: scan denah, ikon, 3D, papan QR, event, analitik | T-548, T-572, T-571, T-544, T-574, T-581, T-582, T-583, T-591, T-552, T-553, T-554, T-573 |
 | **F2.4 · Enterprise dan integrasi** | Korporat, rumah sakit besar, pemerintah | T-593, T-594, T-531, T-532, T-522, T-556, T-557, T-555, T-551, T-561, T-562, T-523 |
 | **F2.5 · Penyempurnaan** | Fitur spesifikasi F2 lainnya | T-533, T-534, T-536, T-541, T-542, T-543, T-545, T-546, T-547, T-549, T-563 |
-| **F2.6 · Monetisasi dan data keramaian** | Data keramaian untuk klien, iklan dan sponsor berlabel (keputusan 2026-12-17) | T-621a, T-621b, T-621c, T-622, T-623a, T-623b, T-624, T-625 |
+| **F2.6 · Monetisasi dan data keramaian** | Data keramaian untuk klien, iklan dan sponsor berlabel (keputusan 2026-12-17) | T-621a, T-621b, T-621c, T-622, T-623a, T-623b, T-624a, T-624b, T-625 |
 
 Gerbang setiap rilis (rincian di `22-F2-verifikasi-e2e.md` §7):
 - `pnpm check` dan E2E alur utama hijau;
@@ -1391,7 +1391,7 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 
 Keputusan pemilik 2026-12-17 (`20-F2-fase-2.md` §2.17). Dua jalur yang tidak saling bergantung:
 **keramaian** (T-621a → T-621b → T-621c → T-622) dan **iklan/sponsor** (T-623a → T-623b,
-T-624 → T-625). Keramaian didahulukan. Test case di `16-test-case.md` §15.17.
+T-624a → T-624b → T-625). Keramaian didahulukan. Test case di `16-test-case.md` §15.17.
 
 Batas yang berlaku untuk semua task F2-L:
 - data keramaian adalah **keramaian permintaan** (pencarian, lokasi dibuka, rute dihitung),
@@ -1537,30 +1537,43 @@ Batas yang berlaku untuk semua task F2-L:
 - **Selesai jika:**
   - [x] Alur ajukan → setujui/tolak berjalan dan tercatat di audit
 
-### T-624 · Visitor dan Info Point: iklan dan sponsor berlabel
+### T-624a · Visitor: iklan dan sponsor berlabel
+
+T-624 dipecah 2026-12-21: Visitor (T-624a) dan slide idle Info Point (T-624b).
 
 - **Untuk:** §2.17
 - **Bergantung pada:** T-623a
 - **Langkah:**
-  1. Dibaca langsung tiap menit seperti event (T-582), dimuat setelah peta tampil.
+  1. Dibaca langsung tiap menit seperti event (T-582), dimuat setelah peta tampil. Mati di mode
+     Info Point (iklan hanya di slide idle, T-624b) dan di pratinjau Admin.
   2. Visitor:
      - satu banner di slot `visitor_banner` yang tidak menutupi peta, panel rute, atau langkah;
      - satu slot sponsor di atas hasil pencarian; urutan hasil organik tidak berubah;
      - lencana dan penanda lokasi unggulan;
      - setiap tampilan berlabel **Iklan** atau **Sponsor** (komponen `AdLabel` di `packages/ui`,
        tidak bisa dimatikan); tautan luar dibuka hanya setelah diketuk.
-  3. Info Point: slot `infopoint_idle` masuk playlist T-583, hanya saat idle, tanpa tautan luar
-     (QR atau rute ke lokasi sasaran saja).
-  4. i18n ID/EN. Update `05-desain-ui.md` bila ada pola visual baru.
-- **Verifikasi:** TC-ADS-08 s.d. 10, 13
+  3. i18n ID/EN. Update `05-desain-ui.md` bila ada pola visual baru.
+- **Verifikasi:** TC-ADS-08, 09, 13
 - **Selesai jika:**
-  - [ ] Iklan dan sponsor selalu berlabel; iklan kedaluwarsa hilang tanpa publish
-  - [ ] Muat awal Visitor tidak melambat
+  - [x] Iklan dan sponsor selalu berlabel; iklan kedaluwarsa hilang tanpa publish
+  - [x] Muat awal Visitor tidak melambat
+
+### T-624b · Info Point: iklan di slide idle
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-624a, T-583
+- **Langkah:**
+  1. Slot `infopoint_idle` masuk playlist T-583, hanya saat idle, dengan `AdLabel` yang sama.
+  2. Tanpa tautan luar: QR ke lokasi sasaran, atau rute ke lokasi sasaran saat slide disentuh.
+  3. i18n ID/EN.
+- **Verifikasi:** TC-ADS-10
+- **Selesai jika:**
+  - [ ] Iklan hanya di slide idle, berlabel, tanpa tautan luar; tidak tampil saat bernavigasi
 
 ### T-625 · Laporan tayang dan klik
 
 - **Untuk:** §2.17
-- **Bergantung pada:** T-624, T-621b
+- **Bergantung pada:** T-624a, T-624b, T-621b
 - **Langkah:**
   1. Migrasi: nilai `placement_view` dan `placement_click` di `analytics_kind` (migrasi
      tersendiri, karena nilai enum baru tidak boleh dipakai di transaksi yang sama), kolom

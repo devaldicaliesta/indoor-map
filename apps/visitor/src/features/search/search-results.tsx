@@ -6,6 +6,7 @@ import { EntityIcon } from '../../components/entity-icon';
 import { ListRow } from '../../components/list-row';
 import { LocationStatus } from '../location/location-status';
 import { locationSubtitle, placeText } from '../location/location-text';
+import { FeaturedBadge, SearchSponsor } from '../placements/placement-views';
 import { useExplore, useExploreStore } from './explore-context';
 import { openHit, SEARCH_RESULTS_ID } from './venue-search';
 
@@ -20,6 +21,7 @@ function HitRow({ hit }: { hit: SearchHit }) {
     return (
       <ListRow
         title={location.name}
+        badge={<FeaturedBadge locationId={location.id} />}
         subtitle={locationSubtitle(index, location, t('location.notOnMap'), i18n.resolvedLanguage)}
         status={<LocationStatus location={location} className="text-sm" />}
         onClick={open}
@@ -79,6 +81,7 @@ export function SearchResults() {
           ? t('search.count', { count: hits.length })
           : t('search.emptyTitle', { query })}
       </p>
+      {hits.length ? <SearchSponsor /> : null}
       {hits.length ? (
         <ul className="divide-y divide-line">
           {hits.map((hit) => (

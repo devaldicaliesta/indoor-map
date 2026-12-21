@@ -37,6 +37,7 @@ import { useInfoPointMode } from '../../infopoint/info-point-mode';
 import { useClosureMap } from '../closures/use-closure-map';
 import { useEventMap } from '../events/use-event-map';
 import { useOriginMap } from '../origin/use-origin-map';
+import { useFeaturedMap } from '../placements/use-featured-map';
 import { useRouteMap } from '../route/use-route-map';
 import { useExplore, useExploreStore } from '../search/explore-context';
 import { BuildingPicker } from './building-picker';
@@ -208,6 +209,7 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
   useCrowdMap(map, snapshot, routeSnapshot, floorIds, people);
   useStackMap(map, shown, view.floorId, mode, floorCollection);
   const eventMarks = useEventMap({ map, snapshot, floorIds, view, setView });
+  const featuredMarks = useFeaturedMap(map, snapshot, floorIds);
   const labels = useMemo(() => mapLabels(shown, floorIds, labelIds), [shown, floorIds, labelIds]);
   const floors = useMemo(
     () =>
@@ -349,6 +351,7 @@ function VenueMapCanvas({ snapshot }: { snapshot: Snapshot }) {
         data-floor-id={view.floorId ?? ''}
         data-people={people ? 'on' : 'off'}
         data-event-marks={eventMarks}
+        data-featured-marks={featuredMarks}
       />
       {lowered ? null : (
         <div className="absolute left-3 max-w-[calc(100%-6rem)]" style={{ top: inset.top }}>

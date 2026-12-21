@@ -12,6 +12,7 @@ import { PanelMessage } from '../../app/panel-message';
 import { data } from '../../data/client';
 import { intlLocale } from '../../i18n';
 import { LocationEvents } from '../events/event-views';
+import { FeaturedBadge } from '../placements/placement-views';
 import { useExplore } from '../search/explore-context';
 import { ShareButton } from '../share/share-button';
 import { LocationStatus } from './location-status';
@@ -99,6 +100,7 @@ export function LocationProfile({ id }: { id: string }) {
         ) : null}
         <div className="grid min-w-0 gap-1">
           <h2 className="font-bold text-lg">{location.name}</h2>
+          <FeaturedBadge locationId={location.id} />
           <p className="text-ink-muted">
             {[type?.name, categories.join(', ')].filter(Boolean).join(' · ')}
           </p>
