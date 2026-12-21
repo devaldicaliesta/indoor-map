@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkImageFile,
+  featuredLocationKinds,
   isPlacementLive,
+  livePlacements,
   PLACEMENT_IMAGE_MAX_BYTES,
   type Placement,
   type PlacementInput,
@@ -147,5 +149,71 @@ describe('pickPlacements', () => {
     expect(ids(-1)).toEqual(ids(2));
     expect(ids(1.7)).toEqual(ids(1));
     expect(pickPlacements(list, 'search_featured', now)).toEqual([]);
+  });
+});
+
+describe('featuredLocationKinds', () => {
+  const now = new Date('2027-01-10T00:00:00Z');
+  const featured = (id: string, ids: string[], patch: Partial<Placement> = {}) =>
+    placement(id, { slot: 'location_featured', featuredLocationIds: ids, ...patch });
+
+  it('lokasi unggulan yang tayang dengan label jenisnya', () => {
+    const kinds = featuredLocationKinds(
+      [featured('a', ['loc-1', 'loc-2'], { kind: 'sponsor' }), featured('b', ['loc-3'])],
+      now,
+    );
+    expect([...kinds]).toEqual([
+      ['loc-1', 'sponsor'],
+      ['loc-2', 'sponsor'],
+      ['loc-3', 'ad'],
+    ]);
+  });
+
+  it('satu lokasi di dua penempatan memakai yang prioritasnya tertinggi', () => {
+    const kinds = featuredLocationKinds(
+      [
+        featured('a', ['loc-1'], { kind: 'ad', priority: 1 }),
+        featured('b', ['loc-1'], { kind: 'sponsor', priority: 7 }),
+      ],
+      now,
+    );
+    expect(kinds.get('loc-1')).toBe('sponsor');
+  });
+
+  it('mengabaikan slot lain, yang belum mulai, berakhir, atau belum disetujui', () => {
+    const kinds = featuredLocationKinds(
+      [
+        placement('banner', { featuredLocationIds: ['loc-1'] }),
+        featured('soon', ['loc-2'], { startsAt: '2027-01-11T00:00:00Z' }),
+        featured('over', ['loc-3'], { endsAt: now.toISOString() }),
+        featured('pending', ['loc-4'], { status: 'pending_review' }),
+      ],
+      now,
+    );
+    expect(kinds.size).toBe(0);
+  });
+});
+
+describe('livePlacements', () => {
+  const now = new Date('2027-01-10T00:00:00Z');
+
+  it('satu banner dan satu sponsor pencarian menurut giliran, plus lokasi unggulan', () => {
+    const list = [
+      placement('a'),
+      placement('b'),
+      placement('cari', { slot: 'search_featured', kind: 'sponsor' }),
+      placement('unggul', { slot: 'location_featured', featuredLocationIds: ['loc-1'] }),
+      placement('idle', { slot: 'infopoint_idle', priority: 9 }),
+    ];
+    const live = livePlacements(list, now, 1);
+    expect(live.banner?.id).toBe('b');
+    expect(livePlacements(list, now, 0).banner?.id).toBe('a');
+    expect(live.searchFeatured?.id).toBe('cari');
+    expect([...live.featuredLocations]).toEqual([['loc-1', 'ad']]);
+  });
+
+  it('kosong bila tidak ada yang tayang', () => {
+    const live = livePlacements([placement('lewat', { endsAt: now.toISOString() })], now);
+    expect(live).toEqual({ banner: null, searchFeatured: null, featuredLocations: new Map() });
   });
 });
