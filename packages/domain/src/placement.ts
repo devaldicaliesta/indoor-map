@@ -246,3 +246,16 @@ export function livePlacements(
     featuredLocations: featuredLocationKinds(placements, now),
   };
 }
+
+/**
+ * Urutan slide idle Info Point: event dan iklan bergantian (event dulu) agar playlist venue tidak
+ * tertutup iklan; sisa yang lebih banyak menyusul di belakang.
+ */
+export function idleSlideOrder<E, A>(events: readonly E[], ads: readonly A[]): (E | A)[] {
+  const slides: (E | A)[] = [];
+  for (let i = 0; i < Math.max(events.length, ads.length); i++) {
+    if (i < events.length) slides.push(events[i] as E);
+    if (i < ads.length) slides.push(ads[i] as A);
+  }
+  return slides;
+}

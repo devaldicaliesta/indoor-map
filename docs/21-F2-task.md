@@ -1568,7 +1568,7 @@ T-624 dipecah 2026-12-21: Visitor (T-624a) dan slide idle Info Point (T-624b).
   3. i18n ID/EN.
 - **Verifikasi:** TC-ADS-10
 - **Selesai jika:**
-  - [ ] Iklan hanya di slide idle, berlabel, tanpa tautan luar; tidak tampil saat bernavigasi
+  - [x] Iklan hanya di slide idle, berlabel, tanpa tautan luar; tidak tampil saat bernavigasi
 
 ### T-625 · Laporan tayang dan klik
 

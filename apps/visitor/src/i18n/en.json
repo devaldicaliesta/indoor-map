@@ -360,6 +360,8 @@
     "searchFeatured": "Sponsored result",
     "advertiser": "From {{name}}",
     "viewLocation": "View location",
-    "visit": "Visit website"
+    "visit": "Visit website",
+    "idleQr": "QR code with directions to the advertised place",
+    "idleScan": "Scan for directions on your phone"
   }
 }
