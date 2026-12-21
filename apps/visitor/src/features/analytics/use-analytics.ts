@@ -18,6 +18,7 @@ import { useInfoPointMode } from '../../infopoint/info-point-mode';
 import { routePlanFor } from '../route/use-route-plan';
 import { useExplore } from '../search/explore-context';
 import type { ExploreState } from '../search/explore-store';
+import { setPlacementSink } from './placement-events';
 import { createRouteRecorder } from './route-recorder';
 import { onBeforeHide, privacyChoice, subscribePrivacy, track } from './tracker';
 
@@ -145,6 +146,7 @@ export function useAnalytics(enabled: boolean) {
     };
 
     send({ kind: 'visit' });
+    setPlacementSink(send);
     const initial = store.getState();
     if (initial.detail?.kind === 'location') {
       send({ kind: 'location', targetKind: 'location', targetId: initial.detail.id });
@@ -174,10 +176,14 @@ export function useAnalytics(enabled: boolean) {
       if (state.detail !== previous.detail || state.routeSeq !== previous.routeSeq) commit();
       if (state.detail !== previous.detail && state.detail?.kind === 'location') {
         send({ kind: 'location', targetKind: 'location', targetId: state.detail.id });
+        // Membuka lokasi unggulan adalah klik iklan yang mengunggulkannya.
+        const placementId = state.placements.featuredPlacementIds.get(state.detail.id);
+        if (placementId) send({ kind: 'placement_click', placementId });
       }
       if (state.routeSeq !== previous.routeSeq) sendRoute(state);
     });
     return () => {
+      setPlacementSink(null);
       commit();
       routes.close();
       stopHide();

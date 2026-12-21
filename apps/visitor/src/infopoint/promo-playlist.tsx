@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data } from '../data/client';
+import { resetPlacementViews } from '../features/analytics/placement-events';
 import { EVENT_REFRESH_MS, eventsQuery, occurrenceText } from '../features/events/use-live-events';
 import { useNow } from '../features/events/use-now';
 import { placementsQuery } from '../features/placements/use-live-placements';
@@ -136,6 +137,8 @@ export function PromoPlaylist({
 }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
+  // Masa idle berikutnya adalah penonton baru: tayang iklan dihitung lagi.
+  useEffect(() => resetPlacementViews, []);
   useEffect(() => {
     const timer = window.setInterval(() => setStep((s) => s + 1), slideSeconds * 1000);
     return () => window.clearInterval(timer);

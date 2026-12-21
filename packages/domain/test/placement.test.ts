@@ -211,11 +211,17 @@ describe('livePlacements', () => {
     expect(livePlacements(list, now, 0).banner?.id).toBe('a');
     expect(live.searchFeatured?.id).toBe('cari');
     expect([...live.featuredLocations]).toEqual([['loc-1', 'ad']]);
+    expect([...live.featuredPlacementIds]).toEqual([['loc-1', 'unggul']]);
   });
 
   it('kosong bila tidak ada yang tayang', () => {
     const live = livePlacements([placement('lewat', { endsAt: now.toISOString() })], now);
-    expect(live).toEqual({ banner: null, searchFeatured: null, featuredLocations: new Map() });
+    expect(live).toEqual({
+      banner: null,
+      searchFeatured: null,
+      featuredLocations: new Map(),
+      featuredPlacementIds: new Map(),
+    });
   });
 });
 

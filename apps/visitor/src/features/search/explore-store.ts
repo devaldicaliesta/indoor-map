@@ -118,6 +118,7 @@ export const NO_PLACEMENTS: LivePlacements = {
   banner: null,
   searchFeatured: null,
   featuredLocations: new Map(),
+  featuredPlacementIds: new Map(),
 };
 
 const INITIAL = {
@@ -168,7 +169,12 @@ export function sameEvents(a: readonly VenueEvent[], b: readonly VenueEvent[]): 
 /** Isi sama (dihitung ulang tiap 30 detik): tidak ada render ulang di daftar lokasi. */
 export function samePlacements(a: LivePlacements, b: LivePlacements): boolean {
   const key = (p: LivePlacements) =>
-    JSON.stringify([p.banner, p.searchFeatured, [...p.featuredLocations]]);
+    JSON.stringify([
+      p.banner,
+      p.searchFeatured,
+      [...p.featuredLocations],
+      [...p.featuredPlacementIds],
+    ]);
   return key(a) === key(b);
 }
 

@@ -215,17 +215,22 @@ export function pickPlacements<
  * Lokasi unggulan yang sedang tayang beserta jenis labelnya (Iklan/Sponsor). Lokasi yang ada di
  * beberapa penempatan memakai label penempatan yang menang menurut `pickPlacements`.
  */
+/** Iklan pemilik tiap lokasi unggulan; bila dua iklan mengunggulkan lokasi yang sama, yang terpilih lebih dulu. */
+function featuredOwners(placements: readonly Placement[], now: Date): Map<string, Placement> {
+  const owners = new Map<string, Placement>();
+  for (const placement of pickPlacements(placements, 'location_featured', now)) {
+    for (const id of placement.featuredLocationIds) {
+      if (!owners.has(id)) owners.set(id, placement);
+    }
+  }
+  return owners;
+}
+
 export function featuredLocationKinds(
   placements: readonly Placement[],
   now: Date,
 ): Map<string, PlacementKind> {
-  const kinds = new Map<string, PlacementKind>();
-  for (const placement of pickPlacements(placements, 'location_featured', now)) {
-    for (const id of placement.featuredLocationIds) {
-      if (!kinds.has(id)) kinds.set(id, placement.kind);
-    }
-  }
-  return kinds;
+  return new Map([...featuredOwners(placements, now)].map(([id, p]) => [id, p.kind]));
 }
 
 /** Yang tayang di Visitor saat ini: satu banner, satu sponsor pencarian, dan lokasi unggulan. */
@@ -233,6 +238,8 @@ export interface LivePlacements {
   banner: Placement | null;
   searchFeatured: Placement | null;
   featuredLocations: ReadonlyMap<string, PlacementKind>;
+  /** Id iklan per lokasi unggulan, untuk laporan tayang dan klik. */
+  featuredPlacementIds: ReadonlyMap<string, string>;
 }
 
 export function livePlacements(
@@ -240,10 +247,12 @@ export function livePlacements(
   now: Date,
   turn = 0,
 ): LivePlacements {
+  const owners = featuredOwners(placements, now);
   return {
     banner: pickPlacements(placements, 'visitor_banner', now, turn)[0] ?? null,
     searchFeatured: pickPlacements(placements, 'search_featured', now, turn)[0] ?? null,
-    featuredLocations: featuredLocationKinds(placements, now),
+    featuredLocations: new Map([...owners].map(([id, p]) => [id, p.kind])),
+    featuredPlacementIds: new Map([...owners].map(([id, p]) => [id, p.id])),
   };
 }
 

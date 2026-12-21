@@ -14,6 +14,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { PanelMessage } from '../app/panel-message';
 import { VisitorShell } from '../app/visitor-shell';
 import { useSnapshot } from '../data/loadSnapshot';
+import { placementClicked } from '../features/analytics/placement-events';
 import { PrivateGate, privateReason } from '../features/private/private-access';
 import { showLanguage } from '../i18n';
 import { InfoPointModeContext } from '../infopoint/info-point-mode';
@@ -144,6 +145,7 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
         // Iklan tanpa lokasi tujuan di peta: sentuhan hanya menutup playlist.
         const location = placementLocation(slide.placement, view.snapshot);
         if (!location) return;
+        placementClicked(slide.placement.id);
         setEntry({ to: { kind: 'location', locationId: location.id as LocationId } });
         setSession((s) => s + 1);
         return;

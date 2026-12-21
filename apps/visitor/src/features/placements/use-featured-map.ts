@@ -2,6 +2,7 @@ import type { Snapshot } from '@indoor/domain';
 import { type FeaturedMark, type MapInstance, setFeaturedMarks } from '@indoor/map-core';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { placementViewed } from '../analytics/placement-events';
 import { LABEL_FONT } from '../map/label-font';
 import { originView } from '../origin/origin-model';
 import { useExplore, useExploreStore } from '../search/explore-context';
@@ -15,6 +16,7 @@ export function useFeaturedMap(
   const { t } = useTranslation();
   const { index } = useExplore();
   const featured = useExploreStore((s) => s.placements.featuredLocations);
+  const owners = useExploreStore((s) => s.placements.featuredPlacementIds);
   const marks = useMemo<FeaturedMark[]>(
     () =>
       [...featured].flatMap(([locationId, kind]) => {
@@ -26,7 +28,12 @@ export function useFeaturedMap(
     [featured, snapshot, index, floorIds, t],
   );
   useEffect(() => {
-    if (map) setFeaturedMarks(map, marks, LABEL_FONT.name);
-  }, [map, marks]);
+    if (!map) return;
+    setFeaturedMarks(map, marks, LABEL_FONT.name);
+    for (const mark of marks) {
+      const placementId = owners.get(mark.id);
+      if (placementId) placementViewed(placementId);
+    }
+  }, [map, marks, owners]);
   return marks.length;
 }

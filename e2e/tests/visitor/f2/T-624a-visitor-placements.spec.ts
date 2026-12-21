@@ -32,7 +32,7 @@ const organicTitles = async (visitor: VisitorPage) =>
   (await visitor.results.allInnerTexts()).map((text) => text.split('\n')[0]);
 
 async function searchWithoutPlacements(page: Page, venueId: string, query: string) {
-  await page.route('**/rest/v1/placements**', (route) => route.fulfill({ json: [] }));
+  await page.route('**/rest/v1/rpc/live_placements**', (route) => route.fulfill({ json: [] }));
   const visitor = new VisitorPage(page);
   await visitor.goto(venueId);
   await visitor.search.fill(query);
@@ -164,7 +164,7 @@ test.describe('T-624a Iklan dan sponsor di Visitor', () => {
 
     await page.clock.install();
     const visitor = new VisitorPage(page);
-    const requested = page.waitForRequest((r) => r.url().includes('/rest/v1/placements'));
+    const requested = page.waitForRequest((r) => r.url().includes('/rest/v1/rpc/live_placements'));
     await page.goto(`/v/${venueId}`);
     await requested;
     expect(await visitor.map.getAttribute('data-ready')).toBe('true');

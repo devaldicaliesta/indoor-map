@@ -1,5 +1,8 @@
 export const ANALYTICS_KINDS = ['visit', 'search', 'location', 'route'] as const;
 export type AnalyticsKind = (typeof ANALYTICS_KINDS)[number];
+/** Tayang dan klik iklan: hanya masuk laporan per iklan, tidak ke angka kunjungan di atas. */
+export const PLACEMENT_EVENT_KINDS = ['placement_view', 'placement_click'] as const;
+export type PlacementEventKind = (typeof PLACEMENT_EVENT_KINDS)[number];
 
 export const ANALYTICS_SOURCES = ['direct', 'origin_qr', 'info_point', 'link', 'embed'] as const;
 export type AnalyticsSource = (typeof ANALYTICS_SOURCES)[number];
@@ -86,6 +89,7 @@ export type AnalyticsEvent = AnalyticsContext &
         originKind: AnalyticsOriginKind;
         originRef: string | null;
       } & (AnalyticsRouteEdges | { routeEdges?: never; snapshotVersion?: never }))
+    | { kind: PlacementEventKind; placementId: string }
   );
 
 export function normalizeAnalyticsQuery(query: string): string | null {
@@ -162,6 +166,11 @@ function parseEvent(input: unknown): AnalyticsEvent | null {
       const edges = parseRouteEdges(item);
       return edges ? { ...route, ...edges } : route;
     }
+    case 'placement_view':
+    case 'placement_click':
+      return typeof item.placementId === 'string' && UUID.test(item.placementId)
+        ? { ...context, kind: item.kind, placementId: item.placementId }
+        : null;
     default:
       return null;
   }

@@ -8,7 +8,7 @@ import {
   type PlacementStatus,
   type VenueId,
 } from '@indoor/domain';
-import type { Tables } from '../database.types';
+import type { Database, Tables } from '../database.types';
 import { DataError, toDataError } from '../errors';
 import { zeroRowsError } from '../mutations';
 import { fetchAllPages, listPage, type Page, type PageQuery } from '../pagination';
@@ -59,8 +59,11 @@ export type PlacementDecision = { approve: true } | { approve: false; reason: st
 
 export interface PlacementsRepository {
   listPage(venueId: VenueId, query: PageQuery<PlacementPageFilters>): Promise<Page<Placement>>;
-  /** Iklan yang disetujui dan belum berakhir; untuk anon RLS hanya meloloskan yang sedang tayang. */
-  listLive(venueId: VenueId, now: Date): Promise<Placement[]>;
+  /**
+   * Iklan yang disetujui dan belum berakhir, hanya kolom isi (tanpa data moderasi); kosong bila
+   * lisensi tanpa fitur `placements`. Untuk anon hanya yang sedang tayang.
+   */
+  listLive(venueId: VenueId): Promise<Placement[]>;
   get(id: string): Promise<Placement>;
   create(venueId: VenueId, input: PlacementInput): Promise<Placement>;
   /** Mengubah isi iklan yang disetujui mengembalikannya ke antrean persetujuan (server). */
@@ -139,6 +142,24 @@ export function mapPlacementRow(row: PlacementRow): Placement {
     moderatedAt: row.moderated_at,
     featuredLocationIds: (row.placement_locations ?? []).map((l) => l.location_id).sort(),
   };
+}
+
+// Kolom teks opsional bisa null meski tipe hasil generate fungsi `returns table` tidak memuatnya.
+type LivePlacementRow = Nullable<
+  Database['public']['Functions']['live_placements']['Returns'][number],
+  'title_en' | 'summary_id' | 'summary_en' | 'image_path' | 'link_url' | 'location_id'
+>;
+type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+
+function mapLivePlacementRow(row: LivePlacementRow): Placement {
+  return mapPlacementRow({
+    ...row,
+    status: 'approved',
+    reject_reason: null,
+    moderated_by: null,
+    moderated_at: null,
+    placement_locations: row.featured_location_ids.map((location_id) => ({ location_id })),
+  });
 }
 
 export function createPlacementsRepository(db: Db): PlacementsRepository {
@@ -222,19 +243,15 @@ export function createPlacementsRepository(db: Db): PlacementsRepository {
       );
     },
 
-    async listLive(venueId, now) {
+    async listLive(venueId) {
       const rows = await fetchAllPages((from, to) =>
         db
-          .from('placements')
-          .select(COLUMNS)
-          .eq('venue_id', venueId)
-          .eq('status', 'approved')
-          .gt('ends_at', now.toISOString())
+          .rpc('live_placements', { p_venue: venueId })
           .order('priority', { ascending: false })
           .order('id')
           .range(from, to),
       );
-      return (rows as unknown as PlacementRow[]).map(mapPlacementRow);
+      return (rows as LivePlacementRow[]).map(mapLivePlacementRow);
     },
 
     get,

@@ -55,11 +55,13 @@ test.describe('T-004 Supabase lokal dan skema inti', () => {
     // token acak 192 bit. pair_info_point dan info_point_heartbeat (T-561) dipanggil perangkat
     // Info Point tanpa login: kode pairing sekali pakai dan token perangkat acak 256 bit.
     // sso_login_available (T-592b) hanya menjawab ada-tidaknya penyedia SSO aktif, untuk tombol login.
+    // live_placements (T-625a) dibaca Visitor tanpa login: invoker, jadi RLS anon `placements` yang
+    // menyaring, dan hanya kolom isi iklan yang dikembalikan.
     record(
       'TC-SEC-45b',
       'tidak ada fungsi public (RPC) yang bisa dipanggil anon selain yang disengaja',
       sql(
-        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat', 'sso_login_available')",
+        "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_roles r on r.oid=p.proowner where n.nspname='public' and p.prokind='f' and r.rolname not in ('supabase_admin') and has_function_privilege('anon', p.oid, 'execute') and p.proname not like 'st\\_%' and p.proname not like '\\_%' and p.proname not in ('license_status', 'eula_status', 'notification_unsubscribe', 'pair_info_point', 'info_point_heartbeat', 'sso_login_available', 'live_placements')",
       ).length === 0,
     );
     record(
