@@ -47,6 +47,12 @@ Mappedin adalah acuan produk terdekat. Ambil **pola tata letak dan alur interaks
 - Penanda "Anda di sini" paling menonjol di layar; peta diputar sesuai arah hadap perangkat.
 - Hasil rute menampilkan QR "Lanjutkan di HP".
 
+**Iklan dan sponsor (Visitor, T-624a)**
+- Label `AdLabel` (`packages/ui`): kotak kecil bergaris `--ink`, huruf tebal 12 px, teks Iklan/Sponsor (EN: Ad/Sponsored). Tidak punya varian tersembunyi; Admin memakainya di pratinjau kartu.
+- Banner: kartu bergaris di panel kiri (desktop) atau bottom sheet (HP) di bawah chip, hanya saat tidak ada daftar, detail, pencarian, atau rute. Urutan: label + "Dari <pengiklan>", gambar 3 : 1, judul, ringkasan, tombol **Lihat lokasi** (sekunder) dan tautan **Kunjungi situs** (tab baru).
+- Sponsor pencarian: satu baris seperti hasil cari, di atas daftar dan dipisah garis; jumlah hasil hanya menghitung hasil organik.
+- Lokasi unggulan: `AdLabel` di samping nama di daftar dan profil; di peta cincin `--signal` dengan teks label di atasnya (tidak kalah tabrakan label).
+
 **Editor (Admin)**
 - Kanvas peta di tengah, toolbar alat vertikal di kiri, panel daftar fitur di kiri, panel properti kontekstual di kanan, pemilih gedung/lantai di atas, status draft dan tombol publish di kanan atas.
 
