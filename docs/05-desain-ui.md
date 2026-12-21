@@ -52,6 +52,7 @@ Mappedin adalah acuan produk terdekat. Ambil **pola tata letak dan alur interaks
 - Banner: kartu bergaris di panel kiri (desktop) atau bottom sheet (HP) di bawah chip, hanya saat tidak ada daftar, detail, pencarian, atau rute. Urutan: label + "Dari <pengiklan>", gambar 3 : 1, judul, ringkasan, tombol **Lihat lokasi** (sekunder) dan tautan **Kunjungi situs** (tab baru).
 - Sponsor pencarian: satu baris seperti hasil cari, di atas daftar dan dipisah garis; jumlah hasil hanya menghitung hasil organik.
 - Lokasi unggulan: `AdLabel` di samping nama di daftar dan profil; di peta cincin `--signal` dengan teks label di atasnya (tidak kalah tabrakan label).
+- Info Point (T-624b): slide iklan bersusunan sama dengan slide event playlist; `AdLabel` 20 px + "Dari <pengiklan>" menggantikan lencana jenis event. QR hanya rute dari Info Point ke lokasi tujuan iklan; tanpa lokasi, tanpa QR. Tautan luar iklan tidak pernah tampil di layar umum.
 
 **Editor (Admin)**
 - Kanvas peta di tengah, toolbar alat vertikal di kiri, panel daftar fitur di kiri, panel properti kontekstual di kanan, pemilih gedung/lantai di atas, status draft dan tombol publish di kanan atas.
