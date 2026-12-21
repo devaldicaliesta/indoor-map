@@ -7,8 +7,10 @@ import {
   type VenueId,
 } from '@indoor/domain';
 import { AdLabel } from '@indoor/ui';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data } from '../data/client';
+import { placementViewed } from '../features/analytics/placement-events';
 import { usePlacementLabel } from '../features/placements/use-live-placements';
 import { useInfoPointMode } from './info-point-mode';
 import { QrCode } from './qr-code';
@@ -39,6 +41,9 @@ export function PlacementSlide({
   const title = localizedText(placement.title, language);
   const summary = localizedText(placement.summary, language);
   const location = placementLocation(placement, snapshot);
+  useEffect(() => {
+    if (active) placementViewed(placement.id);
+  }, [active, placement.id]);
   const url = location
     ? deepLinkUrl(window.location.origin, {
         venueId: snapshot.venue.id as VenueId,

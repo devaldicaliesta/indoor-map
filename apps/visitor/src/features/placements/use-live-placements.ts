@@ -13,7 +13,7 @@ const VISIT_TURN = Math.floor(Math.random() * 1_000_000);
 
 export const placementsQuery = (venueId: VenueId) => ({
   queryKey: ['placements', venueId] as const,
-  queryFn: () => data.placements.listLive(venueId, new Date()),
+  queryFn: () => data.placements.listLive(venueId),
   staleTime: 30_000,
 });
 

@@ -43,7 +43,7 @@ F2.1–F2.3.
 | **F2.3 · Nilai jual utama** | Fitur pembeda di demo: scan denah, ikon, 3D, papan QR, event, analitik | T-548, T-572, T-571, T-544, T-574, T-581, T-582, T-583, T-591, T-552, T-553, T-554, T-573 |
 | **F2.4 · Enterprise dan integrasi** | Korporat, rumah sakit besar, pemerintah | T-593, T-594, T-531, T-532, T-522, T-556, T-557, T-555, T-551, T-561, T-562, T-523 |
 | **F2.5 · Penyempurnaan** | Fitur spesifikasi F2 lainnya | T-533, T-534, T-536, T-541, T-542, T-543, T-545, T-546, T-547, T-549, T-563 |
-| **F2.6 · Monetisasi dan data keramaian** | Data keramaian untuk klien, iklan dan sponsor berlabel (keputusan 2026-12-17) | T-621a, T-621b, T-621c, T-622, T-623a, T-623b, T-624a, T-624b, T-625 |
+| **F2.6 · Monetisasi dan data keramaian** | Data keramaian untuk klien, iklan dan sponsor berlabel (keputusan 2026-12-17) | T-621a, T-621b, T-621c, T-622, T-623a, T-623b, T-624a, T-624b, T-625a, T-625b |
 
 Gerbang setiap rilis (rincian di `22-F2-verifikasi-e2e.md` §7):
 - `pnpm check` dan E2E alur utama hijau;
@@ -1391,7 +1391,7 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 
 Keputusan pemilik 2026-12-17 (`20-F2-fase-2.md` §2.17). Dua jalur yang tidak saling bergantung:
 **keramaian** (T-621a → T-621b → T-621c → T-622) dan **iklan/sponsor** (T-623a → T-623b,
-T-624a → T-624b → T-625). Keramaian didahulukan. Test case di `16-test-case.md` §15.17.
+T-624a → T-624b → T-625a → T-625b). Keramaian didahulukan. Test case di `16-test-case.md` §15.17.
 
 Batas yang berlaku untuk semua task F2-L:
 - data keramaian adalah **keramaian permintaan** (pencarian, lokasi dibuka, rute dihitung),
@@ -1570,21 +1570,44 @@ T-624 dipecah 2026-12-21: Visitor (T-624a) dan slide idle Info Point (T-624b).
 - **Selesai jika:**
   - [x] Iklan hanya di slide idle, berlabel, tanpa tautan luar; tidak tampil saat bernavigasi
 
-### T-625 · Laporan tayang dan klik
+### T-625a · Tayang dan klik: server dan Visitor
+
+T-625 dipecah 2026-12-21: pencatatan di server dan Visitor (T-625a), laporan di Admin (T-625b).
+Sekaligus menjawab pertanyaan terbuka T-624a (opsi A, disetujui pemilik 2026-12-21).
 
 - **Untuk:** §2.17
 - **Bergantung pada:** T-624a, T-624b, T-621b
 - **Langkah:**
   1. Migrasi: nilai `placement_view` dan `placement_click` di `analytics_kind` (migrasi
      tersendiri, karena nilai enum baru tidak boleh dipakai di transaksi yang sama), kolom
-     `placement_id` dan constraint-nya di migrasi berikutnya; metrik per placement.
-  2. Visitor mengirim tayang sekali per placement per sesi tab dan klik per ketukan; batas laju
-     ingest yang ada berlaku; opt-out berlaku.
-  3. Admin: tayang dan klik per iklan di halaman Iklan & Sponsor, dengan ambang k yang sama.
-  4. Kebijakan privasi Visitor menyebut tayang/klik iklan anonim.
+     `placement_id` dan constraint-nya di migrasi berikutnya; metrik per placement yang tidak
+     ikut dihitung sebagai kunjungan, sumber, bahasa, perangkat, atau jam sibuk.
+  2. `analytics_ingest` membuang tayang/klik untuk iklan yang bukan milik venue itu atau tidak
+     pernah tayang. Fungsi baca `placement_facts(venue, from, to)` dengan ambang k yang sama
+     dengan data keramaian dan fitur lisensi `placements`.
+  3. Anon hanya membaca kolom isi `placements` (tanpa kolom moderasi); Visitor membaca iklan
+     tayang lewat `live_placements(venue)` yang juga memeriksa fitur lisensi untuk staf yang
+     login.
+  4. Visitor mengirim tayang sekali per placement per sesi tab (Info Point: per masa idle) dan
+     klik per ketukan; batas laju ingest yang ada berlaku; opt-out berlaku.
+  5. Kebijakan privasi Visitor dan inventaris data menyebut tayang/klik iklan anonim.
 - **Verifikasi:** TC-ADS-12
 - **Selesai jika:**
-  - [ ] Render ulang tidak menambah tayang; angka cocok dengan event uji
+  - [x] Render ulang tidak menambah tayang; angka cocok dengan event uji
+
+### T-625b · Admin: laporan tayang dan klik
+
+- **Untuk:** §2.17
+- **Bergantung pada:** T-625a, T-623b
+- **Langkah:**
+  1. Data: `analytics.placementFacts(...)` di `packages/data` (memanggil `placement_facts`).
+  2. Admin: tayang dan klik per iklan di halaman Iklan & Sponsor (rentang tanggal), angka di
+     bawah ambang ditampilkan sebagai "di bawah ambang", bukan nol. Hanya peran yang boleh
+     membaca analitik.
+  3. Bantuan Iklan & Sponsor menjelaskan arti tayang dan klik.
+- **Verifikasi:** TC-ADS-12
+- **Selesai jika:**
+  - [ ] Angka di Admin cocok dengan event uji dan ambang k berlaku
 
 ## Backlog (tidak dijadwalkan)
 
@@ -1593,7 +1616,7 @@ T-624 dipecah 2026-12-21: Visitor (T-624a) dan slide idle Info Point (T-624b).
 | FR-NAV-16 | Mode evakuasi diaktifkan dari Admin |
 | FR-DEV-09 | Beacon dan blue dot |
 | T-626 | Keramaian fisik (jumlah orang per area) dari Wi-Fi venue atau beacon. Butuh FR-DEV-09, venue pilot, dan keputusan sumber data serta privasi. Skema tidak dibuat sebelum itu |
-| ~~BL-01~~ | Lokasi unggulan dan slot iklan: dijadwalkan di F2-L (T-623a s.d. T-625), 2026-12-17 |
+| ~~BL-01~~ | Lokasi unggulan dan slot iklan: dijadwalkan di F2-L (T-623a s.d. T-625b), 2026-12-17 |
 | BL-02 | Portal pemilik lokasi: pengelola lokasi memperbarui data dan promo sendiri |
 | BL-03 | Tema musiman (Ramadan, HUT RI, Natal, dan lainnya) |
 | BL-04 | Jadwal layar Info Point (nyala/mati, konten per jam) dan screenshot jarak jauh |

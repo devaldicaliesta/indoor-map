@@ -201,6 +201,7 @@ export type Database = {
           occurred_at: string;
           origin_kind: string | null;
           origin_ref: string | null;
+          placement_id: string | null;
           query: string | null;
           result_count: number | null;
           source: Database['public']['Enums']['analytics_source'];
@@ -218,6 +219,7 @@ export type Database = {
           occurred_at?: string;
           origin_kind?: string | null;
           origin_ref?: string | null;
+          placement_id?: string | null;
           query?: string | null;
           result_count?: number | null;
           source: Database['public']['Enums']['analytics_source'];
@@ -234,6 +236,7 @@ export type Database = {
           occurred_at?: string;
           origin_kind?: string | null;
           origin_ref?: string | null;
+          placement_id?: string | null;
           query?: string | null;
           result_count?: number | null;
           source?: Database['public']['Enums']['analytics_source'];
@@ -2884,6 +2887,27 @@ export type Database = {
         }[];
       };
       license_valid_until: { Args: Record<PropertyKey, never>; Returns: string };
+      live_placements: {
+        Args: { p_venue: string };
+        Returns: {
+          advertiser_name: string;
+          ends_at: string;
+          featured_location_ids: string[];
+          id: string;
+          image_path: string;
+          kind: Database['public']['Enums']['placement_kind'];
+          link_url: string;
+          location_id: string;
+          priority: number;
+          slot: Database['public']['Enums']['placement_slot'];
+          starts_at: string;
+          summary_en: string;
+          summary_id: string;
+          title_en: string;
+          title_id: string;
+          venue_id: string;
+        }[];
+      };
       media_assets: {
         Args: { p_venue_id: string };
         Returns: {
@@ -2918,6 +2942,14 @@ export type Database = {
         }[];
       };
       ping_webhook: { Args: { p_id: string }; Returns: string };
+      placement_facts: {
+        Args: { p_from: string; p_to: string; p_venue: string };
+        Returns: {
+          count: number;
+          key: string;
+          metric: string;
+        }[];
+      };
       public_visitor_url: { Args: Record<PropertyKey, never>; Returns: string };
       publish_abort: { Args: { p_publication_id: string }; Returns: undefined };
       publish_begin: {
@@ -3478,7 +3510,13 @@ export type Database = {
     };
     Enums: {
       analytics_device: 'mobile' | 'tablet' | 'desktop' | 'kiosk';
-      analytics_kind: 'visit' | 'search' | 'location' | 'route';
+      analytics_kind:
+        | 'visit'
+        | 'search'
+        | 'location'
+        | 'route'
+        | 'placement_view'
+        | 'placement_click';
       analytics_source: 'direct' | 'origin_qr' | 'info_point' | 'link' | 'embed';
       app_role: 'super_admin' | 'admin' | 'editor' | 'operator' | 'viewer';
       connector_kind: 'elevator' | 'escalator' | 'stairs' | 'building_door';
@@ -3657,7 +3695,7 @@ export const Constants = {
   public: {
     Enums: {
       analytics_device: ['mobile', 'tablet', 'desktop', 'kiosk'],
-      analytics_kind: ['visit', 'search', 'location', 'route'],
+      analytics_kind: ['visit', 'search', 'location', 'route', 'placement_view', 'placement_click'],
       analytics_source: ['direct', 'origin_qr', 'info_point', 'link', 'embed'],
       app_role: ['super_admin', 'admin', 'editor', 'operator', 'viewer'],
       connector_kind: ['elevator', 'escalator', 'stairs', 'building_door'],

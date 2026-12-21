@@ -138,7 +138,10 @@ describe.runIf(url && anonKey && serviceKey)('iklan dan sponsor (Supabase lokal)
     expect(approved.moderatedAt).not.toBeNull();
 
     const anon = createRepositories(newDb(anonKey));
-    expect((await anon.placements.listLive(id, new Date())).map((p) => p.id)).toEqual([ad.id]);
+    const live = await anon.placements.listLive(id);
+    expect(live.map((p) => p.id)).toEqual([ad.id]);
+    // Anon tidak menerima data moderasi (siapa yang menyetujui dan kapan).
+    expect(live[0]).toMatchObject({ status: 'approved', moderatedBy: null, moderatedAt: null });
 
     // Menyimpan isi yang sama tidak mengulang persetujuan; mengubah isi mengulangnya.
     const same = await editor.placements.update(ad.id, {
@@ -151,7 +154,7 @@ describe.runIf(url && anonKey && serviceKey)('iklan dan sponsor (Supabase lokal)
       featuredLocationIds: [],
     });
     expect(changed.status).toBe('pending_review');
-    expect(await anon.placements.listLive(id, new Date())).toEqual([]);
+    expect(await anon.placements.listLive(id)).toEqual([]);
 
     const rejected = await admin.placements.moderate(ad.id, {
       approve: false,

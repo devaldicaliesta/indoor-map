@@ -76,6 +76,31 @@ describe('sanitizeAnalyticsEvents', () => {
   });
 });
 
+describe('tayang dan klik iklan', () => {
+  it('menerima tayang dan klik dengan id iklan', () => {
+    expect(
+      sanitizeAnalyticsEvents([
+        { ...base, kind: 'placement_view', placementId: ID },
+        { ...base, kind: 'placement_click', placementId: ID, targetId: ID, query: 'x' },
+      ]),
+    ).toEqual([
+      { ...base, kind: 'placement_view', placementId: ID },
+      { ...base, kind: 'placement_click', placementId: ID },
+    ]);
+  });
+
+  it('membuang tayang tanpa id iklan yang sah atau tanpa konteks', () => {
+    expect(
+      sanitizeAnalyticsEvents([
+        { ...base, kind: 'placement_view' },
+        { ...base, kind: 'placement_view', placementId: 'bukan-uuid' },
+        { ...base, kind: 'placement_click', placementId: 42 },
+        { kind: 'placement_click', placementId: ID },
+      ]),
+    ).toEqual([]);
+  });
+});
+
 describe('ruas rute (data keramaian)', () => {
   const edge = (n: number) => `0a9b3f6e-1c2d-4e5f-8a9b-${n.toString(16).padStart(12, '0')}`;
   const route = {
