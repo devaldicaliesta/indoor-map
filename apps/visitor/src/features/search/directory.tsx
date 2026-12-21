@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { ListRow } from '../../components/list-row';
 import { LocationStatus } from '../location/location-status';
 import { locationSubtitle } from '../location/location-text';
+import { FeaturedBadge } from '../placements/placement-views';
 import { useExplore, useExploreStore } from './explore-context';
 import { ListHeader } from './member-lists';
 
@@ -130,6 +131,7 @@ export function Directory() {
                 <li key={location.id}>
                   <ListRow
                     title={location.name}
+                    badge={<FeaturedBadge locationId={location.id} />}
                     subtitle={locationSubtitle(
                       index,
                       location,

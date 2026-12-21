@@ -6,6 +6,7 @@ import { EventList } from '../events/event-views';
 import { FacilityDetail, UnitDetail } from '../location/feature-details';
 import { LocationProfile } from '../location/location-profile';
 import { OriginChooser, OriginRow, OriginTapHint } from '../origin/origin-panels';
+import { PlacementBanner } from '../placements/placement-views';
 import { RoutePanel } from '../route/route-panel';
 import { useNearestRequest } from '../route/use-nearest-request';
 import { SafetyList } from '../safety/safety-list';
@@ -93,6 +94,7 @@ export function ExplorePanel({ desktop }: { desktop: boolean }) {
 function ExploreContent({ desktop }: { desktop: boolean }) {
   const detail = useExploreStore((s) => s.detail);
   const query = useExploreStore((s) => s.query);
+  const list = useExploreStore((s) => s.list);
   if (detail) {
     if (!desktop) return <Detail detail={detail} />;
     return (
@@ -107,6 +109,7 @@ function ExploreContent({ desktop }: { desktop: boolean }) {
     <div className="grid gap-4">
       <ExploreChips scroll={!desktop} />
       <ListContent hint={desktop} />
+      {list ? null : <PlacementBanner />}
     </div>
   );
 }

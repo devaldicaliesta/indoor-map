@@ -352,5 +352,14 @@
   "term": {
     "locationInline": "locations",
     "event": "Events & Deals"
+  },
+  "placements": {
+    "ad": "Ad",
+    "sponsor": "Sponsored",
+    "banner": "Ads and sponsors",
+    "searchFeatured": "Sponsored result",
+    "advertiser": "From {{name}}",
+    "viewLocation": "View location",
+    "visit": "Visit website"
   }
 }

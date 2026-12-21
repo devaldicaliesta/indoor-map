@@ -50,6 +50,7 @@ export function PreviewPage() {
           link={link}
           autoTour={false}
           analytics={false}
+          placements={false}
         />
       ) : (
         <VisitorShell>

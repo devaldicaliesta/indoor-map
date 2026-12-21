@@ -25,6 +25,7 @@ import { useAnalytics } from '../features/analytics/use-analytics';
 import { closuresQuery, useLiveClosures } from '../features/closures/use-live-closures';
 import { useLiveEvents } from '../features/events/use-live-events';
 import { VenueMap } from '../features/map/venue-map';
+import { PlacementsSync } from '../features/placements/use-live-placements';
 import { PrivateGate, privateReason } from '../features/private/private-access';
 import { useEdgeHours } from '../features/route/use-edge-hours';
 import { ExploreProvider, useExplore, useExploreStore } from '../features/search/explore-context';
@@ -152,12 +153,15 @@ export function SnapshotExplorer({
   link,
   autoTour = true,
   analytics = true,
+  placements = true,
 }: {
   snapshot: Snapshot;
   link: DeepLink | null;
   /** Pratinjau Admin mematikan tur otomatis. */
   autoTour?: boolean;
   analytics?: boolean;
+  /** Pratinjau Admin menilai peta draft, bukan iklan. */
+  placements?: boolean;
 }) {
   const route = useRouteSnapshot(snapshot);
   // Info Point selalu memakai rute publik, walau perangkatnya pernah dipakai login.
@@ -165,7 +169,12 @@ export function SnapshotExplorer({
   const restricted = useRestrictedGraphs(snapshot, !infoPoint);
   return (
     <ExploreProvider snapshot={snapshot} route={route} link={link} restricted={restricted}>
-      <VenueExplorer snapshot={snapshot} autoTour={autoTour} analytics={analytics} />
+      <VenueExplorer
+        snapshot={snapshot}
+        autoTour={autoTour}
+        analytics={analytics}
+        placements={placements && !infoPoint}
+      />
     </ExploreProvider>
   );
 }
@@ -175,10 +184,13 @@ function VenueExplorer({
   snapshot,
   autoTour,
   analytics,
+  placements,
 }: {
   snapshot: Snapshot;
   autoTour: boolean;
   analytics: boolean;
+  /** Info Point hanya menayangkan iklan di slide idle, tidak saat pengunjung memakai peta. */
+  placements: boolean;
 }) {
   const { t } = useTranslation();
   const brand = useVenueBranding(snapshot);
@@ -203,6 +215,7 @@ function VenueExplorer({
   return (
     <>
       <TextModeSkipLink />
+      {placements ? <PlacementsSync snapshot={snapshot} /> : null}
       <PrivacyNotice enabled={analytics} />
       <VisitorShell
         title={brand.name}
