@@ -1607,7 +1607,7 @@ Sekaligus menjawab pertanyaan terbuka T-624a (opsi A, disetujui pemilik 2026-12-
   3. Bantuan Iklan & Sponsor menjelaskan arti tayang dan klik.
 - **Verifikasi:** TC-ADS-12
 - **Selesai jika:**
-  - [ ] Angka di Admin cocok dengan event uji dan ambang k berlaku
+  - [x] Angka di Admin cocok dengan event uji dan ambang k berlaku
 
 ## Backlog (tidak dijadwalkan)
 

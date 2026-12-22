@@ -196,10 +196,10 @@ Data keramaian didahulukan (keputusan pemilik 2026-12-17).
 - [x] T-622 · Dasbor Keramaian — heatmap minat, jalur, jam sibuk, versi snapshot, ekspor, isian ambang anonimitas · TC-CRW-05, 07, 08, 10 → `e2e/evidence/T-622/`
 - [ ] T-623a · Iklan dan sponsor: data — moderasi, RLS anon, slot eksklusif, fitur lisensi `placements` · TC-ADS-01 s.d. 07, 11, TC-SEC-82, 83 → `e2e/evidence/T-623a/`
 - [ ] T-623b · Admin Iklan & Sponsor — ajukan, setujui, tolak dengan alasan · TC-ADS-01 s.d. 05 → `e2e/evidence/T-623b/`
-- [ ] T-624a · Iklan di Visitor — selalu berlabel, hasil organik tidak berubah, hilang sendiri · TC-ADS-08, 09, 13 → `e2e/evidence/T-624a/`
-- [ ] T-624b · Iklan di slide idle Info Point — hanya saat idle, tanpa tautan luar · TC-ADS-10 → `e2e/evidence/T-624b/`
-- [ ] T-625a · Tayang dan klik iklan tercatat — sekali per sesi tab, opt-out · TC-ADS-12 → `e2e/evidence/T-625a/`
-- [ ] T-625b · Laporan tayang dan klik di Admin — ambang k · TC-ADS-12 → `e2e/evidence/T-625b/`
+- [x] T-624a · Iklan di Visitor — selalu berlabel, hasil organik tidak berubah, hilang sendiri · TC-ADS-08, 09, 13 → `e2e/evidence/T-624a/`
+- [x] T-624b · Iklan di slide idle Info Point — hanya saat idle, tanpa tautan luar · TC-ADS-10 → `e2e/evidence/T-624b/`
+- [x] T-625a · Tayang dan klik iklan tercatat — sekali per sesi tab, opt-out · TC-ADS-12 → `e2e/evidence/T-625a/`
+- [x] T-625b · Laporan tayang dan klik di Admin — ambang k · TC-ADS-12 → `e2e/evidence/T-625b/`
 
 **Alur gabungan F2.6** (`admin/f2/F2.6-alur-gabungan.spec.ts`): beberapa pengunjung uji mencari
 dan menghitung rute di Visitor; tab Keramaian menampilkan lokasi dan ruas yang cocok, dan sel di
