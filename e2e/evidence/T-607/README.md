@@ -31,6 +31,12 @@ CPU 100% = satu inti.
 | `scan` | TC-LOAD-14 | Beban normal + 3 scan denah bersamaan (2026-12-12): 3/3 berhasil ±2,15 s, p95 jenis lain sama dengan run tanpa scan; rincian memori di `scan-bersamaan.txt` |
 | `trial-sebelum` | TC-LOAD-16 | Form trial diserbu dari satu IP (2026-12-12): 40 permintaan dan 40 email lolos dalam 2 menit karena batas hanya di memori worker |
 | `trial` | TC-LOAD-16 | Sesudah batas per IP di database (migrasi 0092): 10 lolos dalam 2 menit, honeypot 0 lolos, landing 0 gagal dari 833.924 (p95 14 ms) |
+| `logins-sebelum` | TC-LOAD-13 | 20 Admin ber-2FA masuk sekaligus (2026-12-22, paket `2026.12.0-rc.5`): semua berhasil, terlama 4,3 s; GoTrue membuka 3.095 koneksi database baru, CPU database puncak 123% |
+| `logins` | TC-LOAD-13 | Sesudah pool koneksi GoTrue dipertahankan (`deploy/compose.yml`): 3 run, semua berhasil, terlama 1,2 s; koneksi baru 29, CPU database puncak 9% |
+
+Uji paket `2026.12.0-rc.5` dibangun dari commit 3c8ec59 dengan kunci lisensi uji, tanpa langkah
+pembaruan paket OS di Dockerfile karena repositori Alpine tidak terjangkau dari sesi cloud. Image uji
+itu tidak untuk rilis.
 
 ## Perilaku saat server sibuk (TC-LOAD-15)
 

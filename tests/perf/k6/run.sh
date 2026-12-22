@@ -65,6 +65,8 @@ trap 'kill $sampler 2>/dev/null || true' EXIT
 web_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' indoor-map-web-1 | cut -d' ' -f1)
 hosts=()
 [ -n "$web_ip" ] && hosts=(--add-host "$api_domain:$web_ip" --add-host "$visitor_domain:$web_ip")
+# IdP uji berjalan di mesin yang sama (e2e/support/sso-idp).
+[ "$profile" = logins ] && hosts+=(--add-host idp.panduarah.test:127.0.0.1)
 
 status=0
 # LOAD_K6_CPUSET memisahkan inti k6 dari server bila keduanya satu mesin (mis. 2,3).
