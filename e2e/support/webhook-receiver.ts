@@ -29,7 +29,12 @@ export async function startWebhookReceiver(port: number, replies: number[] = [])
     url: `http://${process.env.WEBHOOK_TEST_HOST ?? 'host.docker.internal'}:${port}/hook`,
     received,
     replies,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    // Edge runtime menahan koneksi keep-alive; `close` saja menunggunya sampai test kehabisan waktu.
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
   };
 }
 
