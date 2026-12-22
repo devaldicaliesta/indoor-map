@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { PAID_FEATURES } from '../../../packages/domain/src/entitlements.ts';
 import { TRIAL_QUOTA } from '../../../packages/domain/src/license.ts';
 import { run } from '../src/cli';
 
@@ -155,7 +156,7 @@ describe('trial (T-504)', () => {
         Number(days),
       );
       expect(file.quota).toEqual(TRIAL_QUOTA);
-      expect(file.features).toEqual(['3d', 'info_point', 'cad_import']);
+      expect(file.features).toEqual([...PAID_FEATURES]);
     }
     for (const days of ['13', '31']) {
       const result = await run(trialArgs(days), NOW);

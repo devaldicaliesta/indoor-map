@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { enabledFeatures, PAID_FEATURES } from '../src/entitlements';
 import {
   canonicalize,
   importLicensePublicKey,
@@ -190,6 +191,7 @@ describe('batas trial (T-504)', () => {
     const result = await verifyLicense(file, publicKey, INSTANCE, new Date('2026-01-05T00:00:00Z'));
     expect(result.valid && result.license.quota).toEqual(TRIAL_QUOTA);
     expect(result.valid && isTrialLicense(result.license)).toBe(true);
+    expect(result.valid && enabledFeatures(result.license.features)).toEqual([...PAID_FEATURES]);
     // Kuota diedit setelah ditandatangani: tanda tangan tidak cocok.
     const edited = { ...file, quota: { ...file.quota, locations: 100_000 } };
     expect(await verifyLicense(edited, publicKey, INSTANCE, NOW)).toEqual({

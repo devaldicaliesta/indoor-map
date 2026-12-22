@@ -130,6 +130,11 @@ test.describe('F2.1 alur gabungan', () => {
         await capture(admin, '03-banner-trial-dan-tur');
         await tour.skip.click();
         await expect(tour.root).toHaveCount(0);
+        // "Coba semua fitur" di halaman aktivasi: tidak ada menu yang terkunci paket.
+        for (const menu of ['Event & Promo', 'Iklan & Sponsor']) {
+          await expect(admin.getByRole('link', { name: menu })).toBeVisible();
+        }
+        await expect(admin.locator('[aria-description*="tidak termasuk paket"]')).toHaveCount(0);
         // Tur halaman menyusul setelah tur pengenalan, sekali per akun.
         await admin.goto('/venues');
         await expect(tour.root).toBeVisible();
