@@ -1,8 +1,8 @@
-import type { Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
 import { AdminShell } from '../../../pages/admin-shell';
 import { sql } from '../../../support/license';
-import { IDP_METADATA_URL, IDP_PASSWORD, SSO_DOMAIN } from '../../../support/sso-idp/idp';
+import { idpMetadata, removeSsoData, SSO_DOMAIN, ssoSignIn } from '../../../support/sso-idp/idp';
 
 const shot = (name: string) => `evidence/T-592/${name}.png`;
 
@@ -15,35 +15,9 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: shot(name), fullPage: true, animations: 'disabled' });
 }
 
-function removeSsoData() {
-  sql(`delete from auth.users where email like '%@${SSO_DOMAIN}';
-       delete from auth.sso_providers where id in
-         (select sso_provider_id from auth.sso_domains where domain = '${SSO_DOMAIN}')`);
-}
-
-/** Masuk lewat SSO di konteks baru: Admin → IdP (akun direktori LDAP) → kembali ke Admin. */
-async function ssoSignIn(browser: Browser, email: string, uid: string, evidence?: string) {
-  const page = await (await browser.newContext()).newPage();
-  await page.goto('/login');
-  await page.getByRole('button', { name: 'Masuk dengan SSO' }).click();
-  await page.getByLabel('Email kantor').fill(email);
-  await page.getByRole('button', { name: 'Lanjut ke SSO' }).click();
-  await page.waitForURL(/\/realms\/kampus\//);
-  await page.locator('#username').fill(uid);
-  await page.locator('#password').fill(IDP_PASSWORD);
-  if (evidence) await capture(page, evidence);
-  await page.locator('#kc-login').click();
-  return page;
-}
-
 test.describe('T-592b SSO Admin lewat SAML', () => {
   test.beforeAll(async () => {
-    const response = await fetch(IDP_METADATA_URL).catch(() => null);
-    if (!response?.ok) {
-      throw new Error(
-        `IdP uji tidak berjalan (${IDP_METADATA_URL}). Jalankan e2e/support/sso-idp/start.sh.`,
-      );
-    }
+    await idpMetadata();
     removeSsoData();
   });
   test.afterAll(removeSsoData);
@@ -54,7 +28,7 @@ test.describe('T-592b SSO Admin lewat SAML', () => {
     loginAs,
   }) => {
     test.setTimeout(180_000);
-    const metadata = await (await fetch(IDP_METADATA_URL)).text();
+    const metadata = await idpMetadata();
 
     // ---- Super Admin menambah penyedia dari metadata IdP ----
     await loginAs('super_admin');
@@ -97,7 +71,9 @@ test.describe('T-592b SSO Admin lewat SAML', () => {
     await capture(page, 'sso-03-pengaturan-sso');
 
     // ---- Sari masuk lewat IdP dengan akun direktori dan mendapat role Editor ----
-    const sari = await ssoSignIn(browser, `sari@${SSO_DOMAIN}`, 'sari', 'sso-04-login-idp');
+    const sari = await ssoSignIn(browser, `sari@${SSO_DOMAIN}`, 'sari', (idp) =>
+      capture(idp, 'sso-04-login-idp'),
+    );
     await expect(new AdminShell(sari).accountButton('Sari Wulandari')).toBeVisible();
     await expect(sari).not.toHaveURL(/\/login/);
     await sari.goto('/locations');

@@ -163,7 +163,8 @@ QR-nya membuka rute yang sama.
 - [ ] T-562 · Shell Windows (WPF) — boot ke Info Point, pulih setelah crash (M) · TC-DEV-04 → `e2e/evidence/T-562/`
 - [ ] T-523 · Windows Server langsung — instal, backup terjadwal, restore, upgrade-rollback (M) · TC-INS-05 → `e2e/evidence/T-523/`
 
-**Alur gabungan F2.4** (`admin/f2/F2.4-alur-gabungan.spec.ts`): staf masuk lewat SSO uji dengan
+**Alur gabungan F2.4** (`license/f2/F2.4-alur-gabungan.spec.ts`, proyek serial karena penyedia
+SSO berlaku untuk seluruh instalasi): staf masuk lewat SSO uji dengan
 role terpetakan, sistem uji mengubah jam operasional lewat API lalu publish, penerima webhook
 menerima peristiwa `publish` bertanda tangan sah, dan staf di Visitor mendapat rute lewat jalur
 terbatas, sedangkan pengunjung umum tidak.

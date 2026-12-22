@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import type { Browser, Page } from '@playwright/test';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
+import { api } from '../../../support/integration-api';
 import {
   type ReceivedWebhook,
   signatureValid,
@@ -9,16 +10,7 @@ import {
 } from '../../../support/webhook-receiver';
 
 const shot = (name: string) => `evidence/T-593/${name}.png`;
-const API = `${env.supabaseUrl}/functions/v1/api/v1`;
 const RECEIVER_PORT = 8094;
-
-function api(path: string, key: string, init: { method?: string; body?: unknown } = {}) {
-  return fetch(`${API}${path}`, {
-    method: init.method ?? 'GET',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
-}
 
 async function readSecret(page: Page) {
   const dialog = page.getByRole('dialog');
