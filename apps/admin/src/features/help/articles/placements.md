@@ -39,5 +39,21 @@ Admin dan Super Admin membuka tab **Menunggu persetujuan**, lalu menekan **Setuj
 **Tolak** dengan alasan. Alasan penolakan terlihat oleh Editor di tabel dan di formulir. Setiap
 persetujuan, penolakan, dan perubahan tercatat di Log audit.
 
+## Laporan tayang dan klik
+
+Tab **Laporan** menampilkan tayang dan klik setiap iklan dalam periode yang dipilih. Tab ini hanya
+untuk peran yang boleh membuka Analitik; Editor tidak melihatnya.
+
+- **Tayang**: iklan tampil di Visitor, dihitung sekali per iklan untuk setiap kunjungan (satu tab
+  browser), walau halaman dimuat ulang. Di Info Point dihitung sekali setiap kali layar kembali
+  idle.
+- **Klik**: pengunjung mengetuk iklan, misalnya **Lihat lokasi**, **Kunjungi situs**, baris sponsor,
+  atau lokasi unggulan. Setiap ketukan dihitung.
+- **Di bawah ambang**: jumlahnya terlalu kecil untuk ditampilkan agar pengunjung tetap anonim, atau
+  memang belum ada. Ambang bawaan 5, diatur Super Admin di Pengaturan → Sistem.
+
+Pengunjung yang menolak statistik tidak dihitung, dan angka hanya bertambah selama analitik aktif,
+jadi angka sebenarnya bisa lebih tinggi. Iklan yang dihapus tidak ikut tampil.
+
 > Menu ini hanya tersedia bila paket lisensi memuat fitur Iklan & Sponsor. Lihat
 > [Lisensi](/help/license).

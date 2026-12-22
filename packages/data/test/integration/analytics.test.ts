@@ -31,7 +31,7 @@ describe.runIf(url && anonKey && serviceKey)('analitik penggunaan (Supabase loka
   });
 
   async function signIn(role: 'admin' | 'editor' | 'viewer') {
-    const email = `${role}-${suffix}@analytics.test`;
+    const email = `${role}-${suffix}-${userIds.length}@analytics.test`;
     const created = await service.auth.admin.createUser({
       email,
       password: PASSWORD,
@@ -105,6 +105,48 @@ describe.runIf(url && anonKey && serviceKey)('analitik penggunaan (Supabase loka
       { metric: 'edge', key: `2:${edge(1)}`, count: 6 },
       { metric: 'edge', key: `2:${edge(2)}`, count: 5 },
     ]);
+    await service.from('system_settings').update({ analytics_enabled: false }).eq('id', true);
+  });
+
+  it('TC-ADS-12: tayang dan klik per iklan; di bawah ambang tidak terbaca, Editor kosong', async () => {
+    await service.from('system_settings').update({ analytics_enabled: true }).eq('id', true);
+    // Persetujuan lewat Admin: trigger menolak status `approved` dari service role.
+    const admin = await signIn('admin');
+    const ad = await admin.placements.create(venueId, {
+      kind: 'ad',
+      slot: 'visitor_banner',
+      title: { id: 'Iklan laporan', en: '' },
+      summary: { id: '', en: '' },
+      imagePath: null,
+      linkUrl: null,
+      locationId: null,
+      advertiserName: 'PT Contoh',
+      startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+      endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      priority: 0,
+      featuredLocationIds: [],
+    });
+    await admin.placements.moderate(ad.id, { approve: true });
+    const placementId = ad.id;
+    const send = (kind: 'placement_view' | 'placement_click', count: number) =>
+      visitor.send(
+        venueId,
+        Array.from({ length: count }, () => ({ ...context, kind, placementId })),
+      );
+    expect(await send('placement_view', 6)).toBe(6);
+    expect(await send('placement_click', 4)).toBe(4);
+
+    const viewer = await signIn('viewer');
+    const views = { metric: 'placement_view', placementId, count: 6 };
+    expect(await viewer.analytics.placementFacts(venueId, shift(-1), shift(1))).toEqual([views]);
+    expect(await send('placement_click', 1)).toBe(1);
+    const facts = await viewer.analytics.placementFacts(venueId, shift(-1), shift(1));
+    expect(facts).toHaveLength(2);
+    expect(facts).toContainEqual(views);
+    expect(facts).toContainEqual({ metric: 'placement_click', placementId, count: 5 });
+
+    const editor = await signIn('editor');
+    expect(await editor.analytics.placementFacts(venueId, shift(-1), shift(1))).toEqual([]);
     await service.from('system_settings').update({ analytics_enabled: false }).eq('id', true);
   });
 

@@ -60,7 +60,9 @@ Image dasar diperbarui saat build (`apk upgrade` untuk `web`, `apt-get upgrade` 
 
 ## Pengecualian yang berlaku
 
-Tidak ada.
+| Temuan | Komponen | Alasan | Tinjau ulang |
+| --- | --- | --- | --- |
+| CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | Pillow 13.0.0 di `cad-converter` | Belum ada versi perbaikan (13.0.0 rilis terbaru per 2026-12-22). Pembagian atau modulo `ImageMath` dengan operand `-1` membuat proses berhenti. `cad-converter` tidak memakai `ImageMath`: Pillow hanya membuka PNG/JPEG di `app/scan.py`, jadi kode yang rentan tidak terjangkau dari berkas unggahan | Paling lambat 2027-01-21, atau begitu Pillow merilis perbaikan: perbarui lalu hapus `--ignore-vuln` di `security.yml` |
 
 **Caddy dibangun ulang.** Biner Caddy resmi 2.11.9 membawa `golang.org/x/net` 0.60.0
 (CVE-2026-78661, CVE-2026-97044) dan `github.com/klauspost/compress` 1.20.1 (CVE-2026-116591), dan belum ada rilis

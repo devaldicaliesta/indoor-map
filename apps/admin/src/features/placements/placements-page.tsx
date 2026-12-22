@@ -1,5 +1,6 @@
 import {
   lockedFeatureMessage,
+  moduleAccessFor,
   PLACEMENT_KIND_LABELS,
   PLACEMENT_SLOT_LABELS,
   PLACEMENT_STATUS_LABELS,
@@ -23,6 +24,7 @@ import {
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCan } from '../../app/auth/can';
+import { useCurrentProfile } from '../../app/auth/current-profile';
 import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { useSelectedVenue } from '../../app/venue-store';
 import { useTableState } from '../../hooks/use-table-state';
@@ -32,6 +34,7 @@ import { useFeature } from '../license/queries';
 import { placementSchedule } from './placement-card';
 import { PlacementDialog } from './placement-dialog';
 import { PLACEMENT_FILTERS, placementPageFilters } from './placement-filters';
+import { PlacementReport } from './placement-report';
 import { usePlacementMutations, usePlacementPage } from './queries';
 import { RejectDialog } from './reject-dialog';
 
@@ -226,11 +229,15 @@ function Placements({ venue }: { venue: VenueSummary }) {
   const allowed = useFeature('placements');
   const canEdit = useCan('placement.edit') && allowed;
   const canModerate = useCan('placement.moderate');
+  const profile = useCurrentProfile().data;
+  const canReport = allowed && !!profile && moduleAccessFor(profile, 'analytics') !== null;
   const timezone = useVenueTimezone(venue.id);
   const [editing, setEditing] = useState<Placement | 'new' | null>(null);
   // Tab di URL agar tautan dan muat ulang membuka tab yang sama.
   const [params, setParams] = useSearchParams();
-  const tab = canModerate && params.get('tab') === 'review' ? 'review' : 'all';
+  const wanted = params.get('tab');
+  const tab =
+    (canModerate && wanted === 'review') || (canReport && wanted === 'report') ? wanted : 'all';
 
   return (
     <div className="grid gap-6">
@@ -242,13 +249,20 @@ function Placements({ venue }: { venue: VenueSummary }) {
           </Button>
         </div>
       ) : null}
-      {canModerate ? (
+      {canModerate || canReport ? (
         <Tabs value={tab} onValueChange={(value) => setParams({ tab: value }, { replace: true })}>
           <TabsList>
             <TabsTrigger value="all">Semua</TabsTrigger>
-            <TabsTrigger value="review" data-tour="placements-tab-review">
-              Menunggu persetujuan
-            </TabsTrigger>
+            {canModerate ? (
+              <TabsTrigger value="review" data-tour="placements-tab-review">
+                Menunggu persetujuan
+              </TabsTrigger>
+            ) : null}
+            {canReport ? (
+              <TabsTrigger value="report" data-tour="placements-tab-report">
+                Laporan
+              </TabsTrigger>
+            ) : null}
           </TabsList>
           <TabsContent value="all">
             <PlacementTable venue={venue} review={false} onEdit={setEditing} />
@@ -256,6 +270,11 @@ function Placements({ venue }: { venue: VenueSummary }) {
           <TabsContent value="review">
             <PlacementTable venue={venue} review onEdit={setEditing} />
           </TabsContent>
+          {canReport ? (
+            <TabsContent value="report">
+              <PlacementReport venueId={venue.id} timezone={timezone} />
+            </TabsContent>
+          ) : null}
         </Tabs>
       ) : (
         <PlacementTable venue={venue} review={false} onEdit={setEditing} />
