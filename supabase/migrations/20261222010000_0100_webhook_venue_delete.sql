@@ -1,8 +1,15 @@
 -- 0100_webhook_venue_delete.sql — venue bisa dihapus saat ada webhook lokasi atau penutupan
 --
 -- Menghapus venue ikut menghapus lokasi dan penutupannya, dan setiap penghapusan itu mencatat
--- peristiwa webhook. Pengirimannya baru dibuat di akhir transaksi, ketika venue sudah tidak ada,
--- sehingga foreign key `webhook_deliveries.venue_id` menolak dan seluruh penghapusan batal.
+-- peristiwa webhook. Dua hal membuatnya gagal:
+-- 1. Pengiriman baru dibuat di akhir transaksi, ketika venue sudah tidak ada, sehingga foreign key
+--    `webhook_deliveries.venue_id` menolak dan seluruh penghapusan batal.
+-- 2. Setiap lokasi menambah isi satu baris outbox, sehingga waktunya kuadratik (2.000 lokasi: 6 s)
+--    dan mendekati `statement_timeout` 8 s.
+
+-- ---------------------------------------------------------------------
+-- 1. Pengiriman tetap dibuat setelah venue dihapus
+-- ---------------------------------------------------------------------
 -- Satu-satunya perubahan dari 0075: `venue_id` diisi hanya bila venue masih ada, sama seperti
 -- `on delete set null` untuk pengiriman lama. Penerima tetap mendapat `venueId` di isi pengiriman.
 create or replace function app.webhook_flush() returns trigger
@@ -58,3 +65,41 @@ begin
   return null;
 end
 $$;
+
+-- ---------------------------------------------------------------------
+-- 2. Lokasi yang dihapus dicatat sekali per perintah
+-- ---------------------------------------------------------------------
+create function app.webhook_on_locations_deleted() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if current_setting('app.webhook_location_batch', true) = 'on' then
+    return null;
+  end if;
+  perform app.webhook_emit(g.venue_id, 'location', 'location.changed',
+    jsonb_build_object('locations', jsonb_agg(jsonb_build_object(
+      'id', g.id, 'code', g.code, 'name', g.name, 'status', g.status, 'action', 'delete'))),
+    'location')
+  from gone g
+  group by g.venue_id;
+  return null;
+end
+$$;
+
+create or replace function app.webhook_on_location() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform app.webhook_location_touched(new.id, lower(tg_op));
+  return null;
+end
+$$;
+
+drop trigger locations_webhook on public.locations;
+create trigger locations_webhook after insert or update on public.locations
+  for each row execute function app.webhook_on_location();
+create trigger locations_webhook_deleted after delete on public.locations
+  referencing old table as gone
+  for each statement execute function app.webhook_on_locations_deleted();

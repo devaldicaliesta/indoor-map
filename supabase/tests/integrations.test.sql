@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(42);
+select plan(43);
 
 insert into auth.users (id, email) values
   ('e5930000-0000-4000-8000-000000000001', 'sa@api.test'),
@@ -215,14 +215,34 @@ select is((select status from public.webhook_deliveries where event = 'closure.c
 
 -- Venue dihapus: lokasinya ikut terhapus dalam transaksi yang sama, webhook tetap terkirim.
 delete from public.webhook_deliveries;
+create temp table doomed as select count(*)::int as n from public.locations
+  where venue_id = 'a5930000-0000-4000-8000-00000000000a';
 set constraints all deferred;
 select lives_ok($$ delete from public.venues where id = 'a5930000-0000-4000-8000-00000000000a';
   set constraints all immediate $$, 'venue bisa dihapus saat ada webhook lokasi dan penutupan');
-select is((select jsonb_agg(distinct x ->> 'action')
-    from public.webhook_deliveries d, jsonb_array_elements(d.payload -> 'data' -> 'locations') x
+select is((select jsonb_agg(jsonb_build_object('count', (d.payload -> 'data' ->> 'count')::int,
+      'actions', (select jsonb_agg(distinct x ->> 'action')
+        from jsonb_array_elements(d.payload -> 'data' -> 'locations') x)))
+    from public.webhook_deliveries d
     where d.event = 'location.changed' and d.venue_id is null
       and d.payload ->> 'venueId' = 'a5930000-0000-4000-8000-00000000000a'),
-  '["delete"]'::jsonb, 'penghapusan lokasi karena venue dihapus tetap dikirim');
+  jsonb_build_array(jsonb_build_object('count', (select n from doomed), 'actions', '["delete"]'::jsonb)),
+  'penghapusan lokasi karena venue dihapus dikirim sekali untuk semua lokasi');
+
+-- Venue besar tetap terhapus jauh di bawah statement_timeout 8 s (pernah kuadratik: 6 s).
+-- Constraint ditunda seperti di transaksi biasa; bila langsung, peristiwanya tidak digabung.
+set constraints all deferred;
+update public.webhooks set venue_ids = null;
+insert into public.venues (id, name) values ('a5930000-0000-4000-8000-00000000000c', 'Venue Besar');
+insert into public.location_types (id, venue_id, name)
+values ('b5930000-0000-4000-8000-00000000000c', 'a5930000-0000-4000-8000-00000000000c', 'Ruang');
+select set_config('app.webhook_location_batch', 'on', true);
+insert into public.locations (venue_id, location_type_id, name)
+select 'a5930000-0000-4000-8000-00000000000c', 'b5930000-0000-4000-8000-00000000000c', 'Lokasi ' || g
+from generate_series(1, 2000) g;
+select set_config('app.webhook_location_batch', 'off', true);
+select performs_ok($$ delete from public.venues where id = 'a5930000-0000-4000-8000-00000000000c' $$,
+  2000, 'venue dengan 2.000 lokasi terhapus di bawah 2 detik saat ada webhook lokasi');
 
 select * from finish();
 rollback;
