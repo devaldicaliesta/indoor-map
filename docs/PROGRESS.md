@@ -259,6 +259,7 @@ Format: `- [tanggal] T-xxx — pertanyaan. Opsi: A) … B) … Rekomendasi: … 
 
 ## Catatan keputusan
 
+- [2026-12-22] F2.2 — **Spec alur gabungan rilis F2.2 ditulis** (`license/f2/F2.2-alur-gabungan.spec.ts`, 3 kali lulus); ringkasan rilis di `e2e/evidence/F2.2/README.md`. Deskripsi alurnya disesuaikan dengan perilaku produk: email pengingat lisensi hanya untuk Super Admin, dan pengingat lisensi serta backup gagal tidak masuk log audit.
 - [2026-12-22] F2.4 — **Spec alur gabungan rilis F2.4 ditulis** (`license/f2/F2.4-alur-gabungan.spec.ts`, 3 kali lulus); ringkasan rilis di `e2e/evidence/F2.4/README.md`. Rute staf diuji dengan akun klien karena Visitor belum punya login SSO (pertanyaan terbuka T-557). Bantuan SSO, API integrasi, dan rute Visitor dipindah ke `e2e/support/` agar dipakai bersama.
 - [2026-12-22] F2.5 — **Spec alur gabungan rilis F2.5 ditulis** (`visitor/f2/F2.5-alur-gabungan.spec.ts`, 3 kali lulus); ringkasan rilis dan temuan terbuka di `e2e/evidence/F2.5/README.md`. Langkah publish terjadwal di spec T-536 dipindah ke `e2e/support/publish-schedule.ts` agar dipakai bersama.
 - [2026-12-22] F2.6 — **Spec alur gabungan rilis F2.6 ditulis** (`license/f2/F2.6-alur-gabungan.spec.ts`, 3 kali lulus), ringkasan rilis di `e2e/evidence/F2.6/README.md`. Spec alur gabungan rilis lain yang disyaratkan `22-F2-verifikasi-e2e.md` §7 belum pernah ditulis; menyusul satu per satu. Spec ini memakai ambang anonimitas 3 (batas terendah) agar cukup tiga pengunjung uji.

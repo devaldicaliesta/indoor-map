@@ -122,9 +122,11 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
 - [x] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
 
-**Alur gabungan F2.2** (`admin/f2/F2.2-alur-gabungan.spec.ts`): Admin dengan 2FA wajib masuk
-memakai kode TOTP, menerima pengingat lisensi H-7 di Mailpit, lalu Super Admin melihat peringatan
-backup gagal di Kesehatan sistem. Semua peristiwa tercatat di log audit.
+**Alur gabungan F2.2** (`license/f2/F2.2-alur-gabungan.spec.ts`, proyek serial karena mengubah
+pengaturan instalasi): Super Admin mewajibkan 2FA dan menerima email pengingat lisensi H-7 di
+Mailpit. Admin masuk memakai kode TOTP dan melihat banner lisensi, lalu Super Admin melihat
+peringatan backup gagal di Kesehatan sistem. Perubahan pengaturan, lisensi, 2FA, dan login tercatat
+di log audit.
 
 ### F2.3 · Nilai jual utama
 

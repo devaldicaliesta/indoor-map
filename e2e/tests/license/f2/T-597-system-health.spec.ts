@@ -4,6 +4,7 @@ import { ACCOUNTS } from '../../../accounts';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { sql } from '../../../support/license';
+import { backup, clearHealth, report } from '../../../support/server-health';
 
 const shot = (name: string) => `evidence/T-597/${name}.png`;
 
@@ -15,36 +16,6 @@ async function capture(page: Page, name: string) {
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
   await page.screenshot({ path: shot(name), fullPage: true });
 }
-
-/** Beban CPU (load 15 menit, 4 inti) dan RAM tersedia (persen dari 16 GB). */
-interface Load {
-  fifteen: number;
-  memoryPercent: number;
-}
-
-/** Laporan agen `deploy/health-report.sh`, dengan disk, sertifikat, dan beban yang bisa diatur. */
-function report(usedPercent: number, certDays: number, load?: Load) {
-  const expires = new Date(Date.now() + certDays * 86_400_000).toISOString();
-  const json = JSON.stringify({
-    ...(load && {
-      load: { one: load.fifteen, five: load.fifteen, fifteen: load.fifteen, cpus: 4 },
-      memory: { total: 16e9, available: load.memoryPercent * 16e7 },
-    }),
-    version: '1.4.0',
-    services: [
-      { name: 'db', state: 'running', health: 'healthy' },
-      { name: 'auth', state: 'running', health: '' },
-      { name: 'web', state: 'running', health: '' },
-    ],
-    disks: [{ path: '/var/lib/docker', total: 100 * 2 ** 30, used: usedPercent * 2 ** 30 }],
-    cert: { domain: 'admin.rs-uji.id', expires_at: expires },
-  });
-  sql(`select app.health_report('${json}'::jsonb)`);
-}
-
-/** Hasil yang dicatat `deploy/backup.sh` lewat trap EXIT. */
-const backup = (ok: boolean, message = '') =>
-  sql(`select app.health_backup_result(${ok}, '${message}')`);
 
 async function alertMails(): Promise<string[]> {
   const query = `to:"${ACCOUNTS.super_admin.email}" subject:"Peringatan PanduArah"`;
@@ -66,14 +37,10 @@ async function latestAlertText(): Promise<string> {
 
 test.describe('T-597 Kesehatan sistem', () => {
   test.beforeEach(() => {
-    sql(`delete from app.server_health; delete from app.backup_runs; delete from app.health_alerts;
-         delete from public.account_notices where kind <> 'account_locked';`);
+    clearHealth();
+    sql(`delete from public.account_notices where kind <> 'account_locked';`);
   });
-  test.afterAll(() => {
-    sql(
-      'delete from app.server_health; delete from app.backup_runs; delete from app.health_alerts;',
-    );
-  });
+  test.afterAll(clearHealth);
 
   test('TC-OPS-17: backup gagal 2×, disk > 85%, sertifikat < 14 hari → peringatan dan email', async ({
     page,

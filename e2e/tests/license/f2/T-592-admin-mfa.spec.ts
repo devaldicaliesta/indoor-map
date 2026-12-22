@@ -1,10 +1,10 @@
 import { totpCode } from '@indoor/data/testing/totp';
-import type { Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
 import { DataTablePage } from '../../../pages/data-table';
-import { LoginPage } from '../../../pages/login-page';
 import { type InvitedUser, inviteUser } from '../../../support/auth-users';
 import { sql } from '../../../support/license';
+import { enroll, signInAs } from '../../../support/mfa';
 
 const shot = (name: string) => `evidence/T-592/${name}.png`;
 
@@ -17,31 +17,6 @@ async function capture(page: Page, name: string) {
   // Dialog dan menu memudar masuk/keluar; tanpa menunggu, gambar menangkap keduanya setengah jadi.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: shot(name), fullPage: true });
-}
-
-async function signInAs(browser: Browser, user: InvitedUser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  const login = new LoginPage(page);
-  await login.goto();
-  await login.signIn(user.email, user.password);
-  return page;
-}
-
-/** Layar pendaftaran: kunci rahasia dari halaman, kode salah ditolak, lalu kode benar. */
-async function enroll(page: Page, evidence?: string): Promise<{ secret: string; codes: string[] }> {
-  await expect(page.getByRole('heading', { name: 'Pasang verifikasi dua langkah' })).toBeVisible();
-  await expect(page.getByAltText('QR untuk aplikasi autentikator')).toBeVisible();
-  const secret = (await page.getByTestId('totp-secret').textContent()) ?? '';
-  if (evidence) await capture(page, evidence);
-  await page.getByLabel('Kode 6 digit').fill('000000');
-  await page.getByRole('button', { name: 'Aktifkan' }).click();
-  await expect(page.getByRole('alert')).toContainText('Kode salah');
-  await page.getByLabel('Kode 6 digit').fill(totpCode(secret));
-  await page.getByRole('button', { name: 'Aktifkan' }).click();
-  await expect(page.getByRole('heading', { name: 'Simpan kode cadangan' })).toBeVisible();
-  const codes = await page.getByTestId('recovery-code').allTextContents();
-  expect(codes).toHaveLength(10);
-  return { secret, codes };
 }
 
 test.describe('T-592a Verifikasi dua langkah Admin', () => {
@@ -78,7 +53,7 @@ test.describe('T-592a Verifikasi dua langkah Admin', () => {
 
     // ---- Editor: password saja tidak membuka Admin; pasang aplikasi autentikator ----
     const editor = await signInAs(browser, user);
-    const first = await enroll(editor, '02-pasang-2fa');
+    const first = await enroll(editor, () => capture(editor, '02-pasang-2fa'));
     await capture(editor, '03-kode-cadangan');
     await editor.getByRole('button', { name: 'Sudah saya simpan' }).click();
     await expect(editor.getByRole('button', { name: new RegExp(user.fullName) })).toBeVisible();
