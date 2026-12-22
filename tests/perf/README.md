@@ -58,6 +58,7 @@ Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/prof
 | `scan` | Scan gambar denah lewat layanan `cad` (`/cad/scan`, T-546) |
 | `integration` | API integrasi: baca lokasi lalu upsert `LOAD_API_BATCH` (bawaan 200) lokasi; hanya bila `LOAD_API_KEY` diisi (T-593) |
 | `login` | Masuk dengan password lalu baca profil |
+| `login-2fa` | Masuk seperti Admin ber-2FA: password atau SSO (SAML lewat IdP uji), kode aplikasi autentikator, lalu baca profil |
 
 | Profil | Beban | Test case |
 | --- | --- | --- |
@@ -69,6 +70,7 @@ Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/prof
 | `breakpoint` | Naik ke `LOAD_MAX_VISITORS` (10.000) selama `LOAD_RAMP` (20m); berhenti saat gagal > 5% atau p95 > 5 s. k6 menyiapkan semua VU di awal (±7 GB RAM untuk 10.000) | TC-LOAD-06 |
 | `overload` | `LOAD_OVERLOAD_VISITORS` (10.000) dalam 30 s, tahan 2 menit; lulus bila penolakan rapi (503 `server_busy`), tanpa 502/504 | TC-LOAD-15 |
 | `integration` | 20 Admin di tabel server, 20 Admin masuk bersamaan, upsert API | TC-LOAD-11, 12, 13 |
+| `logins` | 20 Admin ber-2FA masuk sekaligus lewat password, lalu lewat SSO, lalu campuran; semua < 5 s | TC-LOAD-13 |
 | `trial` | Situs vendor: 50 pengunjung landing, 20 bot mengirim form trial dari satu IP dengan `X-Forwarded-For` palsu, 10 bot mengisi honeypot, `LOAD_HOLD` (2m) | TC-LOAD-16 |
 
 Jalankan di server uji (butuh akses Docker untuk `docker stats`), setelah data uji diisi:
@@ -100,6 +102,20 @@ terlewati. Profil `smoke` dan `normal` juga dijalankan `deploy/release.sh` sebel
   `results/info-points.json` (tidak di-commit). Jalankan profil dengan
   `LOAD_INFO_POINTS=50 LOAD_PAIRED_INFO_POINTS=1`, lalu di menit terakhir
   `playwright test --project=info-points-check` untuk memastikan semuanya masih online.
+- **Login SSO dan 2FA (TC-LOAD-13).** IdP uji sama dengan E2E dan menumpang jaringan Supabase lokal:
+  `supabase start`, lalu `bash e2e/support/sso-idp/start.sh` di mesin yang sama. Isi
+  `PERF_SERVICE_KEY` dengan `SERVICE_ROLE_KEY` dari `.env` instalasi, lalu
+  `playwright test --project=logins` membuat 20 akun berpassword (`beban-*@perf.test`) dan 20 akun
+  SSO (`beban-*@kampus.test`, juga di direktori LDAP) dan menulis `results/logins.json` (tidak
+  di-commit). Aplikasi autentikator dipasang k6 di `setup`, jadi jalankan persiapan ini sebelum
+  setiap `run.sh logins`. Untuk Supabase lokal, jalankan profilnya langsung:
+
+  ```sh
+  docker run --rm --network host -v $PWD/tests/perf/k6:/scripts:ro \
+    -e LOAD_API_URL=$PERF_API_URL -e LOAD_ANON_KEY=$PERF_ANON_KEY \
+    -e LOAD_LOGINS="$(jq -c . tests/perf/results/logins.json)" \
+    grafana/k6 run /scripts/profiles/logins.js
+  ```
 - **Scan denah bersamaan (TC-LOAD-14).** Isi `LOAD_SCANS=3` dan `LOAD_SCAN_IMAGE` dengan berkas
   PNG/JPG denah besar (mis. 8.000 px); `run.sh` memasangnya ke container k6.
 - **Profil `trial` (TC-LOAD-16).** Situs vendor tidak ada di paket instalasi, jadi profil ini

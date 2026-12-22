@@ -5,7 +5,7 @@
 # Hasil: tests/perf/results/load/<profil>-<waktu>/ (summary.json, stats.csv, k6.log).
 set -euo pipefail
 
-profile=${1:?Pemakaian: run.sh <smoke|normal|peak|spike|soak|breakpoint|overload|integration> [folder instalasi]}
+profile=${1:?Pemakaian: run.sh <smoke|normal|peak|spike|soak|breakpoint|overload|integration|logins> [folder instalasi]}
 install_dir=${2:-/opt/panduarah}
 here=$(cd "$(dirname "$0")" && pwd)
 [ -f "$here/profiles/$profile.js" ] || { echo "Profil $profile tidak ada." >&2; exit 2; }
@@ -23,6 +23,14 @@ if [ "${LOAD_PAIRED_INFO_POINTS:-}" = 1 ]; then
   devices_json="$here/../results/info-points.json"
   [ -f "$devices_json" ] || { echo "Pasangkan Info Point uji dulu (playwright test --project=info-points)." >&2; exit 2; }
   info_point_devices=$(node -e "console.log(JSON.stringify(require(process.argv[1]).devices))" "$devices_json")
+fi
+
+# TC-LOAD-13: akun Admin uji berpassword dan SSO dari `playwright test --project=logins`.
+logins=''
+if [ "$profile" = logins ]; then
+  logins_json="$here/../results/logins.json"
+  [ -f "$logins_json" ] || { echo "Siapkan akun uji dulu (playwright test --project=logins)." >&2; exit 2; }
+  logins=$(node -p 'JSON.stringify(require(process.argv[1]))' "$logins_json")
 fi
 
 # TC-LOAD-14: gambar denah untuk scan bersamaan (LOAD_SCANS), dipasang ke container k6.
@@ -67,12 +75,12 @@ docker run --rm --network host ${LOAD_K6_CPUSET:+--cpuset-cpus $LOAD_K6_CPUSET} 
   -e LOAD_LOCATION_ID="$(read_json targetLocationId)" \
   -e LOAD_INFO_POINT_VENUE_ID="$(read_json sample.venueId)" \
   -e LOAD_INFO_POINT_CODE="$(read_json sample.infoPointCode)" \
-  -e LOAD_INFO_POINT_DEVICES="$info_point_devices" -e LOAD_INFO_POINTS -e LOAD_TABLE_USERS -e LOAD_SCANS \
+  -e LOAD_LOGINS="$logins" -e LOAD_INFO_POINT_DEVICES="$info_point_devices" -e LOAD_INFO_POINTS -e LOAD_TABLE_USERS -e LOAD_SCANS \
   -e LOAD_EMAIL -e LOAD_PASSWORD -e LOAD_HOLD -e LOAD_VISITORS -e LOAD_MAX_VISITORS -e LOAD_RAMP \
   -e LOAD_OVERLOAD_VISITORS -e LOAD_VISITOR_STAY_MIN -e LOAD_RETURNING_RATIO -e LOAD_API_KEY -e LOAD_API_LOCATION_TYPE \
   grafana/k6 run --summary-export /out/summary.json "/scripts/profiles/$profile.js" 2>&1 |
   tee "$out/k6.log" || status=$?
-# k6 menyimpan hasil setup (token Admin) di summary.json; dibuang agar hasil aman dijadikan bukti.
+# k6 menyimpan hasil setup (token Admin, kunci 2FA akun uji) di summary.json; dibuang agar hasil aman dijadikan bukti.
 if [ -f "$out/summary.json" ]; then
   node -e "const f=process.argv[1],fs=require('fs'),s=JSON.parse(fs.readFileSync(f));delete s.setup_data;fs.writeFileSync(f,JSON.stringify(s,null,2))" "$out/summary.json"
 fi
