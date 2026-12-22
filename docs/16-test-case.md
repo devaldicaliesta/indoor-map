@@ -622,6 +622,8 @@ nama test, misalnya `test('TC-TRL-05 lokasi ke-301 ditolak …')`.
 | TC-OPS-17 | Backup sengaja gagal 2 kali; disk > 85%; sertifikat < 14 hari | Peringatan di Kesehatan sistem dan email | I, E | P1 |
 | TC-OPS-18 | Preferensi notifikasi dan tautan berhenti berlangganan | Email sesuai preferensi; jenis yang dimatikan tidak terkirim | E | P2 |
 | TC-OPS-19 | Pengingat lisensi H-30, H-7, H-1 (jam palsu) | Terkirim sekali per tahap | D, E | P2 |
+| TC-OPS-20 | Kode 2FA salah 5 kali, lalu kode benar; tebakan serentak | Terkunci 15 menit, kode benar pun ditolak; sesi pemilik tidak putus; tercatat di audit; pemilik menerima satu email; langkah di email (nonaktifkan, ganti password, aktifkan) berhasil | D, I, E | P1 |
+| TC-OPS-21 | "Lupa password?" untuk akun ber-2FA, juga saat kode aplikasi terkunci | Diminta kode atau kode cadangan sebelum password baru; password lama tidak berlaku | E | P1 |
 
 ### 15.13 Kesiapan komersial (T-601 s.d. T-606)
 

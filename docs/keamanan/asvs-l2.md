@@ -15,9 +15,9 @@ Area: **A** = Admin, **V** = Visitor dan Info Point, **E** = Edge Function dan d
 | V1 Arsitektur | Batas kepercayaan, otorisasi di server, komponen terdokumentasi | ✅ | ✅ | ✅ | ✅ | Klien tidak pernah memanggil Supabase langsung (`packages/data`); otorisasi di RLS/fungsi SQL (CLAUDE.md, `docs/02`); inventaris data `docs/legal/inventaris-data.md` |
 | V2 Autentikasi | 2.1.1 password ≥ 12 karakter | ✅ | — | ✅ | ✅ | Minimum 12 (`GOTRUE_PASSWORD_MIN_LENGTH`, domain, `license-activate`) (F-01, selesai) |
 | | 2.1.7 tolak password yang pernah bocor | ✅ | — | ✅ | — | HaveIBeenPwned GoTrue (bila ada internet) + daftar password umum lokal (F-02, selesai) |
-| | 2.2.1 anti-otomasi / brute force | ✅ | — | ✅ | — | Kunci 15 menit setelah 5 gagal (0002), pesan generik tanpa membocorkan akun (0021), pemberitahuan ke pemilik akun |
+| | 2.2.1 anti-otomasi / brute force | ✅ | — | ✅ | — | Kunci 15 menit setelah 5 gagal (0002), pesan generik tanpa membocorkan akun (0021), pemberitahuan ke pemilik akun; kode 2FA juga dikunci 15 menit setelah 5 kode salah (0101, T-592c) |
 | | 2.2.x autentikasi multifaktor untuk akun berhak tinggi | ⚠️ | — | ⚠️ | — | TOTP wajib untuk staf vendor (T-617); Admin klien: TOTP bisa diwajibkan per role (T-592a), ditegakkan di `app.user_role()` dan Edge Function Super Admin → **F-03** |
-| | 2.5 pemulihan akun | ✅ | — | ✅ | — | Reset lewat tautan email sekali pakai (GoTrue); ganti password hanya lewat alur itu |
+| | 2.5 pemulihan akun | ✅ | — | ✅ | — | Reset lewat tautan email sekali pakai (GoTrue), ditambah kode 2FA bila aktif (T-592c); ganti password hanya lewat alur itu |
 | V3 Sesi | Token acak, rotasi refresh, cabut saat dinonaktifkan | ✅ | — | ✅ | ✅ | JWT 1 jam, rotasi refresh token, sesi dicabut saat akun dinonaktifkan atau dihapus (T-009, 0057) |
 | | 3.3.2 batas tidak aktif L2 (≤ 30 menit) / absolut (≤ 12 jam) | ✅ | — | — | ✅ | Tidak aktif 30 menit, absolut 12 jam (F-04, selesai) |
 | | 3.4 cookie | — | — | — | — | Token di storage klien dan dikirim lewat header `Authorization`, tanpa cookie sesi |

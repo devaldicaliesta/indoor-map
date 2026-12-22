@@ -1004,6 +1004,9 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 >   reset 2FA oleh Super Admin, semua tercatat di audit. TC-OPS-06, 07, TC-SEC-71 (reset 2FA).
 > - **T-592b · SSO:** OIDC/SAML (Google Workspace, Microsoft Entra ID) dan LDAP/AD untuk jaringan
 >   tertutup, pemetaan akun SSO ke role. TC-OPS-08, TC-SEC-71 (pemetaan SSO). Bergantung pada T-592a.
+> - **T-592c · Batas percobaan kode:** 5 kode 2FA salah mengunci aplikasi autentikator 15 menit
+>   (hook Auth), dan "Lupa password?" meminta kode bila 2FA aktif. TC-OPS-20, 21. Bergantung pada
+>   T-592a.
 >
 > Kriteria "Selesai jika" di bawah berlaku untuk gabungan keduanya.
 

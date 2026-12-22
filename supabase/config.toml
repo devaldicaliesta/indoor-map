@@ -285,6 +285,11 @@ inactivity_timeout = "30m"
 enabled = true
 uri = "pg-functions://postgres/app/hook_password_verification_attempt"
 
+# Penguncian setelah 5 kode 2FA salah (T-592c), migrasi 0101.
+[auth.hook.mfa_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/app/hook_mfa_verification_attempt"
+
 # T-010 (FR-SYS-01): email Auth (reset password, undangan) dikirim Edge Function auth-email
 # memakai SMTP dari Pengaturan Sistem, bukan SMTP konfigurasi server. Rahasia ini hanya untuk
 # pengembangan lokal (seperti kunci JWT lokal); instalasi klien membangkitkan rahasianya sendiri (T-411).

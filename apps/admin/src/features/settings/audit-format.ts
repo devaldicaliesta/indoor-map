@@ -164,6 +164,7 @@ export const auditTableLabel = (table: unknown) =>
 
 const FAILURE_REASONS: Record<string, string> = {
   invalid_password: 'password salah',
+  invalid_mfa_code: 'kode 2FA salah',
   locked: 'akun terkunci',
   inactive: 'akun nonaktif',
 };

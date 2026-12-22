@@ -82,6 +82,8 @@ services:
       GOTRUE_SAML_PRIVATE_KEY: ${SAML_PRIVATE_KEY:?SAML_PRIVATE_KEY belum ada di .env; jalankan upgrade.sh atau install.sh}
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_password_verification_attempt
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: "true"
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_mfa_verification_attempt
       # Email Auth lewat Edge Function auth-email yang memakai SMTP Pengaturan Sistem (T-010).
       GOTRUE_HOOK_SEND_EMAIL_ENABLED: "true"
       # GoTrue hanya menerima hook http ke host lokal; alias jaringan di layanan functions.

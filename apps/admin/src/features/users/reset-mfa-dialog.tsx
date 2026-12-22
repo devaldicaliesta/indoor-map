@@ -34,6 +34,7 @@ export function ResetMfaDialog({ profile, onClose }: { profile: Profile; onClose
             Aplikasi autentikator dan kode cadangan akun ini dilepas, dan semua sesinya dikeluarkan.
             Bila role-nya wajib 2FA, ia mendaftarkan aplikasi baru saat masuk berikutnya. Pastikan
             dulu bahwa yang meminta memang pemilik akun, misalnya lewat telepon atau tatap muka.
+            Bila password-nya mungkin bocor, nonaktifkan akun ini dulu sampai password diganti.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

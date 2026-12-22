@@ -179,6 +179,9 @@ aktivitas (ditangani langkah 7).
      (penguncian setelah gagal masuk berulang). **Hanya tersedia di paket berbayar** (Supabase
      menolak dengan 402 di paket Free): di Free penguncian akun T-008 tidak aktif; percobaan
      beruntun tetap diredam batas laju bawaan Auth (Authentication → Rate Limits).
+   - *MFA Verification Attempt*: fungsi Postgres `app.hook_mfa_verification_attempt` (kunci 15 menit
+     setelah 5 kode 2FA salah). Menurut dokumentasi Supabase hanya untuk paket Teams dan Enterprise;
+     di paket lain percobaan kode hanya diredam batas laju bawaan Auth.
    - *Send Email* baru dinyalakan setelah SMTP sistem (langkah 4.4) terisi; tanpa SMTP, hook ini
      membuat email reset password dan undangan gagal. Auth menunggu hook paling lama 5 detik,
      sedangkan satu kiriman ke Gmail terukur ±6 detik, jadi `auth-email` menjawab dulu lalu

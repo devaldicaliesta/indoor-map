@@ -20,6 +20,9 @@ describe('describeAuditDetails', () => {
     expect(
       describeAuditDetails(event('login_failed', { reason: 'invalid_password', failures: 3 })),
     ).toBe('password salah (3×)');
+    expect(
+      describeAuditDetails(event('login_failed', { reason: 'invalid_mfa_code', failures: 5 })),
+    ).toBe('kode 2FA salah (5×)');
     expect(describeAuditDetails(event('login_failed', { reason: 'locked' }))).toBe('akun terkunci');
   });
 

@@ -151,6 +151,41 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
     expect(sql(`select count(*) from auth.sessions where user_id = '${editorId}'`)).toBe('0');
   });
 
+  it('kode ditebak serentak: 5 dihitung lalu terkunci, sesi lain pemiliknya tetap berlaku', async () => {
+    const owner = await signedIn(editorEmail);
+    const enrollment = await owner.mfa.enrollTotp(ISSUER);
+    await owner.mfa.verifyTotp(enrollment.factorId, totpCode(enrollment.secret));
+
+    const guesser = newDb(anonKey);
+    await guesser.auth.signInWithPassword({ email: editorEmail, password: PASSWORD });
+    const factorId = enrollment.factorId;
+    // Tantangan dibuat berurutan: GoTrue sendiri deadlock bila satu faktor ditantang serentak.
+    const challengeIds: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const { data } = await guesser.auth.mfa.challenge({ factorId });
+      challengeIds.push(data?.id ?? '');
+    }
+    const guesses = await Promise.all(
+      challengeIds.map((challengeId) =>
+        guesser.auth.mfa.verify({ factorId, challengeId, code: '000000' }),
+      ),
+    );
+    expect(guesses.map((g) => g.error?.status).sort()).toEqual([
+      422, 422, 422, 422, 422, 429, 429, 429,
+    ]);
+
+    const late = await signedIn(editorEmail);
+    await expect(late.mfa.verifyTotp(factorId, totpCode(enrollment.secret))).rejects.toMatchObject({
+      kind: 'forbidden',
+      code: 'rate_limited',
+    });
+    expect((await owner.venues.list()).some((v) => v.id === venueId)).toBe(true);
+    expect(
+      sql(`select count(*) from public.account_notices
+           where user_id = '${editorId}' and kind = 'mfa_locked'`),
+    ).toBe('1');
+  });
+
   it('Edge Function Super Admin menolak sesi tanpa kode bila 2FA aktif', async () => {
     const admin = await signedIn(superEmail);
     const enrollment = await admin.mfa.enrollTotp(ISSUER);

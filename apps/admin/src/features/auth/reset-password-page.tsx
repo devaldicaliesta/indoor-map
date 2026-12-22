@@ -1,9 +1,11 @@
-import { checkNewPassword, PASSWORD_MIN_LENGTH } from '@indoor/domain';
+import { checkNewPassword, mfaGateStep, PASSWORD_MIN_LENGTH } from '@indoor/domain';
 import { Button, Input, Label, Skeleton } from '@indoor/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { data, initialAuthRedirectHash } from '../../app/data-client';
+import { MfaGate } from '../mfa/mfa-gate';
+import { useMfa } from '../mfa/queries';
 import { AuthLayout, FormNotice } from './auth-layout';
 import { NOTICES, setLoginNotice } from './navigation-notice';
 import { parseAuthRedirectError } from './redirect-error';
@@ -26,6 +28,7 @@ export function ResetPasswordPage() {
     queryFn: () => data.auth.hasSession(),
     enabled: linkError === null,
   });
+  const mfa = useMfa(session.data === true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -56,6 +59,11 @@ export function ResetPasswordPage() {
   const invalidLink =
     linkError ?? (session.data === false ? 'Tautan reset tidak berlaku. Minta tautan baru.' : null);
 
+  // Supabase Auth menolak password baru dari sesi tanpa kode bila akun memakai 2FA.
+  if (mfa.data && mfaGateStep(mfa.data.state) === 'verify') {
+    return <MfaGate step="verify" factorId={mfa.data.factorId} onRecoveryCodes={() => undefined} />;
+  }
+
   return (
     <AuthLayout
       title="Buat password baru"
@@ -68,7 +76,7 @@ export function ResetPasswordPage() {
             Minta tautan reset baru
           </Link>
         </>
-      ) : session.isPending ? (
+      ) : session.isPending || mfa.isLoading ? (
         <Skeleton className="h-40" />
       ) : (
         <form className="grid gap-4" onSubmit={(event) => void submit(event)}>

@@ -17,6 +17,19 @@ Spec: `e2e/tests/license/f2/T-592-admin-mfa.spec.ts`, 2 lulus.
 | `07-konfirmasi-reset.png` | TC-OPS-07 | Super Admin di Pengguna → aksi akun → Reset verifikasi dua langkah: dialog konfirmasi menjelaskan akibatnya (aplikasi dan kode cadangan dilepas, sesi dikeluarkan) dan meminta memastikan identitas pemohon |
 | `08-log-audit-reset.png` | TC-OPS-07 | Pengaturan → Catatan: "2FA direset" oleh Super Admin untuk akun uji, di atas jejak lengkap akun itu (masuk, 2FA diaktifkan, kode cadangan dibuat, masuk dengan kode cadangan, kode cadangan salah) dan "Pengaturan diubah: role wajib 2FA" |
 
+## Batas percobaan kode (T-592c)
+
+Dibuat 2026-12-22 dengan Supabase lokal (hook `mfa_verification_attempt` menyala) dan Mailpit.
+Spec yang sama, 4 lulus. `07-konfirmasi-reset.png` ikut dibuat ulang karena dialognya kini memperingatkan
+soal password yang mungkin bocor.
+
+| Berkas | Test case | Isi |
+| --- | --- | --- |
+| `09-kode-terkunci.png` | TC-OPS-20 | Setelah 5 kode salah, kode yang **benar** dari aplikasi autentikator tetap ditolak: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi." Pilihan kode cadangan tetap ada |
+| `09b-email-kode-terkunci.png` | TC-OPS-20 | Email ke pemilik akun: verifikasi dikunci 15 menit karena 5 kode salah, dan langkah bila bukan dirinya: minta akun dinonaktifkan, tunggu 15 menit, ganti password dengan kode aplikasi; kode cadangan jangan dipakai dulu. Langkah ini dijalankan sampai selesai di spec |
+| `10-log-audit-kode-salah.png` | TC-OPS-20 | Pengaturan → Catatan: lima baris "Gagal masuk" dengan keterangan "kode 2FA salah (1×)" sampai "(5×)". Percobaan keenam saat terkunci tidak menambah baris |
+| `11-reset-password-minta-kode.png` | TC-OPS-21 | Tautan "Lupa password?" dibuka untuk akun ber-2FA: kode aplikasi diminta dulu sebelum formulir password baru |
+
 Perbaikan dari pemeriksaan gambar: `07` sebelumnya tertangkap saat dialog masih memudar masuk dan
 menu aksi masih memudar keluar, sehingga keduanya tampak setengah transparan. Spec kini menunggu menu
 tertutup dan semua animasi selesai sebelum memotret.
