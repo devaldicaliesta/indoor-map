@@ -5,6 +5,9 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanelMessage } from '../../app/panel-message';
 import { data } from '../../data/client';
+import { useInfoPointMode } from '../../infopoint/info-point-mode';
+import { type PendingStep, pendingStep, usePendingStep } from './sign-in-step';
+import { SsoSignIn, useSsoOffered } from './sso-sign-in';
 
 export type PrivateReason = 'signIn' | 'noAccess';
 
@@ -15,7 +18,7 @@ export function privateReason(error: unknown): PrivateReason | null {
   return null;
 }
 
-type Step = { kind: 'password' } | { kind: 'code'; factorId: string } | { kind: 'mfaSetup' };
+type Step = { kind: 'password' } | { kind: 'sso' } | PendingStep;
 
 function useFailureText() {
   const { t } = useTranslation();
@@ -32,27 +35,30 @@ function useFailureText() {
   };
 }
 
-async function nextStep(): Promise<Step | null> {
-  const status = await data.mfa.status();
-  if (status.level === 'aal2') return null;
-  if (status.factorId) return { kind: 'code', factorId: status.factorId };
-  const state = await data.mfa.adminState();
-  return state?.required ? { kind: 'mfaSetup' } : null;
-}
-
-/** Formulir masuk akun klien; judul dan keterangan bisa diganti (peta privat, masuk staf). */
+/**
+ * Formulir masuk akun klien; judul dan keterangan bisa diganti (peta privat, masuk staf).
+ * `sso` tidak dipakai di Info Point: sesi IdP akan tertinggal di layar umum.
+ */
 export function PrivateSignIn({
   onSignedIn,
   title,
   description,
+  sso = false,
+  onSsoRedirect,
+  resume,
 }: {
   onSignedIn: () => void;
   title?: string;
   description?: string;
+  sso?: boolean;
+  onSsoRedirect?: () => void;
+  resume?: PendingStep | undefined;
 }) {
   const { t } = useTranslation();
   const failureText = useFailureText();
-  const [step, setStep] = useState<Step>({ kind: 'password' });
+  const queryClient = useQueryClient();
+  const ssoOffered = useSsoOffered(sso);
+  const [step, setStep] = useState<Step>(resume ?? { kind: 'password' });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -76,7 +82,7 @@ export function PrivateSignIn({
     void run(async () => {
       await data.auth.signIn(email.trim(), password);
       setPassword('');
-      const next = await nextStep();
+      const next = await pendingStep();
       if (next) setStep(next);
       else onSignedIn();
     });
@@ -96,6 +102,7 @@ export function PrivateSignIn({
       await data.auth.signOut();
       setCode('');
       setStep({ kind: 'password' });
+      void queryClient.invalidateQueries();
     });
 
   if (step.kind === 'mfaSetup') {
@@ -154,7 +161,26 @@ export function PrivateSignIn({
           <Button type="submit" variant="primary" disabled={busy}>
             {busy ? t('private.signingIn') : t('private.signIn')}
           </Button>
+          {ssoOffered ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setFailure(null);
+                setStep({ kind: 'sso' });
+              }}
+              disabled={busy}
+            >
+              {t('private.sso')}
+            </Button>
+          ) : null}
         </form>
+      ) : step.kind === 'sso' ? (
+        <SsoSignIn
+          label={t('private.sso')}
+          onRedirect={onSsoRedirect}
+          onPassword={() => setStep({ kind: 'password' })}
+        />
       ) : (
         <form className="grid gap-3" onSubmit={submitCode} aria-label={t('private.codeTitle')}>
           <p className="text-ink-muted text-sm">{t('private.codeDescription')}</p>
@@ -213,9 +239,20 @@ export function PrivateNoAccess({ onSignedOut }: { onSignedOut: () => void }) {
   );
 }
 
-export function PrivateGate({ reason, onChange }: { reason: PrivateReason; onChange: () => void }) {
-  return reason === 'signIn' ? (
-    <PrivateSignIn onSignedIn={onChange} />
+export function PrivateGate({
+  reason,
+  onChange,
+  sso = false,
+}: {
+  reason: PrivateReason;
+  onChange: () => void;
+  sso?: boolean;
+}) {
+  const pending = usePendingStep();
+  if (reason === 'signIn') return <PrivateSignIn onSignedIn={onChange} sso={sso} />;
+  if (pending.isPending) return null;
+  return pending.data ? (
+    <PrivateSignIn onSignedIn={onChange} sso={sso} resume={pending.data} />
   ) : (
     <PrivateNoAccess onSignedOut={onChange} />
   );
@@ -233,7 +270,10 @@ export function SignedInAccount() {
     mutationFn: () => data.auth.signOut(),
     onSettled: () => void queryClient.invalidateQueries(),
   });
-  if (!profile.data) return null;
+  // Kode 2FA yang tertunda diminta `StaffSignIn`; di Info Point formulir itu tidak ada.
+  const infoPoint = useInfoPointMode();
+  const pending = usePendingStep(!infoPoint);
+  if (!profile.data || (!infoPoint && (pending.isPending || pending.data))) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-line border-t pt-3 text-sm">
       <span className="text-ink-muted">

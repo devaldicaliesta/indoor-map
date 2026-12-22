@@ -39,7 +39,4 @@ satu venue sudah terpakai data seed.
 
 ## Temuan dan gerbang yang masih terbuka
 
-- Halaman aktivasi menjanjikan "Coba semua fitur", tetapi lisensi trial tidak membuka Event &
-  Promo, Iklan & Sponsor, dan Data keramaian (menunya terkunci di gambar 03). Pertanyaannya ada di
-  `docs/PROGRESS.md` (T-504).
 - T-521 (TC-INS-01) belum diuji di Windows Server.

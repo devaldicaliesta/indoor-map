@@ -33,7 +33,7 @@ export const ANALYTICS_TOUR: AdminTour = {
       target: 'analytics-ranked',
       title: 'Peringkat',
       description:
-        'Lokasi dan pencarian teratas, pemakaian per Info Point dan QR, sumber kunjungan, bahasa, dan perangkat. Pencarian tanpa hasil menunjukkan nama atau alias yang perlu ditambahkan.',
+        'Lokasi dan pencarian teratas, pemakaian per Info Point dan QR, serta sumber, bahasa, dan perangkat dari semua aktivitas. Pencarian tanpa hasil menunjukkan nama atau alias yang perlu ditambahkan.',
       side: 'top',
     },
     {

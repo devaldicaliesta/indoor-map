@@ -97,6 +97,12 @@ export interface DataClientConfig {
   anonKey: string;
   /** Alamat `services/cad-converter`; tanpa ini unggah DXF ditolak dengan pesan jelas. */
   cadConverterUrl?: string | undefined;
+  /**
+   * `pkce`: login lewat pengalihan (SSO) hanya selesai di browser yang memulainya, dan token sesi
+   * tidak pernah ada di URL. Tidak untuk Admin: tautan undangan dan reset password dibuka tanpa
+   * login yang dimulai di browser itu.
+   */
+  authFlow?: 'pkce' | undefined;
 }
 
 /** Pintu tunggal app ke database. Klien Supabase mentah tidak pernah diekspos. */
@@ -209,5 +215,8 @@ export function createRepositories(db: Db, endpoint?: DataClientConfig): DataCli
 }
 
 export function createDataClient(config: DataClientConfig): DataClient {
-  return createRepositories(createClient<Database>(config.url, config.anonKey), config);
+  const db = createClient<Database>(config.url, config.anonKey, {
+    auth: { flowType: config.authFlow ?? 'implicit' },
+  });
+  return createRepositories(db, config);
 }

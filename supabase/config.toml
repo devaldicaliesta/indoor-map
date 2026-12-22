@@ -159,7 +159,13 @@ site_url = "http://127.0.0.1:5173"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://127.0.0.1:5173/**", "http://localhost:5173/**"]
+additional_redirect_urls = [
+  "http://127.0.0.1:5173/**",
+  "http://localhost:5173/**",
+  # Visitor: hanya halaman peta, tujuan balik "Masuk dengan SSO" (T-557d).
+  "http://127.0.0.1:5174/v/**",
+  "http://localhost:5174/v/**",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -229,8 +235,8 @@ enable_confirmations = false
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
-# Number of characters used in the email OTP.
-otp_length = 6
+# Sama dengan deploy/compose.yml (T-592e): kode 6 digit bisa ditebak habis.
+otp_length = 10
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
@@ -278,6 +284,11 @@ inactivity_timeout = "30m"
 [auth.hook.password_verification_attempt]
 enabled = true
 uri = "pg-functions://postgres/app/hook_password_verification_attempt"
+
+# Penguncian setelah 5 kode 2FA salah (T-592c), migrasi 0101.
+[auth.hook.mfa_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/app/hook_mfa_verification_attempt"
 
 # T-010 (FR-SYS-01): email Auth (reset password, undangan) dikirim Edge Function auth-email
 # memakai SMTP dari Pengaturan Sistem, bukan SMTP konfigurasi server. Rahasia ini hanya untuk

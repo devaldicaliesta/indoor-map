@@ -42,6 +42,7 @@ export function RequireAuth() {
   }
   if (mfa.data) {
     const step = mfaGateStep(mfa.data.state);
+    if (step === 'password') return <Navigate to="/reset-password" replace />;
     if (step !== 'ok') {
       return <MfaGate step={step} factorId={mfa.data.factorId} onRecoveryCodes={setFreshCodes} />;
     }

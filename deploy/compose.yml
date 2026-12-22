@@ -47,7 +47,8 @@ services:
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       GOTRUE_SITE_URL: https://${ADMIN_DOMAIN}
-      GOTRUE_URI_ALLOW_LIST: https://${ADMIN_DOMAIN}/**
+      # Visitor: hanya halaman peta, tujuan balik "Masuk dengan SSO" (T-557d).
+      GOTRUE_URI_ALLOW_LIST: https://${ADMIN_DOMAIN}/**,https://${VISITOR_DOMAIN}/v/**
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_EXP: 3600
@@ -70,6 +71,9 @@ services:
       GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 30m
       GOTRUE_SESSIONS_TIMEBOX: 12h
       # Verifikasi dua langkah Admin (T-592a); wajib per role diatur di Pengaturan → Sistem.
+      # Tautan reset dan undangan juga bisa ditukar dengan kodenya, dan GoTrue tidak membatasi tebakan
+      # tanpa GOTRUE_RATE_LIMIT_HEADER: bawaan 6 digit habis ditebak dalam masa berlakunya (24 jam).
+      GOTRUE_MAILER_OTP_LENGTH: "10"
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
       # SSO Admin lewat SAML (T-592b). Penyedia diatur Super Admin di Pengaturan → SSO; kunci dibuat
@@ -81,6 +85,8 @@ services:
       GOTRUE_SAML_PRIVATE_KEY: ${SAML_PRIVATE_KEY:?SAML_PRIVATE_KEY belum ada di .env; jalankan upgrade.sh atau install.sh}
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
       GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_password_verification_attempt
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: "true"
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/app/hook_mfa_verification_attempt
       # Email Auth lewat Edge Function auth-email yang memakai SMTP Pengaturan Sistem (T-010).
       GOTRUE_HOOK_SEND_EMAIL_ENABLED: "true"
       # GoTrue hanya menerima hook http ke host lokal; alias jaringan di layanan functions.

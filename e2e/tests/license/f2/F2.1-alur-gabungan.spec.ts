@@ -3,6 +3,7 @@ import { signedInDb } from '@indoor/data/testing/full-venue';
 import { TRIAL_QUOTA } from '@indoor/domain/license';
 import type { Page } from '@playwright/test';
 import { createVendorStub } from '../../../../tools/vendor-stub/src/server';
+import { ACCOUNTS } from '../../../accounts';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { AdminShell } from '../../../pages/admin-shell';
@@ -55,6 +56,7 @@ test.describe('F2.1 alur gabungan', () => {
   test('landing → aktivasi trial → batas lantai → lisensi berbayar → Visitor', async ({
     page,
     browser,
+    superAdmin,
     publishedVenue,
   }) => {
     test.setTimeout(240_000);
@@ -130,6 +132,11 @@ test.describe('F2.1 alur gabungan', () => {
         await capture(admin, '03-banner-trial-dan-tur');
         await tour.skip.click();
         await expect(tour.root).toHaveCount(0);
+        // "Coba semua fitur" di halaman aktivasi: tidak ada menu yang terkunci paket.
+        for (const menu of ['Event & Promo', 'Iklan & Sponsor']) {
+          await expect(admin.getByRole('link', { name: menu })).toBeVisible();
+        }
+        await expect(admin.locator('[aria-description*="tidak termasuk paket"]')).toHaveCount(0);
         // Tur halaman menyusul setelah tur pengenalan, sekali per akun.
         await admin.goto('/venues');
         await expect(tour.root).toBeVisible();
@@ -188,6 +195,8 @@ test.describe('F2.1 alur gabungan', () => {
     } finally {
       await context.close();
       restore();
+      // Instalasi baru menonaktifkan semua akun, jadi sesi fixture sudah dicabut dan ditolak database.
+      await superAdmin.auth.signIn(ACCOUNTS.super_admin.email, env.password);
     }
 
     await test.step('Visitor memakai ikon PanduArah untuk venue tanpa logo', async () => {

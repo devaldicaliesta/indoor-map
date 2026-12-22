@@ -21,6 +21,7 @@ const NO_PROFILE: MfaState = {
   roleRequired: false,
   hasTotp: false,
   satisfied: true,
+  passwordMissing: false,
 };
 
 async function readMfa(): Promise<MfaInfo> {

@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 -- Mulai dari keadaan on-premise: test E2E dan integrasi sengaja membiarkan hosting_mode menyala.
 delete from app.server_settings where key in ('hosting_mode', 'trial_capacity');
 
-select plan(38);
+select plan(39);
 
 insert into app.server_settings (key, value) values ('hosting_mode', 'true');
 
@@ -86,6 +86,10 @@ select pg_temp.as_user('b3000000-0000-4000-8000-0000000000f1', 'aal2');
 select is(public.vendor_access(), 'denied', 'Tanpa hosting_mode (on-premise) dasbor tertutup');
 insert into app.server_settings (key, value) values ('hosting_mode', 'true');
 
+select set_config('request.jwt.claims', '{"sub": "b3000000-0000-4000-8000-0000000000f1",
+  "role": "authenticated", "aal": "aal2", "session_id": "b3000000-0000-4000-8000-00000000dead"}', true);
+select is(public.vendor_access(), 'denied', 'Token aal2 dari sesi yang sudah dicabut ditolak');
+select pg_temp.as_user('b3000000-0000-4000-8000-0000000000f1', 'aal2');
 select is(public.vendor_access(), 'ok', 'Staf vendor dengan sesi aal2 boleh masuk');
 
 -- ---- Baca ----

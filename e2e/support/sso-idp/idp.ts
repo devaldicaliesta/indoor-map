@@ -26,6 +26,15 @@ export function removeSsoData() {
          (select sso_provider_id from auth.sso_domains where domain = '${SSO_DOMAIN}')`);
 }
 
+/** Halaman masuk IdP: akun direktori LDAP, lalu IdP mengirim browser kembali ke aplikasi. */
+export async function fillIdpLogin(page: Page, uid: string, atIdp?: (page: Page) => Promise<void>) {
+  await page.waitForURL(/\/realms\/kampus\//);
+  await page.locator('#username').fill(uid);
+  await page.locator('#password').fill(IDP_PASSWORD);
+  await atIdp?.(page);
+  await page.locator('#kc-login').click();
+}
+
 /** Masuk lewat SSO di konteks baru: Admin → IdP (akun direktori LDAP) → kembali ke Admin. */
 export async function ssoSignIn(
   browser: Browser,
@@ -38,10 +47,6 @@ export async function ssoSignIn(
   await page.getByRole('button', { name: 'Masuk dengan SSO' }).click();
   await page.getByLabel('Email kantor').fill(email);
   await page.getByRole('button', { name: 'Lanjut ke SSO' }).click();
-  await page.waitForURL(/\/realms\/kampus\//);
-  await page.locator('#username').fill(uid);
-  await page.locator('#password').fill(IDP_PASSWORD);
-  await atIdp?.(page);
-  await page.locator('#kc-login').click();
+  await fillIdpLogin(page, uid, atIdp);
   return page;
 }

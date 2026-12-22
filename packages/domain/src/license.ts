@@ -4,6 +4,8 @@
 // `@indoor/domain/license`, tidak lewat indeks paket, karena butuh WebCrypto (paket tanpa lib DOM
 // seperti `routing` tidak perlu ikut memeriksanya).
 
+import { PAID_FEATURES } from './entitlements.ts';
+
 export interface LicenseQuota {
   venues: number;
   buildings: number;
@@ -61,7 +63,7 @@ export const TRIAL_QUOTA: Required<LicenseQuota> = {
 };
 
 /** Trial membuka semua fitur berbayar agar calon klien bisa mencoba semuanya. */
-export const TRIAL_FEATURES = ['3d', 'info_point', 'cad_import'];
+export const TRIAL_FEATURES: readonly string[] = PAID_FEATURES;
 
 export const isTrialLicense = (license: Pick<LicensePayload, 'plan'>): boolean =>
   license.plan === TRIAL_PLAN;

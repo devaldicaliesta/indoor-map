@@ -128,7 +128,7 @@ function VenueView({ venueId }: { venueId: VenueId }) {
     if (gate) {
       return (
         <VisitorShell>
-          <PrivateGate reason={gate} onChange={() => void queryClient.invalidateQueries()} />
+          <PrivateGate reason={gate} onChange={() => void queryClient.invalidateQueries()} sso />
         </VisitorShell>
       );
     }

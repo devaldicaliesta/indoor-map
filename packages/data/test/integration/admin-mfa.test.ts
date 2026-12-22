@@ -11,6 +11,7 @@ const url = process.env.SUPABASE_API_URL ?? '';
 const anonKey = process.env.SUPABASE_ANON_KEY ?? '';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const PASSWORD = 'Integrasi-2026!';
+const NEW_PASSWORD = 'Pengganti-2026-aman!';
 const ISSUER = 'PanduArah Admin';
 
 const newDb = (key: string) =>
@@ -81,6 +82,7 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
       roleRequired: false,
       hasTotp: false,
       satisfied: true,
+      passwordMissing: false,
     });
     const enrollment = await editor.mfa.enrollTotp(ISSUER);
     editorSecret = enrollment.secret;
@@ -103,6 +105,8 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
     expect(await editor.mfa.recoveryCodesLeft()).toBe(10);
 
     const lost = await signedIn(editorEmail);
+    // Orang lain yang memegang password dan sudah masuk, tertahan di layar kode.
+    const intruder = await signedIn(editorEmail);
     await expect(lost.mfa.recover('AAAAA-AAAAA')).resolves.toBe(false);
     await expect(lost.mfa.recover(codes[0] ?? '')).resolves.toBe(true);
     expect(await lost.mfa.adminState()).toEqual({
@@ -110,9 +114,16 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
       roleRequired: false,
       hasTotp: false,
       satisfied: true,
+      passwordMissing: true,
     });
     await expect(lost.mfa.recover(codes[0] ?? '')).resolves.toBe(false);
     await expect(lost.mfa.recover(codes[1] ?? '')).resolves.toBe(false);
+
+    // Tanpa 2FA, token lama penyusup akan langsung punya hak bila sesinya tidak dicabut.
+    expect(await intruder.venues.list()).toEqual([]);
+    await expect(signedIn(editorEmail)).rejects.toMatchObject({ code: 'invalid_credentials' });
+    await lost.auth.updatePassword(NEW_PASSWORD);
+    await service.auth.admin.updateUserById(editorId, { password: PASSWORD });
   });
 
   it('mematikan 2FA sendiri lewat Auth tercatat dan menggugurkan kode cadangan', async () => {
@@ -138,6 +149,7 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
       roleRequired: true,
       hasTotp: false,
       satisfied: false,
+      passwordMissing: false,
     });
     expect((await editor.venues.list()).some((v) => v.id === venueId)).toBe(false);
     const enrollment = await editor.mfa.enrollTotp(ISSUER);
@@ -149,6 +161,43 @@ describe.runIf(url && anonKey && serviceKey)('verifikasi dua langkah Admin', () 
     expect((await admin.mfa.enabledUserIds()).has(editorId)).toBe(false);
     expect(auditCount('mfa_reset', editorId)).toBe(1);
     expect(sql(`select count(*) from auth.sessions where user_id = '${editorId}'`)).toBe('0');
+    await expect(signedIn(editorEmail)).rejects.toMatchObject({ code: 'invalid_credentials' });
+    await service.auth.admin.updateUserById(editorId, { password: PASSWORD });
+  });
+
+  it('kode ditebak serentak: 5 dihitung lalu terkunci, sesi lain pemiliknya tetap berlaku', async () => {
+    const owner = await signedIn(editorEmail);
+    const enrollment = await owner.mfa.enrollTotp(ISSUER);
+    await owner.mfa.verifyTotp(enrollment.factorId, totpCode(enrollment.secret));
+
+    const guesser = newDb(anonKey);
+    await guesser.auth.signInWithPassword({ email: editorEmail, password: PASSWORD });
+    const factorId = enrollment.factorId;
+    // Tantangan dibuat berurutan: GoTrue sendiri deadlock bila satu faktor ditantang serentak.
+    const challengeIds: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const { data } = await guesser.auth.mfa.challenge({ factorId });
+      challengeIds.push(data?.id ?? '');
+    }
+    const guesses = await Promise.all(
+      challengeIds.map((challengeId) =>
+        guesser.auth.mfa.verify({ factorId, challengeId, code: '000000' }),
+      ),
+    );
+    expect(guesses.map((g) => g.error?.status).sort()).toEqual([
+      422, 422, 422, 422, 422, 429, 429, 429,
+    ]);
+
+    const late = await signedIn(editorEmail);
+    await expect(late.mfa.verifyTotp(factorId, totpCode(enrollment.secret))).rejects.toMatchObject({
+      kind: 'forbidden',
+      code: 'rate_limited',
+    });
+    expect((await owner.venues.list()).some((v) => v.id === venueId)).toBe(true);
+    expect(
+      sql(`select count(*) from public.account_notices
+           where user_id = '${editorId}' and kind = 'mfa_locked'`),
+    ).toBe('1');
   });
 
   it('Edge Function Super Admin menolak sesi tanpa kode bila 2FA aktif', async () => {

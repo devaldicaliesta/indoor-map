@@ -72,7 +72,10 @@ export function createSsoRepository(db: Db, apiUrl: string): SsoRepository {
     async signInUrl(email, redirectTo) {
       const domain = ssoEmailDomain(email);
       if (!domain) throw new DataError('invalid', { message: 'Masukkan email kantor Anda.' });
-      const { data, error } = await db.auth.signInWithSSO({ domain, options: { redirectTo } });
+      const { data, error } = await db.auth.signInWithSSO({
+        domain,
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
       if (error) {
         if (error.code === 'sso_provider_not_found') {
           throw new DataError('not_found', {

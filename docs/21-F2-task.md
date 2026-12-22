@@ -725,6 +725,11 @@ Dipecah (2026-12-01) karena menyentuh skema, RLS, Storage, publish, routing, Adm
 - **T-557c · Visitor jalur terbatas:** Visitor login memuat graf kelompoknya dan pilihan
   "Rute staf" (dengan estimasi durasi); Info Point tetap publik. Verifikasi TC-NVX-12, 14,
   TC-SEC-74; bukti `e2e/evidence/T-557/`.
+- **T-557d · Masuk dengan SSO di Visitor** (2026-12-22, langkah 4 "SSO/akun klien"): formulir masuk
+  staf dan peta privat menawarkan SSO bila server punya penyedianya, kembali ke tautan yang sama,
+  dan tetap meminta 2FA yang diwajibkan. Alamat balik GoTrue ditambah halaman peta Visitor saja.
+  Tidak ditawarkan di Info Point (sesi IdP akan tertinggal di layar umum) dan di dalam iframe.
+  Verifikasi TC-NVX-16, 17; bukti `e2e/evidence/T-557d/`.
 
 ## F2-G · Perangkat Info Point
 
@@ -999,6 +1004,14 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 >   reset 2FA oleh Super Admin, semua tercatat di audit. TC-OPS-06, 07, TC-SEC-71 (reset 2FA).
 > - **T-592b · SSO:** OIDC/SAML (Google Workspace, Microsoft Entra ID) dan LDAP/AD untuk jaringan
 >   tertutup, pemetaan akun SSO ke role. TC-OPS-08, TC-SEC-71 (pemetaan SSO). Bergantung pada T-592a.
+> - **T-592c · Batas percobaan kode:** 5 kode 2FA salah mengunci aplikasi autentikator 15 menit
+>   (hook Auth), dan "Lupa password?" meminta kode bila 2FA aktif. TC-OPS-20, 21. Bergantung pada
+>   T-592a.
+> - **T-592d · Pemulihan membatalkan password:** kode cadangan dan reset 2FA ikut membatalkan password
+>   lama dan sesi lain, token sesi yang dicabut langsung ditolak database. TC-OPS-06, 07, 20.
+>   Bergantung pada T-592c.
+> - **T-592e · Kode email Auth 10 digit:** kode di balik tautan reset dan undangan tidak bisa ditebak
+>   habis selama masa berlakunya.
 >
 > Kriteria "Selesai jika" di bawah berlaku untuk gabungan keduanya.
 

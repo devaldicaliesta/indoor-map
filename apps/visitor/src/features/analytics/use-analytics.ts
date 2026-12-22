@@ -13,6 +13,7 @@ import type { RoutePlace } from '@indoor/routing';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { embedded } from '../../app/embedded';
 import { data } from '../../data/client';
 import { useInfoPointMode } from '../../infopoint/info-point-mode';
 import { routePlanFor } from '../route/use-route-plan';
@@ -43,14 +44,6 @@ export function usePrivacyChoice() {
 
 export function useAnalyticsConfig(enabled = true) {
   return useQuery({ ...analyticsConfigQuery, enabled }).data ?? null;
-}
-
-function embedded(): boolean {
-  try {
-    return window.self !== window.top;
-  } catch {
-    return true;
-  }
 }
 
 function targetEvent(target: ExploreTarget) {

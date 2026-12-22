@@ -19,7 +19,7 @@ export function MfaGate({
   factorId,
   onRecoveryCodes,
 }: {
-  step: Exclude<MfaGateStep, 'ok'>;
+  step: Exclude<MfaGateStep, 'ok' | 'password'>;
   factorId: string | null;
   /** Kode cadangan pertama; disimpan pemanggil karena gerbang hilang begitu sesi aal2. */
   onRecoveryCodes: (codes: string[]) => void;
@@ -47,7 +47,7 @@ export function MfaGate({
 
   async function recovered() {
     toast.success('Aplikasi autentikator lama dilepas', {
-      description: 'Daftarkan aplikasi baru di menu akun → Keamanan akun.',
+      description: 'Setelah masuk, daftarkan aplikasi baru di menu akun → Keamanan akun.',
     });
     await refresh();
   }
@@ -74,7 +74,7 @@ export function MfaGate({
     return (
       <AuthLayout
         title="Masuk dengan kode cadangan"
-        description="Gunakan salah satu kode cadangan yang Anda simpan saat mengaktifkan verifikasi dua langkah."
+        description="Gunakan salah satu kode yang Anda simpan saat mengaktifkan verifikasi dua langkah. Aplikasi autentikator dan password lama tidak berlaku lagi setelahnya; Anda langsung membuat password baru (kecuali akun SSO)."
       >
         <RecoveryCodeForm onRecovered={recovered} />
         {factorId ? (

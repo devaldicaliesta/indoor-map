@@ -12,6 +12,7 @@ const state = (patch: Partial<MfaState>): MfaState => ({
   roleRequired: false,
   hasTotp: false,
   satisfied: true,
+  passwordMissing: false,
   ...patch,
 });
 
@@ -29,6 +30,15 @@ describe('mfaGateStep', () => {
     expect(
       mfaGateStep(state({ required: true, roleRequired: true, hasTotp: false, satisfied: false })),
     ).toBe('enroll');
+  });
+
+  it('tanpa password: buat password dulu, setelah kode dan sebelum pendaftaran aplikasi', () => {
+    const missing = { passwordMissing: true };
+    expect(mfaGateStep(state(missing))).toBe('password');
+    expect(mfaGateStep(state({ ...missing, required: true, satisfied: false }))).toBe('password');
+    expect(
+      mfaGateStep(state({ ...missing, required: true, hasTotp: true, satisfied: false })),
+    ).toBe('verify');
   });
 });
 

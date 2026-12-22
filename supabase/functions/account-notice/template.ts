@@ -62,6 +62,17 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
           'Jika bukan Anda, seseorang mungkin mencoba masuk ke akun Anda. Ganti password lewat "Lupa password?" setelah kunci berakhir dan beri tahu Super Admin.',
         ],
       };
+    case 'mfa_locked':
+      return {
+        subject: `Kode verifikasi ${PRODUCT} salah 5 kali`,
+        paragraphs: [
+          greeting,
+          `Verifikasi dua langkah akun ${PRODUCT} Anda dikunci selama 15 menit karena kode yang salah dimasukkan 5 kali.`,
+          'Jika itu Anda, tunggu 15 menit lalu masukkan kode terbaru dari aplikasi autentikator.',
+          'Jika bukan Anda, orang itu sudah tahu password Anda atau bisa membuka email Anda. Pastikan email Anda aman, lalu segera buat password baru lewat "Lupa password?" di halaman masuk. Selama kode aplikasi masih terkunci, pakai kode cadangan, lalu pasang lagi aplikasi autentikator.',
+          'Bila Anda masuk dengan SSO, ganti dulu password akun kantor Anda. Beri tahu juga Super Admin.',
+        ],
+      };
     case 'backup_failed': {
       const lastSuccess = dateText(details.last_success_at);
       return {

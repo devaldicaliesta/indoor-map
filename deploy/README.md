@@ -256,6 +256,14 @@ pengguna yang perlu menjangkau keduanya.
 4. Pengguna memilih **Masuk dengan SSO** di halaman masuk dan mengetik email kantornya. Email yang
    belum didaftarkan ditolak server walaupun berhasil masuk di IdP.
 
+Tombol yang sama ada di Visitor: di **Informasi peta → Masuk sebagai staf** dan di halaman peta
+privat. Info Point tidak menampilkannya karena sesi IdP akan tertinggal di layar umum. Email yang
+belum didaftarkan berakhir di halaman masuk Admin dengan penjelasannya, juga bila login dimulai di
+Visitor.
+
+**Keluar** di Admin atau Visitor tidak mengakhiri sesi di IdP. Di perangkat bersama, keluar juga dari
+IdP; untuk Info Point venue privat pakai akun ber-password khusus dengan role Viewer, bukan SSO.
+
 Akun SSO dinonaktifkan atau dihapus di menu Pengguna; verifikasi dua langkah yang diwajibkan
 untuk role-nya tetap berlaku setelah IdP. Penyedia hanya bisa dihapus setelah semua akunnya
 dihapus. Kunci SAML (`SAML_PRIVATE_KEY` di `.env`) dibuat sekali oleh `install.sh` atau
@@ -458,6 +466,25 @@ docker compose --env-file .env restart web
 ```
 
 `demo.sh` hanya untuk server demo penjualan vendor; jangan dijalankan di server klien.
+
+### Super Admin tidak bisa masuk dan email tidak terkirim
+
+"Lupa password?" butuh SMTP yang diatur di Admin. Bila satu-satunya Super Admin kehilangan password
+sebelum SMTP berfungsi (misalnya halaman "Buat password baru" ditutup setelah memakai kode cadangan),
+pengelola server memasang password sementara dari server:
+
+```sh
+cd /opt/panduarah
+. ./lib.sh && load_env
+read -rp 'Email Super Admin: ' email && read -rsp 'Password sementara: ' sandi && echo
+psql_db -v email="$email" -v sandi="$sandi" <<'SQL'
+update auth.users set encrypted_password = extensions.crypt(:'sandi', extensions.gen_salt('bf', 10))
+where email = lower(:'email') returning email;
+SQL
+```
+
+Email yang tercetak berarti berhasil. Masuk, atur SMTP di Pengaturan → Sistem, lalu ganti password
+sementara itu lewat "Lupa password?".
 
 ## Bagian 3 · Server Windows (lewat VM Ubuntu)
 

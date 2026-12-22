@@ -14,8 +14,22 @@ Spec: `e2e/tests/license/f2/T-592-admin-mfa.spec.ts`, 2 lulus.
 | `04-kode-salah.png` | TC-OPS-06 | Masuk berikutnya dengan kode `000000`: "Kode salah atau sudah kedaluwarsa", isian ditandai merah, pilihan "Ponsel hilang? Pakai kode cadangan". Membuka `/venues` langsung tetap kembali ke halaman ini |
 | `05-kode-cadangan-ditolak.png` | TC-OPS-06 | Ponsel hilang: kode cadangan pertama melepas aplikasi lama dan pengguna memasang aplikasi baru. Saat masuk lagi, kode cadangan yang sama ditolak: "Kode cadangan salah atau sudah pernah dipakai"; kode dari aplikasi baru diterima |
 | `06-keamanan-akun.png` | TC-OPS-06 | Menu akun → Keamanan akun milik Editor: 2FA aktif, wajib untuk role-nya (tanpa tombol Matikan), sisa kode cadangan 10 dari 10 dari pemasangan ulang |
-| `07-konfirmasi-reset.png` | TC-OPS-07 | Super Admin di Pengguna → aksi akun → Reset verifikasi dua langkah: dialog konfirmasi menjelaskan akibatnya (aplikasi dan kode cadangan dilepas, sesi dikeluarkan) dan meminta memastikan identitas pemohon |
+| `07-konfirmasi-reset.png` | TC-OPS-07 | Super Admin di Pengguna → aksi akun → Reset verifikasi dua langkah: dialog konfirmasi menjelaskan akibatnya (aplikasi, kode cadangan, dan password tidak berlaku lagi, sesi dikeluarkan) dan meminta memastikan identitas pemohon |
 | `08-log-audit-reset.png` | TC-OPS-07 | Pengaturan → Catatan: "2FA direset" oleh Super Admin untuk akun uji, di atas jejak lengkap akun itu (masuk, 2FA diaktifkan, kode cadangan dibuat, masuk dengan kode cadangan, kode cadangan salah) dan "Pengaturan diubah: role wajib 2FA" |
+
+## Batas percobaan kode dan pemulihan (T-592c, T-592d)
+
+Dibuat 2026-12-22 dengan Supabase lokal (hook `mfa_verification_attempt` menyala) dan Mailpit.
+Spec yang sama, 4 lulus. `05`, `07`, dan `08` ikut dibuat ulang karena kode cadangan dan reset 2FA kini
+membatalkan password lama (T-592d).
+
+| Berkas | Test case | Isi |
+| --- | --- | --- |
+| `09-kode-terkunci.png` | TC-OPS-20 | Setelah 5 kode salah, kode yang **benar** dari aplikasi autentikator tetap ditolak: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi." Pilihan kode cadangan tetap ada |
+| `09b-email-kode-terkunci.png` | TC-OPS-20 | Email ke pemilik akun: verifikasi dikunci 15 menit karena 5 kode salah, dan langkah bila bukan dirinya: amankan email, buat password baru lewat "Lupa password?", pakai kode cadangan selama terkunci. Langkah ini dijalankan sampai selesai di spec |
+| `10-log-audit-kode-salah.png` | TC-OPS-20 | Pengaturan → Catatan: lima baris "Gagal masuk" dengan keterangan "kode 2FA salah (1×)" sampai "(5×)". Percobaan keenam saat terkunci tidak menambah baris |
+| `11-reset-password-minta-kode.png` | TC-OPS-21 | Tautan "Lupa password?" dibuka untuk akun ber-2FA: kode aplikasi diminta dulu sebelum formulir password baru |
+| `12-password-baru-setelah-kode-cadangan.png` | TC-OPS-06 | Setelah kode cadangan dipakai, Admin langsung meminta password baru. Password lama sudah ditolak di halaman masuk, dan membuka `/venues` tetap kembali ke halaman ini |
 
 Perbaikan dari pemeriksaan gambar: `07` sebelumnya tertangkap saat dialog masih memudar masuk dan
 menu aksi masih memudar keluar, sehingga keduanya tampak setengah transparan. Spec kini menunggu menu

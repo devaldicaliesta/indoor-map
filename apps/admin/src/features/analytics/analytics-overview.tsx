@@ -42,9 +42,9 @@ const SECTIONS: { metric: string; title: string; empty: string }[] = [
   { metric: 'route_to', title: 'Tujuan rute teratas', empty: 'Belum ada rute.' },
   { metric: 'info_point', title: 'Pemakaian per Info Point', empty: 'Belum ada pemakaian.' },
   { metric: 'origin_qr', title: 'Pemindaian per QR titik asal', empty: 'Belum ada pemindaian.' },
-  { metric: 'source', title: 'Sumber kunjungan', empty: 'Belum ada kunjungan.' },
-  { metric: 'language', title: 'Bahasa', empty: 'Belum ada data.' },
-  { metric: 'device', title: 'Perangkat', empty: 'Belum ada data.' },
+  { metric: 'source', title: 'Sumber aktivitas', empty: 'Belum ada data.' },
+  { metric: 'language', title: 'Aktivitas per bahasa', empty: 'Belum ada data.' },
+  { metric: 'device', title: 'Aktivitas per perangkat', empty: 'Belum ada data.' },
 ];
 
 function Sparkbars({ trend, kind }: { trend: AnalyticsTrendDay[]; kind: AnalyticsKind }) {
@@ -238,8 +238,10 @@ export function AnalyticsOverview({ venue }: { venue: VenueSummary }) {
             ))}
           </div>
           <p className="text-ink-muted text-sm">
-            Data anonim: tanpa alamat IP, identitas, atau perangkat pengunjung. Data mentah disimpan
-            90 hari; ringkasan harian disimpan 2 tahun.
+            Sumber, bahasa, dan perangkat menghitung semua aktivitas (kunjungan, pencarian, lokasi
+            dibuka, dan rute), jadi jumlahnya lebih besar dari angka Kunjungan. Data anonim: tanpa
+            alamat IP, identitas, atau perangkat pengunjung. Data mentah disimpan 90 hari; ringkasan
+            harian disimpan 2 tahun.
           </p>
         </>
       )}

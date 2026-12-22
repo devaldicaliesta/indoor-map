@@ -169,6 +169,7 @@ aktivitas (ditangani langkah 7).
 
 1. **Authentication → URL Configuration**: *Site URL* `https://admin.panduarah.my.id`;
    *Redirect URLs* `https://admin.panduarah.my.id/**` (tautan buat password di email "Trial siap").
+   Bila SSO dipakai, tambahkan `https://<domain Visitor>/v/**`.
 2. **Authentication → Providers → Email**: matikan *Allow new users to sign up* (akun hanya dibuat
    provisioning dan undangan, sama dengan `enable_signup = false` lokal).
 3. **Authentication → Hooks**:
@@ -178,6 +179,9 @@ aktivitas (ditangani langkah 7).
      (penguncian setelah gagal masuk berulang). **Hanya tersedia di paket berbayar** (Supabase
      menolak dengan 402 di paket Free): di Free penguncian akun T-008 tidak aktif; percobaan
      beruntun tetap diredam batas laju bawaan Auth (Authentication → Rate Limits).
+   - *MFA Verification Attempt*: fungsi Postgres `app.hook_mfa_verification_attempt` (kunci 15 menit
+     setelah 5 kode 2FA salah). Menurut dokumentasi Supabase hanya untuk paket Teams dan Enterprise;
+     di paket lain percobaan kode hanya diredam batas laju bawaan Auth.
    - *Send Email* baru dinyalakan setelah SMTP sistem (langkah 4.4) terisi; tanpa SMTP, hook ini
      membuat email reset password dan undangan gagal. Auth menunggu hook paling lama 5 detik,
      sedangkan satu kiriman ke Gmail terukur ±6 detik, jadi `auth-email` menjawab dulu lalu
@@ -187,6 +191,8 @@ aktivitas (ditangani langkah 7).
      Batas Gmail tetap ±500 email per hari (NFR-HT-05).
    - **Authentication → Multi-Factor → TOTP (App Authenticator)**: *Enabled* (gratis di paket
      Free; hanya MFA telepon yang berbayar). Dibutuhkan dasbor vendor dan 2FA Admin.
+   - **Authentication → Providers → Email → Email OTP length**: **10** (sama dengan lokal dan paket
+     on-premise; pengguna memakai tautan, bukan kodenya).
    - **Authentication → Providers → Email → Minimum password length**: **12** (sama dengan
      `minimum_password_length` lokal dan form Admin). *Leaked password protection* (HaveIBeenPwned)
      dan **Authentication → Sessions** (*Inactivity timeout* 30 menit, *Time-box* 12 jam) hanya

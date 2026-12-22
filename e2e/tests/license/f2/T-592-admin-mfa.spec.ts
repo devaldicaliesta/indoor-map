@@ -1,9 +1,12 @@
 import { totpCode } from '@indoor/data/testing/totp';
-import type { Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
+import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { DataTablePage } from '../../../pages/data-table';
+import { LoginPage } from '../../../pages/login-page';
 import { type InvitedUser, inviteUser } from '../../../support/auth-users';
 import { sql } from '../../../support/license';
+import { waitForMail } from '../../../support/mailpit';
 import { enroll, signInAs } from '../../../support/mfa';
 
 const shot = (name: string) => `evidence/T-592/${name}.png`;
@@ -17,6 +20,25 @@ async function capture(page: Page, name: string) {
   // Dialog dan menu memudar masuk/keluar; tanpa menunggu, gambar menangkap keduanya setengah jadi.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: shot(name), fullPage: true });
+}
+
+/** Meminta tautan "Lupa password?" lalu membukanya di konteks baru, seperti dari email. */
+async function openResetLink(browser: Browser, email: string, expectedMails: number) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Kirim tautan reset' }).click();
+  await expect(page.getByRole('status')).toContainText(`Jika ${email} terdaftar`);
+  await page.goto((await waitForMail(email, expectedMails)).link);
+  return page;
+}
+
+async function saveNewPassword(page: Page, password: string) {
+  await expect(page.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
+  await page.getByLabel('Password baru', { exact: true }).fill(password);
+  await page.getByLabel('Ulangi password baru').fill(password);
+  await page.getByRole('button', { name: 'Simpan password' }).click();
+  await expect(page).toHaveURL(/\/login$/);
 }
 
 test.describe('T-592a Verifikasi dua langkah Admin', () => {
@@ -68,10 +90,20 @@ test.describe('T-592a Verifikasi dua langkah Admin', () => {
     await again.goto('/venues');
     await expect(again.getByRole('heading', { name: 'Verifikasi dua langkah' })).toBeVisible();
 
-    // ---- Ponsel hilang: kode cadangan melepas aplikasi lama, lalu pasang aplikasi baru ----
+    // ---- Ponsel hilang: kode cadangan melepas aplikasi dan password lama; keduanya dibuat baru ----
     await again.getByRole('button', { name: 'Ponsel hilang? Pakai kode cadangan' }).click();
     await again.getByLabel('Kode cadangan').fill(first.codes[0] ?? '');
     await again.getByRole('button', { name: 'Pakai kode cadangan' }).click();
+    await expect(again.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
+    await capture(again, '12-password-baru-setelah-kode-cadangan');
+    // Halaman yang ditinggalkan tetap kembali ke sini selama password belum ada.
+    await again.goto('/venues');
+    const oldPassword = user.password;
+    user = { ...user, password: `${oldPassword}-baru` };
+    await saveNewPassword(again, user.password);
+    const leaked = await signInAs(browser, { ...user, password: oldPassword });
+    await expect(leaked.getByRole('alert')).toContainText('Email atau password salah');
+    await new LoginPage(again).signIn(user.email, user.password);
     const second = await enroll(again);
     await again.getByRole('button', { name: 'Sudah saya simpan' }).click();
     await expect(again.getByRole('button', { name: new RegExp(user.fullName) })).toBeVisible();
@@ -129,8 +161,94 @@ test.describe('T-592a Verifikasi dua langkah Admin', () => {
     await expect(row).toContainText(user.fullName);
     await capture(page, '08-log-audit-reset');
 
-    // Masuk berikutnya: aplikasi lama tidak berlaku, role wajib → pasang aplikasi baru.
-    const editor = await signInAs(browser, user);
+    // Password lama dan aplikasi lama tidak berlaku: password baru lewat email, lalu aplikasi baru.
+    const old = await signInAs(browser, user);
+    await expect(old.getByRole('alert')).toContainText('Email atau password salah');
+    const reset = await openResetLink(browser, user.email, 2);
+    const password = `${user.password}-lagi`;
+    await saveNewPassword(reset, password);
+    const editor = await signInAs(browser, { ...user, password });
     await enroll(editor);
+  });
+
+  test('TC-OPS-20: 5 kode 2FA salah mengunci 15 menit; pemilik diberi tahu, sesinya tidak putus', async ({
+    page,
+    browser,
+    loginAs,
+    superAdmin,
+  }) => {
+    test.setTimeout(120_000);
+    const target = await inviteUser(superAdmin, 't592c', 'editor');
+    const owner = await signInAs(browser, target);
+    const { secret, codes } = await enroll(owner);
+    await owner.getByRole('button', { name: 'Sudah saya simpan' }).click();
+    const account = owner.getByRole('button', { name: new RegExp(target.fullName) });
+    await expect(account).toBeVisible();
+
+    const guesser = await signInAs(browser, target);
+    const verify = async (code: string) => {
+      await guesser.getByLabel('Kode 6 digit').fill(code);
+      await guesser.getByRole('button', { name: 'Verifikasi' }).click();
+    };
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const answered = guesser.waitForResponse(/\/factors\/[^/]+\/verify/);
+      await verify('000000');
+      expect((await answered).status()).toBe(422);
+      await expect(guesser.getByRole('alert')).toContainText('Kode salah');
+    }
+    // Kode yang benar pun ditolak selama terkunci.
+    await verify(totpCode(secret));
+    await expect(guesser.getByRole('alert')).toContainText('Terlalu banyak percobaan');
+    await capture(guesser, '09-kode-terkunci');
+
+    await owner.reload();
+    await expect(account).toBeVisible();
+
+    // Email pertama undangan; yang kedua pemberitahuan kunci untuk pemilik akun.
+    const notice = await waitForMail(target.email, 2);
+    expect(notice.subject).toBe('Kode verifikasi PanduArah salah 5 kali');
+    expect(notice.text.replace(/\s+/g, ' ')).toContain('pakai kode cadangan, lalu pasang lagi');
+    await page.goto(`${env.mailpitUrl}/view/${notice.id}`);
+    await expect(page.getByText(notice.subject).first()).toBeVisible();
+    await capture(page, '09b-email-kode-terkunci');
+
+    await loginAs('super_admin');
+    await page.goto('/settings?tab=audit');
+    const row = page.getByRole('row', { name: new RegExp(`Gagal masuk.*${target.fullName}`) });
+    await expect(row.first()).toContainText('kode 2FA salah (5×)');
+    await capture(page, '10-log-audit-kode-salah');
+
+    // Langkah di email, selagi kode aplikasi masih terkunci: kode cadangan, lalu password baru.
+    const reset = await openResetLink(browser, target.email, 3);
+    await reset.getByRole('button', { name: 'Ponsel hilang? Pakai kode cadangan' }).click();
+    await reset.getByLabel('Kode cadangan').fill(codes[0] ?? '');
+    await reset.getByRole('button', { name: 'Pakai kode cadangan' }).click();
+    await expect(reset.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
+    // Penebak dikeluarkan sejak kode cadangan dipakai, sebelum password baru tersimpan.
+    await guesser.reload();
+    await expect(guesser).toHaveURL(/\/login$/);
+    const leaked = await signInAs(browser, target);
+    await expect(leaked.getByRole('alert')).toContainText('Email atau password salah');
+    await saveNewPassword(reset, `${target.password}-baru`);
+  });
+
+  test('TC-OPS-21: lupa password dengan 2FA aktif meminta kode sebelum password baru', async ({
+    browser,
+    superAdmin,
+  }) => {
+    test.setTimeout(120_000);
+    const target = await inviteUser(superAdmin, 't592r', 'editor');
+    const owner = await signInAs(browser, target);
+    const { secret } = await enroll(owner);
+
+    const reset = await openResetLink(browser, target.email, 2);
+    await capture(reset, '11-reset-password-minta-kode');
+    await reset.getByLabel('Kode 6 digit').fill(totpCode(secret));
+    await reset.getByRole('button', { name: 'Verifikasi' }).click();
+    const password = `${target.password}-baru`;
+    await saveNewPassword(reset, password);
+
+    const again = await signInAs(browser, { ...target, password });
+    await expect(again.getByRole('heading', { name: 'Verifikasi dua langkah' })).toBeVisible();
   });
 });

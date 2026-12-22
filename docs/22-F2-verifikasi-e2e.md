@@ -113,7 +113,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 
 - [ ] T-513 · Performa dan perangkat nyata — angka HP sungguhan, uji browser manual (M) · TC-HRD-05, 06 → `e2e/evidence/T-513/`
 - [ ] T-535 · Riwayat lisensi — pergantian lisensi berurutan di tabel · TC-ADM-08 → `e2e/evidence/T-535/`
-- [ ] T-592 · 2FA dan SSO — 2FA wajib per role, kode cadangan, reset, OIDC dan LDAP uji · TC-OPS-06 s.d. 08, TC-SEC-71 → `e2e/evidence/T-592/`
+- [ ] T-592 · 2FA dan SSO — 2FA wajib per role, kode cadangan, reset, OIDC dan LDAP uji · TC-OPS-06 s.d. 08, 20, 21, TC-SEC-71 → `e2e/evidence/T-592/`
 - [ ] T-595 · Vendor Portal — setujui trial dari Admin klien, lisensi lolos aktivasi, kunci privat tidak di database · TC-OPS-14, 15 → `e2e/evidence/T-595/`
 - [x] T-597 · Monitoring server — backup gagal 2×, disk, sertifikat → peringatan halaman dan email · TC-OPS-17, TC-SEC-76 → `e2e/evidence/T-597/`
 - [x] T-598 · Notifikasi email — preferensi per jenis, berhenti berlangganan, pengingat lisensi · TC-OPS-18, 19 → `e2e/evidence/T-598/`
@@ -161,6 +161,7 @@ titik asal dicetak lalu alamat QR-nya membuka rute yang sama.
 - [ ] T-551 · Aturan jalur dan bobot — satu arah, jam buka, preferensi konektor · TC-NVX-01 s.d. 03 → `e2e/evidence/T-551/`
 - [x] T-556 · Embed, minimap, peta privat — iframe di halaman lain, venue privat ditolak tanpa login · TC-NVX-10, 11, TC-SEC-75 → `e2e/evidence/T-556/`
 - [ ] T-557 · Jalur terbatas — umum tidak lewat jalur terbatas, staf lebih pendek, graf terlindungi · TC-NVX-12 s.d. 15, TC-SEC-74 → `e2e/evidence/T-557/`
+- [x] T-557d · SSO di Visitor — kembali ke tautan yang sama, 2FA tetap diminta, tidak di Info Point · TC-NVX-16, 17 → `e2e/evidence/T-557d/`
 - [ ] T-555 · Keselamatan dan mode teks — lapisan keselamatan, rute ke pintu keluar, axe, pembaca layar · TC-NVX-08, 09 → `e2e/evidence/T-555/`
 - [ ] T-561 · Pairing dan status perangkat — kode sekali pakai, offline ≤ 2 menit, reload · TC-DEV-01 s.d. 03, TC-SEC-77 → `e2e/evidence/T-561/`
 - [ ] T-562 · Shell Windows (WPF) — boot ke Info Point, pulih setelah crash (M) · TC-DEV-04 → `e2e/evidence/T-562/`
