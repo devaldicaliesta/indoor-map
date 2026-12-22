@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import { sql } from './license';
 
 /** Isian `datetime-local` untuk `minutes` menit lagi di zona waktu venue. */
-function venueLocal(minutes: number, timeZone: string) {
+export function venueLocal(minutes: number, timeZone: string) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     hourCycle: 'h23',

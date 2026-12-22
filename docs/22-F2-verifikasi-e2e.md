@@ -144,11 +144,12 @@ di log audit.
 - [x] T-554 · Konten multi-bahasa — EN tampil, kosong jatuh ke ID · TC-NVX-07 → `e2e/evidence/T-554/`
 - [x] T-573 · Penguatan CMS — pustaka media, edit massal 100 lokasi + undo, dasbor · TC-PAR-08 s.d. 10, TC-SEC-78 → `e2e/evidence/T-573/`
 
-**Alur gabungan F2.3** (`admin/f2/F2.3-alur-gabungan.spec.ts`): Editor mengunggah denah, menekan
-Scan, mengimpor ruang, memberi ikon dari pustaka, dan menaruh satu objek 3D. Admin membuat event
-di salah satu ruang lalu publish. Di Visitor, event tampil, rute ke sana menampilkan estimasi
-waktu, dan dasbor analitik mencatat pencarian dan rute itu. Papan QR titik asal dicetak lalu
-QR-nya membuka rute yang sama.
+**Alur gabungan F2.3** (`license/f2/F2.3-alur-gabungan.spec.ts`, proyek serial karena mengubah
+lisensi dan analitik instalasi; butuh `cad-converter`): Admin mengunggah denah dan membuat jenis
+fasilitas berikon pustaka. Editor menekan Scan, mengimpor ruang, menaruh fasilitas itu dan satu
+objek 3D. Admin membuat event di salah satu ruang lalu publish. Di Visitor, event tampil, rute ke
+sana menampilkan estimasi waktu, dan dasbor analitik mencatat pencarian dan rute itu. Papan QR
+titik asal dicetak lalu alamat QR-nya membuka rute yang sama.
 
 ### F2.4 · Enterprise dan integrasi
 

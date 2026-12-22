@@ -1,35 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { FloorId } from '@indoor/domain';
 import type { APIRequestContext } from '@playwright/test';
 import { ACCOUNTS } from '../../accounts';
 import { env } from '../../env';
-import { expect, TEST_CENTER, test } from '../../fixtures';
+import { expect, test } from '../../fixtures';
 import { AdminShell } from '../../pages/admin-shell';
 import { EditorPage } from '../../pages/editor-page';
 import { currentLicenseId, devLicenseFile, restoreLicense } from '../../support/license';
+import { SCAN_PLAN, scanPlanCorners } from '../../support/scan-plan';
 
 const shot = (name: string) => `evidence/T-548/${name}.png`;
-const PLAN = fileURLToPath(
-  new URL('../../../services/cad-converter/tests/fixtures/medium.png', import.meta.url),
-);
 const PLAN_ROOMS = 8;
-const PX_PER_M = 40;
 const cadUrl = (process.env.VITE_CAD_CONVERTER_URL ?? '').replace(/\/+$/, '');
-
-function cornersAroundCenter(widthPx: number, heightPx: number): [number, number][] {
-  const mPerDegLat = 111_195.08;
-  const mPerDegLng = mPerDegLat * Math.cos((TEST_CENTER[1] * Math.PI) / 180);
-  const halfW = widthPx / PX_PER_M / mPerDegLng / 2;
-  const halfH = heightPx / PX_PER_M / mPerDegLat / 2;
-  const [x, y] = TEST_CENTER;
-  return [
-    [x - halfW, y + halfH],
-    [x + halfW, y + halfH],
-    [x + halfW, y - halfH],
-    [x - halfW, y - halfH],
-  ];
-}
 
 async function superAdminToken(request: APIRequestContext): Promise<string> {
   const response = await request.post(`${env.supabaseUrl}/auth/v1/token?grant_type=password`, {
@@ -66,10 +48,10 @@ test.describe('T-548 Scan otomatis denah gambar', () => {
       await devLicenseFile({ features: ['3d', 'info_point', 'cad_import'] }),
     );
     const plan = await superAdmin.floorPlans.upload(floor.id as FloorId, {
-      source: new File([readFileSync(PLAN)], 'denah-gf.png', { type: 'image/png' }),
+      source: new File([readFileSync(SCAN_PLAN)], 'denah-gf.png', { type: 'image/png' }),
     });
     await superAdmin.floorPlans.savePlacement(plan.id, {
-      corners: cornersAroundCenter(1800, 1200),
+      corners: scanPlanCorners(),
       opacity: 0.6,
     });
 
@@ -141,7 +123,7 @@ test.describe('T-548 Scan otomatis denah gambar', () => {
 
     const response = await request.post(`${cadUrl}/scan`, {
       headers: { Authorization: `Bearer ${await superAdminToken(request)}` },
-      data: readFileSync(PLAN),
+      data: readFileSync(SCAN_PLAN),
     });
     expect(response.status()).toBe(403);
     expect(await response.json()).toMatchObject({ code: 'feature_locked' });
