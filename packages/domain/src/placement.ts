@@ -268,3 +268,24 @@ export function idleSlideOrder<E, A>(events: readonly E[], ads: readonly A[]): (
   }
   return slides;
 }
+
+/** Baris `placement_facts`: dijumlahkan atas rentang tanggal dan disaring ambang anonimitas. */
+export interface PlacementFact {
+  metric: string;
+  placementId: string;
+  count: number;
+}
+
+export interface PlacementCount {
+  /** `null` = di bawah ambang anonimitas; server tidak membedakannya dari nol. */
+  views: number | null;
+  clicks: number | null;
+}
+
+export function placementCounts(facts: readonly PlacementFact[]): (id: string) => PlacementCount {
+  const counts = new Map(facts.map((f) => [`${f.metric}:${f.placementId}`, f.count]));
+  return (id) => ({
+    views: counts.get(`placement_view:${id}`) ?? null,
+    clicks: counts.get(`placement_click:${id}`) ?? null,
+  });
+}

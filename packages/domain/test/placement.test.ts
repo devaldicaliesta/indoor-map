@@ -9,6 +9,7 @@ import {
   type Placement,
   type PlacementInput,
   pickPlacements,
+  placementCounts,
   validatePlacementInput,
   validateRejectReason,
 } from '../src';
@@ -240,5 +241,18 @@ describe('idleSlideOrder', () => {
     expect(idleSlideOrder(['e1'], ['a1', 'a2', 'a3'])).toEqual(['e1', 'a1', 'a2', 'a3']);
     expect(idleSlideOrder([], ['a1'])).toEqual(['a1']);
     expect(idleSlideOrder(['e1', 'e2'], [])).toEqual(['e1', 'e2']);
+  });
+});
+
+describe('placementCounts', () => {
+  it('angka per iklan; yang disaring ambang menjadi null, bukan nol', () => {
+    const counts = placementCounts([
+      { metric: 'placement_view', placementId: 'a', count: 12 },
+      { metric: 'placement_click', placementId: 'a', count: 5 },
+      { metric: 'placement_view', placementId: 'b', count: 7 },
+    ]);
+    expect(counts('a')).toEqual({ views: 12, clicks: 5 });
+    expect(counts('b')).toEqual({ views: 7, clicks: null });
+    expect(counts('c')).toEqual({ views: null, clicks: null });
   });
 });

@@ -59,4 +59,11 @@ export function usePlacementMutations(venueId: VenueId) {
   };
 }
 
+export function usePlacementFacts(venueId: VenueId, from: string, to: string) {
+  return useQuery({
+    queryKey: ['analytics', 'placements', venueId, from, to],
+    queryFn: () => data.analytics.placementFacts(venueId, from, to),
+  });
+}
+
 export const placementImageUrl = (path: string) => data.placements.imageUrl(path);

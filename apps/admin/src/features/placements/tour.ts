@@ -2,7 +2,7 @@ import type { AdminTour } from '../../app/tour';
 
 export const PLACEMENTS_TOUR: AdminTour = {
   id: 'placements',
-  version: 1,
+  version: 2,
   steps: [
     {
       title: 'Iklan & Sponsor',
@@ -23,6 +23,13 @@ export const PLACEMENTS_TOUR: AdminTour = {
       title: 'Menunggu persetujuan',
       description:
         'Iklan yang diajukan Editor menunggu di sini. Setujui, atau tolak dengan alasan yang terlihat oleh Editor.',
+      side: 'bottom',
+    },
+    {
+      target: 'placements-tab-report',
+      title: 'Laporan',
+      description:
+        'Jumlah tayang dan klik setiap iklan dalam periode yang dipilih, untuk dilaporkan ke pengiklan.',
       side: 'bottom',
     },
     {

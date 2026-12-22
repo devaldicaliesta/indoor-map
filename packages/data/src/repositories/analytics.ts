@@ -3,6 +3,7 @@ import {
   type AnalyticsFact,
   type CrowdFact,
   type LocalizedText,
+  type PlacementFact,
   trimTrailingSlashes,
   type VenueId,
 } from '@indoor/domain';
@@ -25,6 +26,8 @@ export interface AnalyticsRepository {
   facts(venueId: VenueId, from: string, to: string): Promise<AnalyticsFact[]>;
   /** Data keramaian atas seluruh rentang; angka di bawah ambang anonimitas tidak pernah ada. */
   crowdFacts(venueId: VenueId, from: string, to: string): Promise<CrowdFact[]>;
+  /** Tayang dan klik per iklan yang mencapai ambang anonimitas; iklan lain tidak punya baris. */
+  placementFacts(venueId: VenueId, from: string, to: string): Promise<PlacementFact[]>;
 }
 
 const DISABLED: AnalyticsConfig = { enabled: false, notice: { id: '', en: '' } };
@@ -88,6 +91,19 @@ export function createAnalyticsRepository(
       return (data ?? []).map((row) => ({
         metric: row.metric,
         key: row.key,
+        count: Number(row.count),
+      }));
+    },
+    async placementFacts(venueId, from, to) {
+      const { data, error } = await db.rpc('placement_facts', {
+        p_venue: venueId,
+        p_from: from,
+        p_to: to,
+      });
+      if (error) throw toDataError(error);
+      return (data ?? []).map((row) => ({
+        metric: row.metric,
+        placementId: row.key,
         count: Number(row.count),
       }));
     },
