@@ -109,6 +109,9 @@ test.describe('T-624a Iklan dan sponsor di Visitor', () => {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer sponsored');
       await expect(page.getByText('Draf Iklan')).toHaveCount(0);
+      // Rasio gambar sama dengan pratinjau Admin (16:9), jadi tidak ada bagian yang terpotong.
+      const imageBox = await banner.locator('img').boundingBox();
+      expect((imageBox?.width ?? 0) / (imageBox?.height ?? 1)).toBeCloseTo(16 / 9, 1);
       // Banner di panel kiri, bukan di atas peta.
       const bannerBox = await banner.boundingBox();
       const mapBox = await visitor.map.boundingBox();
