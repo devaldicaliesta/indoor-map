@@ -47,6 +47,15 @@ describe.runIf(url && anonKey && serviceKey && mailpit)(
       for (const id of created) await service.auth.admin.deleteUser(id);
     });
 
+    it('kode di balik tautan reset cukup panjang: GoTrue tidak membatasi tebakan', async () => {
+      const email = `kode-${randomUUID().slice(0, 8)}@auth-email.test`;
+      const { data: user, error } = await service.auth.admin.createUser({ email });
+      if (error) throw error;
+      created.push(user.user.id);
+      const { data } = await service.auth.admin.generateLink({ type: 'recovery', email });
+      expect(data.properties?.email_otp).toMatch(/^\d{10}$/);
+    });
+
     it('tautan reset password dikirim hook auth-email dan membuka sesi pemulihan', async () => {
       const email = `reset-${randomUUID().slice(0, 8)}@auth-email.test`;
       const { data, error } = await service.auth.admin.createUser({

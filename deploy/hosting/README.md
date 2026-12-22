@@ -191,6 +191,8 @@ aktivitas (ditangani langkah 7).
      Batas Gmail tetap ±500 email per hari (NFR-HT-05).
    - **Authentication → Multi-Factor → TOTP (App Authenticator)**: *Enabled* (gratis di paket
      Free; hanya MFA telepon yang berbayar). Dibutuhkan dasbor vendor dan 2FA Admin.
+   - **Authentication → Providers → Email → Email OTP length**: **10** (sama dengan lokal dan paket
+     on-premise; pengguna memakai tautan, bukan kodenya).
    - **Authentication → Providers → Email → Minimum password length**: **12** (sama dengan
      `minimum_password_length` lokal dan form Admin). *Leaked password protection* (HaveIBeenPwned)
      dan **Authentication → Sessions** (*Inactivity timeout* 30 menit, *Time-box* 12 jam) hanya
