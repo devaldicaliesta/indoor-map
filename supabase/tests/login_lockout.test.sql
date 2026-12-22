@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('d0000000-0000-4000-8000-000000000001', 'kunci@login.test'),
@@ -65,6 +65,11 @@ select is(
   pg_temp.attempt('d0000000-0000-4000-8000-000000000001', true) ->> 'decision',
   'reject',
   'Percobaan ke-6 dengan password benar tetap ditolak selama terkunci'
+);
+select is(
+  pg_temp.attempt('d0000000-0000-4000-8000-000000000001', false) ->> 'should_logout_user',
+  'false',
+  'Orang lain yang mengunci akun tidak mengeluarkan sesi pemiliknya'
 );
 select is(
   pg_temp.attempt('d0000000-0000-4000-8000-000000000001', true) ->> 'message',
@@ -134,8 +139,8 @@ select is(
 select is(
   (select count(*)::int from public.audit_events
    where user_id = 'd0000000-0000-4000-8000-000000000001' and action = 'login_failed'),
-  12,
-  'Setiap gagal login dicatat (5 + 5 password salah, 2 saat terkunci)'
+  13,
+  'Setiap gagal login dicatat (5 + 5 password salah, 3 saat terkunci)'
 );
 select is(
   (select count(*)::int from public.audit_events

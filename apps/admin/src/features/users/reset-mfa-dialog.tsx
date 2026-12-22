@@ -31,10 +31,10 @@ export function ResetMfaDialog({ profile, onClose }: { profile: Profile; onClose
         <DialogHeader>
           <DialogTitle>Reset verifikasi dua langkah {profile.fullName}?</DialogTitle>
           <DialogDescription>
-            Aplikasi autentikator dan kode cadangan akun ini dilepas, dan semua sesinya dikeluarkan.
-            Bila role-nya wajib 2FA, ia mendaftarkan aplikasi baru saat masuk berikutnya. Pastikan
-            dulu bahwa yang meminta memang pemilik akun, misalnya lewat telepon atau tatap muka.
-            Bila password-nya mungkin bocor, nonaktifkan akun ini dulu sampai password diganti.
+            Aplikasi autentikator, kode cadangan, dan password akun ini tidak berlaku lagi, dan
+            semua sesinya dikeluarkan. Pemiliknya membuat password baru lewat "Lupa password?" di
+            halaman masuk (kecuali akun SSO), jadi pengiriman email harus berfungsi. Pastikan dulu
+            bahwa yang meminta memang pemilik akun, misalnya lewat telepon atau tatap muka.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -35,13 +35,13 @@ export interface MfaRepository {
   generateRecoveryCodes(): Promise<string[]>;
   recoveryCodesLeft(): Promise<number>;
   /**
-   * Masuk dengan kode cadangan: aplikasi autentikator lama dilepas. `false` untuk kode salah atau
-   * sudah dipakai.
+   * Masuk dengan kode cadangan: aplikasi autentikator lama dilepas, password lama dan sesi lain
+   * dibatalkan. `false` untuk kode salah atau sudah dipakai.
    */
   recover(code: string): Promise<boolean>;
   /** Super Admin: pengguna yang sudah memakai 2FA. */
   enabledUserIds(): Promise<Set<UserId>>;
-  /** Super Admin: melepas 2FA pengguna lain dan mengeluarkan semua sesinya. */
+  /** Super Admin: melepas 2FA pengguna lain, membatalkan password dan semua sesinya. */
   resetForUser(userId: UserId): Promise<void>;
 }
 
@@ -123,6 +123,7 @@ export function createMfaRepository(db: Db): MfaRepository {
         roleRequired: row.role_required,
         hasTotp: row.has_totp,
         satisfied: row.satisfied,
+        passwordMissing: row.password_missing,
       };
     },
 

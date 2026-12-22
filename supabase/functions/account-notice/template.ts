@@ -69,8 +69,8 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
           greeting,
           `Verifikasi dua langkah akun ${PRODUCT} Anda dikunci selama 15 menit karena kode yang salah dimasukkan 5 kali.`,
           'Jika itu Anda, tunggu 15 menit lalu masukkan kode terbaru dari aplikasi autentikator.',
-          'Jika bukan Anda, orang itu sudah tahu password Anda atau bisa membuka email Anda. Minta Super Admin menonaktifkan akun Anda sementara. Setelah 15 menit, ganti password lewat "Lupa password?" dengan kode dari aplikasi autentikator, lalu minta akun diaktifkan lagi.',
-          'Jangan pakai kode cadangan sebelum password diganti: kode cadangan melepas verifikasi dua langkah, sehingga orang itu bisa masuk dengan password saja. Bila Anda masuk dengan SSO, ganti password akun kantor Anda.',
+          'Jika bukan Anda, orang itu sudah tahu password Anda atau bisa membuka email Anda. Pastikan email Anda aman, lalu segera buat password baru lewat "Lupa password?" di halaman masuk. Selama kode aplikasi masih terkunci, pakai kode cadangan, lalu pasang lagi aplikasi autentikator.',
+          'Bila Anda masuk dengan SSO, ganti dulu password akun kantor Anda. Beri tahu juga Super Admin.',
         ],
       };
     case 'backup_failed': {

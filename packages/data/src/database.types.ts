@@ -2927,6 +2927,7 @@ export type Database = {
         Returns: {
           aal: string;
           has_totp: boolean;
+          password_missing: boolean;
           required: boolean;
           role_required: boolean;
           satisfied: boolean;

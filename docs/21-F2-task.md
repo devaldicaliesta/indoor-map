@@ -1007,6 +1007,11 @@ venue yang sudah ada mati sampai Admin menyalakannya.
 > - **T-592c · Batas percobaan kode:** 5 kode 2FA salah mengunci aplikasi autentikator 15 menit
 >   (hook Auth), dan "Lupa password?" meminta kode bila 2FA aktif. TC-OPS-20, 21. Bergantung pada
 >   T-592a.
+> - **T-592d · Pemulihan membatalkan password:** kode cadangan dan reset 2FA ikut membatalkan password
+>   lama dan sesi lain, token sesi yang dicabut langsung ditolak database. TC-OPS-06, 07, 20.
+>   Bergantung pada T-592c.
+> - **T-592e · Kode email Auth 10 digit:** kode di balik tautan reset dan undangan tidak bisa ditebak
+>   habis selama masa berlakunya.
 >
 > Kriteria "Selesai jika" di bawah berlaku untuk gabungan keduanya.
 

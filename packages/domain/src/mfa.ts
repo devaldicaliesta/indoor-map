@@ -7,14 +7,17 @@ export interface MfaState {
   hasTotp: boolean;
   /** Sesi sudah memenuhi kewajiban (aal2, atau memang tidak wajib). */
   satisfied: boolean;
+  /** Akun password tanpa password: dibatalkan pemulihan 2FA, atau undangan yang belum selesai. */
+  passwordMissing: boolean;
 }
 
-export type MfaGateStep = 'ok' | 'verify' | 'enroll';
+export type MfaGateStep = 'ok' | 'verify' | 'password' | 'enroll';
 
 /** Layar yang dibutuhkan sebelum Admin terbuka. Server tetap menolak data sampai terpenuhi. */
 export function mfaGateStep(state: MfaState): MfaGateStep {
-  if (state.satisfied) return 'ok';
-  return state.hasTotp ? 'verify' : 'enroll';
+  if (!state.satisfied && state.hasTotp) return 'verify';
+  if (state.passwordMissing) return 'password';
+  return state.satisfied ? 'ok' : 'enroll';
 }
 
 /** 2FA yang diwajibkan role tidak bisa dimatikan sendiri; hanya direset Super Admin. */

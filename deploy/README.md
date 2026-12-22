@@ -467,6 +467,25 @@ docker compose --env-file .env restart web
 
 `demo.sh` hanya untuk server demo penjualan vendor; jangan dijalankan di server klien.
 
+### Super Admin tidak bisa masuk dan email tidak terkirim
+
+"Lupa password?" butuh SMTP yang diatur di Admin. Bila satu-satunya Super Admin kehilangan password
+sebelum SMTP berfungsi (misalnya halaman "Buat password baru" ditutup setelah memakai kode cadangan),
+pengelola server memasang password sementara dari server:
+
+```sh
+cd /opt/panduarah
+. ./lib.sh && load_env
+read -rp 'Email Super Admin: ' email && read -rsp 'Password sementara: ' sandi && echo
+psql_db -v email="$email" -v sandi="$sandi" <<'SQL'
+update auth.users set encrypted_password = extensions.crypt(:'sandi', extensions.gen_salt('bf', 10))
+where email = lower(:'email') returning email;
+SQL
+```
+
+Email yang tercetak berarti berhasil. Masuk, atur SMTP di Pengaturan → Sistem, lalu ganti password
+sementara itu lewat "Lupa password?".
+
 ## Bagian 3 · Server Windows (lewat VM Ubuntu)
 
 Paket instalasi berjalan di Linux. Di server Windows, PanduArah dipasang di dalam **VM Ubuntu
