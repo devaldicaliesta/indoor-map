@@ -201,7 +201,8 @@ Data keramaian didahulukan (keputusan pemilik 2026-12-17).
 - [x] T-625a · Tayang dan klik iklan tercatat — sekali per sesi tab, opt-out · TC-ADS-12 → `e2e/evidence/T-625a/`
 - [x] T-625b · Laporan tayang dan klik di Admin — ambang k · TC-ADS-12 → `e2e/evidence/T-625b/`
 
-**Alur gabungan F2.6** (`admin/f2/F2.6-alur-gabungan.spec.ts`): beberapa pengunjung uji mencari
+**Alur gabungan F2.6** (`license/f2/F2.6-alur-gabungan.spec.ts`, proyek serial karena mengubah
+pengaturan analitik instalasi): beberapa pengunjung uji mencari
 dan menghitung rute di Visitor; tab Keramaian menampilkan lokasi dan ruas yang cocok, dan sel di
 bawah ambang tidak tampil. Editor mengajukan iklan untuk satu lokasi, Admin menyetujuinya, lalu
 Visitor menampilkannya berlabel dan laporan tayang bertambah satu.
