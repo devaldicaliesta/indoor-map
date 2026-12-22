@@ -31,4 +31,3 @@ berturut-turut tanpa retry. Ambang anonimitas diatur 3 agar cukup tiga pengunjun
 - Belum ada catatan uji beban smoke, normal, puncak, dan lonjakan untuk rilis ini. Skenario
   Visitor k6 sudah mengirim ruas rute, tetapi belum membaca iklan (`live_placements`, tiap menit
   per pengunjung) atau mengirim tayang iklan.
-- Spec alur gabungan F2.1 s.d. F2.5 belum ditulis.
