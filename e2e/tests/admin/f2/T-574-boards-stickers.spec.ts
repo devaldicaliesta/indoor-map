@@ -1,32 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { deepLinkUrl, type LocationId, type Venue } from '@indoor/domain';
 import type { Page } from '@playwright/test';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { AdminShell } from '../../../pages/admin-shell';
 import { sql } from '../../../support/license';
+import { pdfText } from '../../../support/pdf-text';
 
 const evidence = (name: string) => `evidence/T-574/${name}`;
-
-async function pdfText(path: string) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const document = await pdfjs.getDocument({
-    data: new Uint8Array(readFileSync(path)),
-    disableFontFace: true,
-  }).promise;
-  const pages: { width: number; height: number; strings: string[] }[] = [];
-  for (let index = 1; index <= document.numPages; index++) {
-    const page = await document.getPage(index);
-    const [, , width = 0, height = 0] = page.view;
-    const content = await page.getTextContent();
-    pages.push({
-      width: Math.round(width),
-      height: Math.round(height),
-      strings: content.items.flatMap((item) => ('str' in item ? [item.str] : [])),
-    });
-  }
-  return pages;
-}
 
 async function download(page: Page, button: string, file: string) {
   const downloading = page.waitForEvent('download');

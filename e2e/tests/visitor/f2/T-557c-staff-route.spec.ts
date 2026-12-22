@@ -1,40 +1,12 @@
-import { restrictedGraphPath, type Snapshot, type Venue } from '@indoor/domain';
-import {
-  buildRouteGraph,
-  planRoute,
-  type RoutePlace,
-  type RoutePlan,
-  roundStepDistance,
-} from '@indoor/routing';
-import type { Page } from '@playwright/test';
+import { restrictedGraphPath, type Venue } from '@indoor/domain';
+import { buildRouteGraph, planRoute, type RoutePlace, roundStepDistance } from '@indoor/routing';
 import { ACCOUNTS } from '../../../accounts';
 import { env } from '../../../env';
 import { expect, test } from '../../../fixtures';
 import { VisitorPage } from '../../../pages/visitor-page';
+import { shownDistance, walkedEdgeIds } from '../../../support/visitor-route';
 
 const shot = (name: string) => `evidence/T-557c/${name}.png`;
-
-/** Edge jalur yang dilewati rute (pasangan node berurutan di `path`). */
-function walkedEdgeIds(snapshot: Snapshot, plan: RoutePlan): string[] {
-  if (!plan.ok) throw new Error(`rute awal gagal: ${plan.reason}`);
-  const path = plan.route.path;
-  return path.slice(1).flatMap((to, i) => {
-    const from = path[i] as string;
-    const edge = snapshot.graph.edges.find(
-      (e) => (e.from === from && e.to === to) || (e.from === to && e.to === from),
-    );
-    return edge ? [edge.id] : [];
-  });
-}
-
-/** Jarak di ringkasan rute, atau `null` bila rute gagal (pesan alasan tampil). */
-async function shownDistance(page: Page): Promise<number | null> {
-  const route = page.getByRole('region', { name: 'Rute' });
-  const distance = route.getByTestId('route-distance');
-  await expect(distance.or(route.getByRole('alert'))).toBeVisible({ timeout: 20_000 });
-  if (!(await distance.isVisible())) return null;
-  return Number(((await distance.textContent()) ?? '').replace(/\D/g, ''));
-}
 
 test.describe('T-557c Rute staf di Visitor', () => {
   test('TC-NVX-12/14, TC-SEC-74: umum tidak lewat jalur terbatas, staf lewat; Info Point tetap publik', async ({

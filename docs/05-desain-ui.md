@@ -49,7 +49,7 @@ Mappedin adalah acuan produk terdekat. Ambil **pola tata letak dan alur interaks
 
 **Iklan dan sponsor (Visitor, T-624a)**
 - Label `AdLabel` (`packages/ui`): kotak kecil bergaris `--ink`, huruf tebal 12 px, teks Iklan/Sponsor (EN: Ad/Sponsored). Tidak punya varian tersembunyi; Admin memakainya di pratinjau kartu.
-- Banner: kartu bergaris di panel kiri (desktop) atau bottom sheet (HP) di bawah chip, hanya saat tidak ada daftar, detail, pencarian, atau rute. Urutan: label + "Dari <pengiklan>", gambar 3 : 1, judul, ringkasan, tombol **Lihat lokasi** (sekunder) dan tautan **Kunjungi situs** (tab baru).
+- Banner: kartu bergaris di panel kiri (desktop) atau bottom sheet (HP) di bawah chip, hanya saat tidak ada daftar, detail, pencarian, atau rute. Urutan: label + "Dari <pengiklan>", gambar 16 : 9 (sama dengan pratinjau Admin), judul, ringkasan, tombol **Lihat lokasi** (sekunder) dan tautan **Kunjungi situs** (tab baru).
 - Sponsor pencarian: satu baris seperti hasil cari, di atas daftar dan dipisah garis; jumlah hasil hanya menghitung hasil organik.
 - Lokasi unggulan: `AdLabel` di samping nama di daftar dan profil; di peta cincin `--signal` dengan teks label di atasnya (tidak kalah tabrakan label).
 - Info Point (T-624b): slide iklan bersusunan sama dengan slide event playlist; `AdLabel` 20 px + "Dari <pengiklan>" menggantikan lencana jenis event. QR hanya rute dari Info Point ke lokasi tujuan iklan; tanpa lokasi, tanpa QR. Tautan luar iklan tidak pernah tampil di layar umum.

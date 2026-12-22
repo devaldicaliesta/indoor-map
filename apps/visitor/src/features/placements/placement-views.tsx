@@ -94,7 +94,7 @@ function Banner({ placement }: { placement: Placement }) {
           src={data.placements.imageUrl(placement.imagePath)}
           alt=""
           loading="lazy"
-          className="aspect-[3/1] w-full rounded-sm object-cover"
+          className="aspect-video w-full rounded-sm object-cover"
         />
       ) : null}
       <p className="font-bold">{title}</p>

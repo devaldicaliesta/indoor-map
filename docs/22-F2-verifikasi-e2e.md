@@ -105,7 +105,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 1. Calon klien membuka landing page dan mengirim form trial (Mailpit menerima dua email).
 2. Instalasi baru membuka `/aktivasi`, menyetujui EULA, lalu menekan **Mulai trial**.
 3. Super Admin pertama dibuat, banner "Trial — sisa 14 hari" tampil, dan tur halaman muncul.
-4. Venue dibuat sampai batas lantai trial, lalu lantai ke-7 ditolak.
+4. Lantai ditambah sampai batas trial, lalu lantai ke-7 ditolak.
 5. Lisensi berbayar dipasang: batas terangkat, data trial utuh.
 6. Visitor menampilkan nama dan logo PanduArah atau logo venue.
 
@@ -122,9 +122,11 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 - [x] T-607 · Uji beban dan kapasitas — skenario k6 normal, puncak, lonjakan, ketahanan, titik batas, kelebihan beban; panduan ukuran server (M) · TC-LOAD-01 s.d. 17 → `e2e/evidence/T-607/`
 - [x] T-606 · Materi pelatihan — modul, video, lembar ringkas per peran (M) · TC-KOM-07 → `e2e/evidence/T-606/`
 
-**Alur gabungan F2.2** (`admin/f2/F2.2-alur-gabungan.spec.ts`): Admin dengan 2FA wajib masuk
-memakai kode TOTP, menerima pengingat lisensi H-7 di Mailpit, lalu Super Admin melihat peringatan
-backup gagal di Kesehatan sistem. Semua peristiwa tercatat di log audit.
+**Alur gabungan F2.2** (`license/f2/F2.2-alur-gabungan.spec.ts`, proyek serial karena mengubah
+pengaturan instalasi): Super Admin mewajibkan 2FA dan menerima email pengingat lisensi H-7 di
+Mailpit. Admin masuk memakai kode TOTP dan melihat banner lisensi, lalu Super Admin melihat
+peringatan backup gagal di Kesehatan sistem. Perubahan pengaturan, lisensi, 2FA, dan login tercatat
+di log audit.
 
 ### F2.3 · Nilai jual utama
 
@@ -142,11 +144,12 @@ backup gagal di Kesehatan sistem. Semua peristiwa tercatat di log audit.
 - [x] T-554 · Konten multi-bahasa — EN tampil, kosong jatuh ke ID · TC-NVX-07 → `e2e/evidence/T-554/`
 - [x] T-573 · Penguatan CMS — pustaka media, edit massal 100 lokasi + undo, dasbor · TC-PAR-08 s.d. 10, TC-SEC-78 → `e2e/evidence/T-573/`
 
-**Alur gabungan F2.3** (`admin/f2/F2.3-alur-gabungan.spec.ts`): Editor mengunggah denah, menekan
-Scan, mengimpor ruang, memberi ikon dari pustaka, dan menaruh satu objek 3D. Admin membuat event
-di salah satu ruang lalu publish. Di Visitor, event tampil, rute ke sana menampilkan estimasi
-waktu, dan dasbor analitik mencatat pencarian dan rute itu. Papan QR titik asal dicetak lalu
-QR-nya membuka rute yang sama.
+**Alur gabungan F2.3** (`license/f2/F2.3-alur-gabungan.spec.ts`, proyek serial karena mengubah
+lisensi dan analitik instalasi; butuh `cad-converter`): Admin mengunggah denah dan membuat jenis
+fasilitas berikon pustaka. Editor menekan Scan, mengimpor ruang, menaruh fasilitas itu dan satu
+objek 3D. Admin membuat event di salah satu ruang lalu publish. Di Visitor, event tampil, rute ke
+sana menampilkan estimasi waktu, dan dasbor analitik mencatat pencarian dan rute itu. Papan QR
+titik asal dicetak lalu alamat QR-nya membuka rute yang sama.
 
 ### F2.4 · Enterprise dan integrasi
 
@@ -163,7 +166,8 @@ QR-nya membuka rute yang sama.
 - [ ] T-562 · Shell Windows (WPF) — boot ke Info Point, pulih setelah crash (M) · TC-DEV-04 → `e2e/evidence/T-562/`
 - [ ] T-523 · Windows Server langsung — instal, backup terjadwal, restore, upgrade-rollback (M) · TC-INS-05 → `e2e/evidence/T-523/`
 
-**Alur gabungan F2.4** (`admin/f2/F2.4-alur-gabungan.spec.ts`): staf masuk lewat SSO uji dengan
+**Alur gabungan F2.4** (`license/f2/F2.4-alur-gabungan.spec.ts`, proyek serial karena penyedia
+SSO berlaku untuk seluruh instalasi): staf masuk lewat SSO uji dengan
 role terpetakan, sistem uji mengubah jam operasional lewat API lalu publish, penerima webhook
 menerima peristiwa `publish` bertanda tangan sah, dan staf di Visitor mendapat rute lewat jalur
 terbatas, sedangkan pengunjung umum tidak.
@@ -201,7 +205,8 @@ Data keramaian didahulukan (keputusan pemilik 2026-12-17).
 - [x] T-625a · Tayang dan klik iklan tercatat — sekali per sesi tab, opt-out · TC-ADS-12 → `e2e/evidence/T-625a/`
 - [x] T-625b · Laporan tayang dan klik di Admin — ambang k · TC-ADS-12 → `e2e/evidence/T-625b/`
 
-**Alur gabungan F2.6** (`admin/f2/F2.6-alur-gabungan.spec.ts`): beberapa pengunjung uji mencari
+**Alur gabungan F2.6** (`license/f2/F2.6-alur-gabungan.spec.ts`, proyek serial karena mengubah
+pengaturan analitik instalasi): beberapa pengunjung uji mencari
 dan menghitung rute di Visitor; tab Keramaian menampilkan lokasi dan ruas yang cocok, dan sel di
 bawah ambang tidak tampil. Editor mengajukan iklan untuk satu lokasi, Admin menyetujuinya, lalu
 Visitor menampilkannya berlabel dan laporan tayang bertambah satu.

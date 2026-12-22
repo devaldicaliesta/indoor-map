@@ -3,50 +3,18 @@ import { EULA_VERSION } from '@indoor/domain';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
 import { DataTablePage } from '../../../pages/data-table';
-import { currentLicenseId, devLicenseFile, restoreLicense, sql } from '../../../support/license';
+import { freshInstallation } from '../../../support/fresh-installation';
+import { devLicenseFile, sql } from '../../../support/license';
 
 const shot = (name: string) => `evidence/T-602/${name}.png`;
 
 test.describe.configure({ mode: 'serial' });
-
-/** Instalasi baru: tanpa Super Admin aktif, tanpa lisensi, belum pernah menyetujui EULA. */
-function freshInstallation() {
-  const saved = sql(`select coalesce(json_agg(e), '[]') from public.eula_acceptances e;`);
-  const admins = sql(`
-    alter table public.profiles disable trigger profiles_guard_last_super_admin;
-    update public.profiles set is_active = false where role = 'super_admin' and is_active
-      returning user_id;
-    alter table public.profiles enable trigger profiles_guard_last_super_admin;`)
-    .split('\n')
-    .filter((line) => /^[0-9a-f-]{36}$/.test(line));
-  sql(`update public.licenses set is_current = false where is_current;
-       delete from public.eula_acceptances;`);
-  return () => {
-    if (admins.length) {
-      sql(`update public.profiles set is_active = true
-           where user_id in (${admins.map((id) => `'${id}'`).join(',')});`);
-    }
-    sql(`delete from public.eula_acceptances;
-         insert into public.eula_acceptances overriding system value
-         select * from json_populate_recordset(null::public.eula_acceptances, '${saved}'::json);`);
-  };
-}
 
 async function capture(page: Page, name: string) {
   await page.screenshot({ path: shot(name), fullPage: true });
 }
 
 test.describe('T-602 Persetujuan EULA saat aktivasi', () => {
-  let original = '';
-
-  test.beforeAll(() => {
-    original = currentLicenseId();
-  });
-
-  test.afterAll(() => {
-    restoreLicense(original);
-  });
-
   test('TC-KOM-03: aktivasi pertama wajib menyetujui EULA; persetujuan tercatat di audit', async ({
     page,
     superAdmin,
@@ -55,8 +23,8 @@ test.describe('T-602 Persetujuan EULA saat aktivasi', () => {
     // Berkas dari Super Admin seed dibuat sebelum akunnya dinonaktifkan.
     const refusedFile = await devLicenseFile();
     const license = await devLicenseFile({ client: 'RS EULA E2E' });
-    const restore = freshInstallation();
     const email = `eula-${Date.now().toString(36)}@e2e.test`;
+    const restore = freshInstallation(email);
     try {
       await page.goto('/login');
       await expect(page).toHaveURL(/\/aktivasi$/);
@@ -115,10 +83,6 @@ test.describe('T-602 Persetujuan EULA saat aktivasi', () => {
       await capture(page, '04-lisensi-berikutnya-tanpa-eula');
     } finally {
       restore();
-      sql(`
-        alter table public.profiles disable trigger profiles_guard_last_super_admin;
-        delete from auth.users where email = '${email}';
-        alter table public.profiles enable trigger profiles_guard_last_super_admin;`);
     }
   });
 });

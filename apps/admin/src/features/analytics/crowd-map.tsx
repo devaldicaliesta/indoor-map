@@ -51,6 +51,7 @@ export function CrowdMap({
   describe: (key: string) => string;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const framed = useRef<string | null>(null);
   const [map, setMap] = useState<MapInstance | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -60,11 +61,12 @@ export function CrowdMap({
     const center: LngLat = snapshot.venue.camera?.center ?? FALLBACK_CENTER;
     const instance = createMap(element, { center, zoom: 18 });
     // Status gambar untuk test E2E; ditulis langsung ke elemen agar tidak memicu render.
+    // `idle` pertama datang saat peta masih kosong, sebelum data lantai dipasang.
     instance.on('dataloading', () => {
       element.dataset.map = 'loading';
     });
     instance.on('idle', () => {
-      element.dataset.map = 'idle';
+      if (framed.current) element.dataset.map = 'idle';
     });
     instance.on('mousemove', (e) => {
       const { x, y } = e.point;
@@ -84,7 +86,6 @@ export function CrowdMap({
   }, [snapshot]);
 
   const features = useMemo(() => floorFeatures(snapshot, floorIds), [snapshot, floorIds]);
-  const framed = useRef<string | null>(null);
   useEffect(() => {
     if (!map) return;
     setFloorData(map, features);

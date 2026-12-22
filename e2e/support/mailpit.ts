@@ -39,6 +39,11 @@ async function search(to: string, subject?: string): Promise<MailpitSummary[]> {
   return ((await response.json()) as { messages: MailpitSummary[] }).messages;
 }
 
+/** Jumlah email untuk alamat dan subjek itu saat ini. */
+export async function countMails(to: string, subject: string): Promise<number> {
+  return (await search(to, subject)).length;
+}
+
 /**
  * Menunggu email ke-`count` (terbaru di depan) untuk alamat itu, lalu mengembalikan yang terbaru.
  * `subject` membatasi pada satu jenis email, karena penerima Editor/Admin juga bisa menerima

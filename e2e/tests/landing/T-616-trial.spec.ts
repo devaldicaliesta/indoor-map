@@ -1,27 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../../fixtures';
-import { sql } from '../../support/license';
+import { borrowTrialTemplate, fillTrialForm, removeTrialRequest } from '../../support/hosted-trial';
 import { waitForMail } from '../../support/mailpit';
 
 const shot = (name: string) => `evidence/T-616/${name}.png`;
-const TEMPLATE_SLUG = 'demo-kantor'; // jenis gedung "Perkantoran" (TRIAL_TEMPLATES)
 
 // T-616: dari landing sampai ruang kerja trial siap, lewat Edge Function dan email sungguhan
-// (FR-HT-01, FR-HT-02). Venue templat: venue demo kantor bila ada (`db:seed-demo`), selain itu
-// venue uji yang sudah terbit dipakai sementara sebagai templat.
+// (FR-HT-01, FR-HT-02).
 test.describe('T-616 Trial otomatis dari landing', () => {
   test('TC-HT-01/02 form → email verifikasi → tautan → ruang kerja siap', async ({
     page,
     publishedVenue,
   }) => {
-    const borrowed =
-      sql(`select count(*) from public.venues where slug = '${TEMPLATE_SLUG}'`) === '0';
-    if (borrowed) {
-      sql(`update public.venues set slug = '${TEMPLATE_SLUG}'
-           where id = '${publishedVenue.venue.id}'`);
-    }
-    sql(`insert into app.server_settings (key, value) values ('hosting_mode', 'true')
-           on conflict (key) do update set value = 'true'`);
+    const returnTemplate = borrowTrialTemplate(publishedVenue.venue.id);
     const tag = randomUUID().slice(0, 8);
     const email = `pemohon-${tag}@kantor-${tag}.co.id`;
     try {
@@ -39,14 +30,7 @@ test.describe('T-616 Trial otomatis dari landing', () => {
       await expect(trial.getByText('Wajib diisi.').first()).toBeVisible();
       await expect(trial.getByLabel('Email kantor')).toHaveAttribute('aria-invalid', 'true');
 
-      await trial.getByLabel('Nama lengkap').fill('Rina Wijaya');
-      await trial.getByLabel('Nama instansi atau gedung').fill(`Menara Landing ${tag}`);
-      await trial.getByLabel('Jabatan').fill('Manajer Fasilitas');
-      await trial.getByLabel('Email kantor').fill(email);
-      await trial.getByLabel('Telepon / WhatsApp').fill('+62 812 3456 7890');
-      await trial.getByLabel('Jenis gedung').selectOption('office');
-      await trial.getByLabel('Perkiraan luas lantai total').selectOption('lt5k');
-      await trial.getByRole('checkbox').check();
+      await fillTrialForm(trial, { email, institution: `Menara Landing ${tag}` });
       // Galat dari kiriman kosong hilang begitu kolomnya diisi.
       await expect(trial.getByText('Wajib diisi.')).toHaveCount(0);
       await trial.screenshot({ path: shot('01-form-trial') });
@@ -77,14 +61,8 @@ test.describe('T-616 Trial otomatis dari landing', () => {
       await page.goto(link ?? '');
       await expect(page.getByRole('heading', { name: 'Tautan tidak berlaku' })).toBeVisible();
     } finally {
-      sql(`delete from public.venues where id in (
-             select t.venue_id from hosting.trials t
-             join hosting.trial_requests r on r.id = t.request_id where r.email = '${email}');
-           delete from auth.users where email = '${email}';
-           delete from hosting.trial_requests where email = '${email}';`);
-      if (borrowed) {
-        sql(`update public.venues set slug = null where id = '${publishedVenue.venue.id}'`);
-      }
+      removeTrialRequest(email);
+      returnTemplate();
     }
   });
 });
