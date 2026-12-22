@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('e5930000-0000-4000-8000-000000000001', 'sa@api.test'),
@@ -212,6 +212,17 @@ select is((select status from public.webhook_deliveries where event = 'publish.c
   'setelah 6 percobaan pengiriman ditandai gagal');
 select is((select status from public.webhook_deliveries where event = 'closure.created'), 'pending',
   'hasil hanya dicatat untuk pengiriman yang sedang dikirim');
+
+-- Venue dihapus: lokasinya ikut terhapus dalam transaksi yang sama, webhook tetap terkirim.
+delete from public.webhook_deliveries;
+set constraints all deferred;
+select lives_ok($$ delete from public.venues where id = 'a5930000-0000-4000-8000-00000000000a';
+  set constraints all immediate $$, 'venue bisa dihapus saat ada webhook lokasi dan penutupan');
+select is((select jsonb_agg(distinct x ->> 'action')
+    from public.webhook_deliveries d, jsonb_array_elements(d.payload -> 'data' -> 'locations') x
+    where d.event = 'location.changed' and d.venue_id is null
+      and d.payload ->> 'venueId' = 'a5930000-0000-4000-8000-00000000000a'),
+  '["delete"]'::jsonb, 'penghapusan lokasi karena venue dihapus tetap dikirim');
 
 select * from finish();
 rollback;
