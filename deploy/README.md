@@ -476,9 +476,11 @@ pengelola server memasang password sementara dari server:
 ```sh
 cd /opt/panduarah
 . ./lib.sh && load_env
-read -rp 'Email Super Admin: ' email && read -rsp 'Password sementara: ' sandi && echo
+read -rp 'Email Super Admin: ' email
+read -rsp 'Password sementara: ' sandi; echo
 psql_db -v email="$email" -v sandi="$sandi" <<'SQL'
-update auth.users set encrypted_password = extensions.crypt(:'sandi', extensions.gen_salt('bf', 10))
+update auth.users
+set encrypted_password = extensions.crypt(:'sandi', extensions.gen_salt('bf', 10))
 where email = lower(:'email') returning email;
 SQL
 ```
@@ -600,11 +602,13 @@ Contoh Hyper-V (VM memakai IP tetap `192.168.100.10`, gateway `192.168.100.1`):
 
 ```powershell
 New-VMSwitch -Name "PanduArah-NAT" -SwitchType Internal
-New-NetIPAddress -IPAddress 192.168.100.1 -PrefixLength 24 -InterfaceAlias "vEthernet (PanduArah-NAT)"
+New-NetIPAddress -IPAddress 192.168.100.1 -PrefixLength 24 `
+  -InterfaceAlias "vEthernet (PanduArah-NAT)"
 New-NetNat -Name PanduArahNAT -InternalIPInterfaceAddressPrefix 192.168.100.0/24
 foreach ($port in 80, 443) {
-  Add-NetNatStaticMapping -NatName PanduArahNAT -Protocol TCP -ExternalIPAddress 0.0.0.0 `
-    -ExternalPort $port -InternalIPAddress 192.168.100.10 -InternalPort $port
+  Add-NetNatStaticMapping -NatName PanduArahNAT -Protocol TCP `
+    -ExternalIPAddress 0.0.0.0 -ExternalPort $port `
+    -InternalIPAddress 192.168.100.10 -InternalPort $port
 }
 Connect-VMNetworkAdapter -VMName PanduArah -SwitchName "PanduArah-NAT"
 ```
@@ -615,8 +619,8 @@ untuk port 80 dan 443 ke IP VM.
 **Firewall Windows (mode NAT).** Buka port 80/443 di host untuk jaringan kantor:
 
 ```powershell
-New-NetFirewallRule -DisplayName "PanduArah HTTP/HTTPS" -Direction Inbound -Protocol TCP `
-  -LocalPort 80,443 -Action Allow -Profile Domain,Private
+New-NetFirewallRule -DisplayName "PanduArah HTTP/HTTPS" -Direction Inbound `
+  -Protocol TCP -LocalPort 80,443 -Action Allow -Profile Domain,Private
 ```
 
 Port 80/443 host tidak boleh dipakai program lain, misalnya IIS. Periksa dengan
