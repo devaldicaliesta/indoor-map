@@ -12,12 +12,12 @@ import {
   TourButton,
 } from '@indoor/ui';
 import { InfoIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../../i18n';
 import { PrivacyToggle } from '../analytics/privacy-notice';
 import { SignedInAccount } from '../private/private-access';
-import { StaffSignIn } from '../private/staff-sign-in';
+import { StaffSignIn, takeStaffSsoReturn } from '../private/staff-sign-in';
 import { TextModeToggle } from '../text-mode/text-mode-controls';
 import { VenueEntrances } from './venue-entrances';
 
@@ -33,6 +33,9 @@ export function VenueInfo({
 }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (takeStaffSsoReturn()) setOpen(true);
+  }, []);
   const publishedAt = new Intl.DateTimeFormat(intlLocale(i18n.resolvedLanguage), {
     day: 'numeric',
     month: 'long',

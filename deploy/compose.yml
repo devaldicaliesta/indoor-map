@@ -47,7 +47,8 @@ services:
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       GOTRUE_SITE_URL: https://${ADMIN_DOMAIN}
-      GOTRUE_URI_ALLOW_LIST: https://${ADMIN_DOMAIN}/**
+      # Visitor: hanya halaman peta, tujuan balik "Masuk dengan SSO" (T-557d).
+      GOTRUE_URI_ALLOW_LIST: https://${ADMIN_DOMAIN}/**,https://${VISITOR_DOMAIN}/v/**
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_EXP: 3600

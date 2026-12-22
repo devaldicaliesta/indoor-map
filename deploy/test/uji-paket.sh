@@ -53,4 +53,21 @@ check() {
 check https://admin.panduarah.test/ '<title>Admin · PanduArah</title>'
 check https://peta.panduarah.test/ '<title>PanduArah</title>'
 check https://api.panduarah.test/auth/v1/health '"name":"GoTrue"'
+
+# Tujuan balik login (undangan, SSO): token palsu cukup, GoTrue tetap mengalihkan ke alamat yang
+# diizinkan atau, bila tidak diizinkan, ke Admin.
+check_return() {
+  local target=$1 expect=$2 location
+  location=$(docker exec "$name" curl -sk --max-time 20 -o /dev/null -w '%{redirect_url}' -G \
+    --data-urlencode "redirect_to=$target" \
+    'https://api.panduarah.test/auth/v1/verify?token=palsu&type=recovery')
+  case $location in
+    "$expect"*) say "OK tujuan balik $target" ;;
+    *) die "Tujuan balik $target diarahkan ke '$location', bukan '$expect'." ;;
+  esac
+}
+check_return 'https://admin.panduarah.test/reset-password' https://admin.panduarah.test/reset-password
+check_return 'https://peta.panduarah.test/v/lobi?o=L1' 'https://peta.panduarah.test/v/lobi?o=L1'
+check_return 'https://peta.panduarah.test/ip/IP-1' https://admin.panduarah.test
+check_return 'https://lain.test/v/lobi' https://admin.panduarah.test
 say "Uji paket lulus."

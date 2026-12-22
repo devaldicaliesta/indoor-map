@@ -256,6 +256,14 @@ pengguna yang perlu menjangkau keduanya.
 4. Pengguna memilih **Masuk dengan SSO** di halaman masuk dan mengetik email kantornya. Email yang
    belum didaftarkan ditolak server walaupun berhasil masuk di IdP.
 
+Tombol yang sama ada di Visitor: di **Informasi peta → Masuk sebagai staf** dan di halaman peta
+privat. Info Point tidak menampilkannya karena sesi IdP akan tertinggal di layar umum. Email yang
+belum didaftarkan berakhir di halaman masuk Admin dengan penjelasannya, juga bila login dimulai di
+Visitor.
+
+**Keluar** di Admin atau Visitor tidak mengakhiri sesi di IdP. Di perangkat bersama, keluar juga dari
+IdP; untuk Info Point venue privat pakai akun ber-password khusus dengan role Viewer, bukan SSO.
+
 Akun SSO dinonaktifkan atau dihapus di menu Pengguna; verifikasi dua langkah yang diwajibkan
 untuk role-nya tetap berlaku setelah IdP. Penyedia hanya bisa dihapus setelah semua akunnya
 dihapus. Kunci SAML (`SAML_PRIVATE_KEY` di `.env`) dibuat sekali oleh `install.sh` atau

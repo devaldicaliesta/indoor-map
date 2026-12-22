@@ -725,6 +725,11 @@ Dipecah (2026-12-01) karena menyentuh skema, RLS, Storage, publish, routing, Adm
 - **T-557c · Visitor jalur terbatas:** Visitor login memuat graf kelompoknya dan pilihan
   "Rute staf" (dengan estimasi durasi); Info Point tetap publik. Verifikasi TC-NVX-12, 14,
   TC-SEC-74; bukti `e2e/evidence/T-557/`.
+- **T-557d · Masuk dengan SSO di Visitor** (2026-12-22, langkah 4 "SSO/akun klien"): formulir masuk
+  staf dan peta privat menawarkan SSO bila server punya penyedianya, kembali ke tautan yang sama,
+  dan tetap meminta 2FA yang diwajibkan. Alamat balik GoTrue ditambah halaman peta Visitor saja.
+  Tidak ditawarkan di Info Point (sesi IdP akan tertinggal di layar umum) dan di dalam iframe.
+  Verifikasi TC-NVX-16, 17; bukti `e2e/evidence/T-557d/`.
 
 ## F2-G · Perangkat Info Point
 

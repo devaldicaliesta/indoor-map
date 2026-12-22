@@ -10,4 +10,4 @@ if (!url || !anonKey) {
 }
 
 /** Visitor hanya membaca data publik: snapshot published dan aset publik. */
-export const data = createDataClient({ url, anonKey });
+export const data = createDataClient({ url, anonKey, authFlow: 'pkce' });

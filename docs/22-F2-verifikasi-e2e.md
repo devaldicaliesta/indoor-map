@@ -161,6 +161,7 @@ titik asal dicetak lalu alamat QR-nya membuka rute yang sama.
 - [ ] T-551 · Aturan jalur dan bobot — satu arah, jam buka, preferensi konektor · TC-NVX-01 s.d. 03 → `e2e/evidence/T-551/`
 - [x] T-556 · Embed, minimap, peta privat — iframe di halaman lain, venue privat ditolak tanpa login · TC-NVX-10, 11, TC-SEC-75 → `e2e/evidence/T-556/`
 - [ ] T-557 · Jalur terbatas — umum tidak lewat jalur terbatas, staf lebih pendek, graf terlindungi · TC-NVX-12 s.d. 15, TC-SEC-74 → `e2e/evidence/T-557/`
+- [x] T-557d · SSO di Visitor — kembali ke tautan yang sama, 2FA tetap diminta, tidak di Info Point · TC-NVX-16, 17 → `e2e/evidence/T-557d/`
 - [ ] T-555 · Keselamatan dan mode teks — lapisan keselamatan, rute ke pintu keluar, axe, pembaca layar · TC-NVX-08, 09 → `e2e/evidence/T-555/`
 - [ ] T-561 · Pairing dan status perangkat — kode sekali pakai, offline ≤ 2 menit, reload · TC-DEV-01 s.d. 03, TC-SEC-77 → `e2e/evidence/T-561/`
 - [ ] T-562 · Shell Windows (WPF) — boot ke Info Point, pulih setelah crash (M) · TC-DEV-04 → `e2e/evidence/T-562/`

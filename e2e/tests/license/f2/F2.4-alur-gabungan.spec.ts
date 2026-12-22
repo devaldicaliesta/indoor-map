@@ -173,7 +173,7 @@ test.describe('F2.4 alur gabungan', () => {
         const form = page.getByRole('form', { name: 'Masuk sebagai staf' });
         await form.getByLabel('Email').fill(ACCOUNTS.editor.email);
         await form.getByLabel('Password').fill(env.password);
-        await form.getByRole('button', { name: 'Masuk' }).click();
+        await form.getByRole('button', { name: 'Masuk', exact: true }).click();
         await expect(page.getByText(`Masuk sebagai ${ACCOUNTS.editor.email}`)).toBeVisible();
         await openRoute();
         await expect(staffToggle).toBeChecked({ timeout: 20_000 });

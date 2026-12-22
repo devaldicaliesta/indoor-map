@@ -169,6 +169,7 @@ aktivitas (ditangani langkah 7).
 
 1. **Authentication → URL Configuration**: *Site URL* `https://admin.panduarah.my.id`;
    *Redirect URLs* `https://admin.panduarah.my.id/**` (tautan buat password di email "Trial siap").
+   Bila SSO dipakai, tambahkan `https://<domain Visitor>/v/**`.
 2. **Authentication → Providers → Email**: matikan *Allow new users to sign up* (akun hanya dibuat
    provisioning dan undangan, sama dengan `enable_signup = false` lokal).
 3. **Authentication → Hooks**:

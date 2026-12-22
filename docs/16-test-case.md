@@ -553,6 +553,8 @@ nama test, misalnya `test('TC-TRL-05 lokasi ke-301 ditolak …')`.
 | TC-NVX-13 | Unduh graf terbatas tanpa login atau dari kelompok lain | Ditolak policy Storage | I | P1 |
 | TC-NVX-14 | Info Point di venue berjalur terbatas | Hanya rute publik | E | P1 |
 | TC-NVX-15 | Isi snapshot publik | Tanpa edge, konektor, atau area terbatas | U | P1 |
+| TC-NVX-16 | Staf masuk lewat SSO dari tautan rute di Visitor | Kembali ke tautan yang sama tanpa token di alamat; rute lewat jalur staf; domain tanpa penyedia dijelaskan; tautan berisi sesi akun lain tidak membuat pembukanya masuk | E | P1 |
+| TC-NVX-17 | Peta privat lewat SSO dengan 2FA wajib; Info Point venue yang sama | Peta tertutup sampai kode 2FA benar; Info Point tidak menawarkan SSO | E | P1 |
 
 ### 15.9 Perangkat Info Point (T-561 s.d. T-563)
 
