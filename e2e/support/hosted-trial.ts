@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Locator } from '@playwright/test';
 import { env } from '../env';
 import { sql } from './license';
 
@@ -60,4 +61,46 @@ export async function endHostedTrial(venueId: string) {
 export function removeHostedTrial(trial: HostedTrialUser, venueId: string) {
   sql(`delete from hosting.trials where venue_id = '${venueId}';
        delete from auth.users where id = '${trial.userId}';`);
+}
+
+const TEMPLATE_SLUG = 'demo-kantor'; // jenis gedung "Perkantoran" (TRIAL_TEMPLATES)
+
+/**
+ * Menyalakan trial ter-hosting dengan templat venue demo kantor bila ada (`db:seed-demo`); selain
+ * itu `venueId` yang sudah terbit dipakai sementara. Mengembalikan fungsi yang melepas templatnya.
+ */
+export function borrowTrialTemplate(venueId: string): () => void {
+  sql(`insert into app.server_settings (key, value) values ('hosting_mode', 'true')
+         on conflict (key) do update set value = 'true'`);
+  if (sql(`select count(*) from public.venues where slug = '${TEMPLATE_SLUG}'`) !== '0') {
+    return () => {};
+  }
+  sql(`update public.venues set slug = '${TEMPLATE_SLUG}' where id = '${venueId}'`);
+  return () => {
+    sql(`update public.venues set slug = null where id = '${venueId}'`);
+  };
+}
+
+/** Mengisi form trial di landing dengan jenis gedung perkantoran, tanpa mengirimnya. */
+export async function fillTrialForm(
+  trial: Locator,
+  { email, institution }: { email: string; institution: string },
+) {
+  await trial.getByLabel('Nama lengkap').fill('Rina Wijaya');
+  await trial.getByLabel('Nama instansi atau gedung').fill(institution);
+  await trial.getByLabel('Jabatan').fill('Manajer Fasilitas');
+  await trial.getByLabel('Email kantor').fill(email);
+  await trial.getByLabel('Telepon / WhatsApp').fill('+62 812 3456 7890');
+  await trial.getByLabel('Jenis gedung').selectOption('office');
+  await trial.getByLabel('Perkiraan luas lantai total').selectOption('lt5k');
+  await trial.getByRole('checkbox').check();
+}
+
+/** Menghapus permintaan trial dari landing beserta ruang kerja dan akunnya. */
+export function removeTrialRequest(email: string) {
+  sql(`delete from public.venues where id in (
+         select t.venue_id from hosting.trials t
+         join hosting.trial_requests r on r.id = t.request_id where r.email = '${email}');
+       delete from auth.users where email = '${email}';
+       delete from hosting.trial_requests where email = '${email}';`);
 }

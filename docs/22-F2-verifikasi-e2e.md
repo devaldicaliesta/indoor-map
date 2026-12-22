@@ -105,7 +105,7 @@ Format: task · judul — **fokus cek** · test case → folder bukti. Level `M`
 1. Calon klien membuka landing page dan mengirim form trial (Mailpit menerima dua email).
 2. Instalasi baru membuka `/aktivasi`, menyetujui EULA, lalu menekan **Mulai trial**.
 3. Super Admin pertama dibuat, banner "Trial — sisa 14 hari" tampil, dan tur halaman muncul.
-4. Venue dibuat sampai batas lantai trial, lalu lantai ke-7 ditolak.
+4. Lantai ditambah sampai batas trial, lalu lantai ke-7 ditolak.
 5. Lisensi berbayar dipasang: batas terangkat, data trial utuh.
 6. Visitor menampilkan nama dan logo PanduArah atau logo venue.
 

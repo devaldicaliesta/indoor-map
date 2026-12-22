@@ -4,6 +4,7 @@ import { createVendorStub } from '../../../tools/vendor-stub/src/server';
 import { ACCOUNTS } from '../../accounts';
 import { env } from '../../env';
 import { expect, test } from '../../fixtures';
+import { freshInstallation } from '../../support/fresh-installation';
 import {
   currentLicenseId,
   devLicenseFile,
@@ -97,22 +98,17 @@ test.describe('T-402 Aktivasi lisensi', () => {
   });
 
   test('instalasi baru: aktivasi lalu Super Admin pertama, langsung masuk', async ({ page }) => {
-    const admins = sql(`
-      alter table public.profiles disable trigger profiles_guard_last_super_admin;
-      update public.profiles set is_active = false where role = 'super_admin' and is_active
-        returning user_id;
-      alter table public.profiles enable trigger profiles_guard_last_super_admin;`)
-      .split('\n')
-      .filter((line) => /^[0-9a-f-]{36}$/.test(line));
-    releaseLicense();
     const email = `pertama-${Date.now().toString(36)}@e2e.test`;
+    const license = await devLicenseFile();
+    const restore = freshInstallation(email);
     try {
       await page.goto('/login');
       await expect(page).toHaveURL(/\/aktivasi$/);
       await page.getByRole('tab', { name: 'Unggah berkas' }).click();
       const path = test.info().outputPath('lisensi-baru.json');
-      writeFileSync(path, JSON.stringify(await devLicenseFile()));
+      writeFileSync(path, JSON.stringify(license));
       await page.getByLabel('Berkas lisensi (.json)').setInputFiles(path);
+      await page.getByLabel(/Saya telah membaca dan menyetujui EULA ini/).check();
       await page.getByRole('button', { name: 'Pasang lisensi' }).click();
 
       await expect(page.getByRole('heading', { name: 'Buat Super Admin pertama' })).toBeVisible();
@@ -129,14 +125,7 @@ test.describe('T-402 Aktivasi lisensi', () => {
       await expect(page.getByText('Pengelola Pertama')).toBeVisible();
       await page.screenshot({ path: shot('06-masuk-sebagai-super-admin-pertama') });
     } finally {
-      if (admins.length) {
-        sql(`update public.profiles set is_active = true
-             where user_id in (${admins.map((id) => `'${id}'`).join(',')});`);
-      }
-      sql(`
-        alter table public.profiles disable trigger profiles_guard_last_super_admin;
-        delete from auth.users where email = '${email}';
-        alter table public.profiles enable trigger profiles_guard_last_super_admin;`);
+      restore();
     }
   });
 });
