@@ -39,8 +39,5 @@ T-105, T-205, T-206, dan T-212. Yang diperiksa dari papan adalah alamat yang ter
 
 ## Temuan yang masih terbuka
 
-- Di dasbor analitik, "Sumber kunjungan", "Bahasa", dan "Perangkat" menghitung semua aktivitas,
-  bukan kunjungan: di gambar 08 kunjungannya 2, sedangkan jumlah sumbernya 8. Pertanyaannya ada di
-  `docs/PROGRESS.md` (T-591).
 - Deskripsi alur di `docs/22-F2-verifikasi-e2e.md` semula menyebut Editor mengunggah denah. Hak itu
   hanya milik Admin ke atas, jadi deskripsinya disesuaikan.

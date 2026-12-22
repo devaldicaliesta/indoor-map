@@ -7,8 +7,9 @@ identitas, atau perangkat pengunjung) dan tetap tersimpan di server ini.
 
 1. Pilih **periode**: rentang hari terakhir, dihitung dalam zona waktu venue.
 2. **Ringkasan**: kunjungan, pencarian, lokasi dibuka, dan rute dihitung, dengan tren harian.
-3. **Peringkat**: lokasi dan pencarian teratas, pemakaian per Info Point dan QR, sumber kunjungan,
-   bahasa, dan perangkat.
+3. **Peringkat**: lokasi dan pencarian teratas, pemakaian per Info Point dan QR, serta sumber,
+   bahasa, dan perangkat. Tiga yang terakhir menghitung semua aktivitas (kunjungan, pencarian, lokasi
+   dibuka, dan rute), jadi jumlahnya lebih besar dari angka kunjungan.
 
 **Pencarian tanpa hasil** menunjukkan kata yang dicari pengunjung tetapi tidak ditemukan. Tambahkan
 kata itu sebagai nama atau alias [lokasi](/help/locations).
