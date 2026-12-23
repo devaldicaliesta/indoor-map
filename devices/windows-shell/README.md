@@ -1,0 +1,61 @@
+# Shell Windows Info Point
+
+Aplikasi Windows kecil (WPF + WebView2) yang membuka satu Info Point di layar penuh, tidak bisa
+ditutup pengunjung, dan menyala lagi sendiri bila crash. Isinya tetap aplikasi Visitor mode Info
+Point (`/ip/:code`); shell ini hanya pembungkus.
+
+| Kebutuhan | Cara |
+| --- | --- |
+| Auto-start | `--install-autostart` menulis kunci Run pengguna Windows ini → watchdog berjalan saat masuk |
+| Layar penuh terkunci | jendela tanpa bingkai, selalu di atas, Alt+F4 diabaikan, tanpa menu klik kanan, DevTools, zoom halaman, geser-kembali, unduhan, izin kamera/lokasi; navigasi hanya ke origin Info Point |
+| Watchdog | `--watchdog` menjalankan shell sebagai proses anak; keluar selain pintasan teknisi, atau jendela macet > 1 menit, dinyalakan ulang (2 detik, melambat sampai 60 detik bila crash beruntun). Proses render WebView2 yang crash dimuat ulang di tempat |
+| Konfigurasi URL | `--configure` (atau otomatis saat belum ada) menyimpan alamat ke `%ProgramData%\IndoorMap\InfoPointShell\config.json` |
+| Jaringan putus | sebelum pemuatan pertama: "Menyambungkan ke peta…" dan coba lagi tiap 15 detik; setelahnya service worker Visitor menyajikan peta tanpa jaringan |
+
+Keluar (teknisi, keyboard): **Ctrl+Alt+Shift+Q**. Watchdog ikut berhenti.
+
+Log: `%LOCALAPPDATA%\IndoorMap\InfoPointShell\shell.log` (dipotong di 1 MB). Data WebView2, termasuk
+token pairing Info Point, ada di folder yang sama, jadi pairing tetap berlaku setelah reboot.
+
+## Memasang di perangkat
+
+Butuh Windows 10/11 atau Windows Server 2022+ dengan Microsoft Edge WebView2 Runtime (sudah bawaan
+di Windows 11; di Windows 10 dan Server pasang dari <https://go.microsoft.com/fwlink/p/?LinkId=2124703>).
+Exe sudah membawa runtime .NET (self-contained), tidak perlu memasang .NET.
+
+1. Buat akun Windows lokal khusus layar ini (pengguna biasa, bukan administrator).
+2. Salin `InfoPointShell.exe` ke `C:\Program Files\IndoorMap\InfoPointShell\`.
+3. Sebagai administrator: `InfoPointShell.exe --configure`, tempel alamat dari Admin → Titik Asal →
+   Info Point → Aksi lain → Salin URL Info Point.
+4. Masuk sebagai akun khusus tadi, jalankan `InfoPointShell.exe --install-autostart`.
+5. Aktifkan masuk otomatis untuk akun itu (Sysinternals Autologon, atau `netplwiz`).
+6. Nyalakan ulang. Layar langsung ke Info Point; bila Info Point mewajibkan pairing, masukkan kode
+   pairing dari Admin sekali.
+7. Matikan tidur layar dan pembaruan otomatis di jam operasional (Pengaturan → Daya; Windows Update
+   → jam aktif). Shell sendiri menahan layar tetap menyala selama berjalan.
+
+**Pengunci tambahan (disarankan untuk layar di tempat umum).** Shell tidak bisa memblokir
+Ctrl+Alt+Del dan tombol Windows; itu urusan sistem operasi. Untuk menutupnya, pakai Shell Launcher
+(Windows 10/11 Enterprise/Education/IoT) dengan `InfoPointShell.exe --watchdog` sebagai shell akun
+itu, atau sembunyikan papan ketik fisik dan matikan gestur tepi layar sentuh lewat Group Policy
+(`Computer Configuration → Administrative Templates → Windows Components → Edge UI → Allow edge swipe`
+= Disabled).
+
+## Build (vendor)
+
+Butuh .NET SDK 10. Bisa dibuat di Linux maupun Windows:
+
+```
+cd devices/windows-shell
+dotnet test --project tests/InfoPointShell.Core.Tests
+dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:EnableCompressionInSingleFile=true -o out
+```
+
+Hasilnya `out/InfoPointShell.exe` (±65 MB). Uji asap di Windows sungguhan:
+`pwsh tests/smoke.ps1 -Exe out/InfoPointShell.exe` (juga dijalankan workflow
+`.github/workflows/windows-shell.yml` di runner Windows setiap shell berubah).
+
+Dependency: `Microsoft.Web.WebView2` (BSD-3-Clause, Microsoft). Runtime WebView2 adalah komponen
+Windows milik Microsoft yang dipasang terpisah, tidak didistribusikan bersama shell.

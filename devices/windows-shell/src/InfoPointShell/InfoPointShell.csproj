@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Agar bisa dikompilasi di Linux (CI dan mesin pengembang); hanya berjalan di Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Info Point Shell</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- BSD-3-Clause (Microsoft); runtime WebView2 Evergreen sudah ada di Windows 10/11 dan Server 2022+. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InfoPointShell.Core\InfoPointShell.Core.csproj" />
+  </ItemGroup>
+</Project>
