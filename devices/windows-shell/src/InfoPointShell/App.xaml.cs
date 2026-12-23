@@ -11,6 +11,10 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Galat tak tertangani tetap membuat proses keluar (watchdog menyalakannya lagi), tetapi
+        // penyebabnya tercatat untuk teknisi.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write($"Galat tak tertangani: {args.ExceptionObject}");
+        DispatcherUnhandledException += (_, args) => Log.Write($"Galat tak tertangani: {args.Exception}");
         var mode = CommandLine.Parse(e.Args);
         switch (mode)
         {

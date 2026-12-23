@@ -31,6 +31,8 @@ function Get-Child { Get-ShellProcess | Where-Object { $_.MainWindowHandle -ne [
 function Get-LoadCount { @(Select-String -Path $serverLog -Pattern 'GET /ip/SMOKE/' -ErrorAction SilentlyContinue).Count }
 
 $failed = $false
+$watchdog = $null
+$started = Get-Date
 try {
   $watchdog = Start-Process $Exe -ArgumentList '--watchdog' -PassThru
   Wait-For { Get-Child } 'jendela shell muncul'
@@ -62,8 +64,12 @@ try {
 catch {
   $failed = $true
   Write-Host "GAGAL  $_"
+  Get-ShellProcess | Format-Table Id, SessionId, MainWindowHandle, Responding, StartTime -AutoSize | Out-String | Write-Host
+  if ($watchdog -and $watchdog.HasExited) { Write-Host "Watchdog keluar dengan kode $($watchdog.ExitCode)" }
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = $started } -ErrorAction SilentlyContinue |
+    Select-Object -First 5 | ForEach-Object { Write-Host "[$($_.ProviderName)] $($_.Message)" }
   $log = Join-Path $env:LOCALAPPDATA 'IndoorMap/InfoPointShell/shell.log'
-  if (Test-Path $log) { Get-Content $log | Write-Host }
+  if (Test-Path $log) { Get-Content $log | Write-Host } else { Write-Host "shell.log tidak ada: $log" }
 }
 finally {
   Get-ShellProcess | Stop-Process -Force -ErrorAction SilentlyContinue
