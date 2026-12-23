@@ -65,7 +65,10 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          $found = Invoke-ScriptAnalyzer -Path deploy/windows, devices/windows-shell/tests -Recurse -Severity Error, Warning `
-            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPlainTextForPassword, PSUseDeclaredVarsMoreThanAssignments
+          # -Path menerima satu path per panggilan.
+          $found = 'deploy/windows', 'devices/windows-shell/tests' | ForEach-Object {
+            Invoke-ScriptAnalyzer -Path $_ -Recurse -Severity Error, Warning `
+              -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPlainTextForPassword, PSUseDeclaredVarsMoreThanAssignments
+          }
           $found | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
           if ($found) { exit 1 }

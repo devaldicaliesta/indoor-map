@@ -43,7 +43,9 @@ internal sealed class MainWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowState = WindowState.Maximized;
         Topmost = true;
-        ShowInTaskbar = false;
+        // ShowInTaskbar tetap true: jendela tanpa tombol taskbar diberi owner tersembunyi, sehingga
+        // Process.MainWindowHandle kosong dan watchdog tidak bisa mendeteksi jendela macet.
+        ShowInTaskbar = true;
         Background = Brushes.Black;
 
         var root = new Grid();
