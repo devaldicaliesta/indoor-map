@@ -24,7 +24,7 @@ di Windows 11; di Windows 10 dan Server pasang dari <https://go.microsoft.com/fw
 Exe sudah membawa runtime .NET (self-contained), tidak perlu memasang .NET.
 
 1. Buat akun Windows lokal khusus layar ini (pengguna biasa, bukan administrator).
-2. Salin `InfoPointShell.exe` ke `C:\Program Files\IndoorMap\InfoPointShell\`.
+2. Salin `InfoPointShell.exe` dan `THIRD-PARTY-NOTICES.txt` ke `C:\Program Files\IndoorMap\InfoPointShell\`.
 3. Sebagai administrator: `InfoPointShell.exe --configure`, tempel alamat dari Admin → Titik Asal →
    Info Point → Aksi lain → Salin URL Info Point.
 4. Masuk sebagai akun khusus tadi, jalankan `InfoPointShell.exe --install-autostart`.
@@ -53,9 +53,9 @@ dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained \
   -p:EnableCompressionInSingleFile=true -o out
 ```
 
-Hasilnya `out/InfoPointShell.exe` (±65 MB). Uji asap di Windows sungguhan:
+Hasilnya `out/InfoPointShell.exe` (±65 MB) dan `out/THIRD-PARTY-NOTICES.txt`, yang wajib ikut disalin ke perangkat. Uji asap di Windows sungguhan:
 `pwsh tests/smoke.ps1 -Exe out/InfoPointShell.exe` (juga dijalankan workflow
-`.github/workflows/windows-shell.yml` di runner Windows setiap shell berubah).
+`.github/workflows/windows.yml` di runner Windows setiap shell berubah).
 
 Dependency: `Microsoft.Web.WebView2` (BSD-3-Clause, Microsoft). Runtime WebView2 adalah komponen
 Windows milik Microsoft yang dipasang terpisah, tidak didistribusikan bersama shell.

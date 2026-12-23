@@ -1,0 +1,71 @@
+name: Windows
+
+# Hanya saat bagian Windows berubah (shell Info Point, skrip Windows Server): runner Windows lebih mahal.
+on:
+  pull_request:
+    paths: ['devices/windows-shell/**', 'deploy/windows/**', '.github/workflows/windows.yml']
+  push:
+    branches: [main, develop]
+    paths: ['devices/windows-shell/**', 'deploy/windows/**', '.github/workflows/windows.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  shell:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: devices/windows-shell
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: devices/windows-shell/global.json
+      - run: dotnet test --project tests/InfoPointShell.Core.Tests
+      - run: dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out
+      - run: ./tests/smoke.ps1 -Exe out/InfoPointShell.exe -Screenshot smoke.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: info-point-shell
+          path: |
+            devices/windows-shell/out/InfoPointShell.exe
+            devices/windows-shell/out/THIRD-PARTY-NOTICES.txt
+            devices/windows-shell/smoke.png
+          if-no-files-found: ignore
+
+  # Skrip Windows Server (T-523) berjalan di Windows PowerShell 5.1 bawaan Server 2022/2025.
+  # Instalasi sungguhan butuh WSL2 dengan virtualisasi bertingkat, yang tidak ada di runner GitHub,
+  # jadi di sini hanya parse di 5.1 dan PSScriptAnalyzer; uji penuh TC-INS-05 manual.
+  server-scripts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse di Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem deploy/windows/*.ps1 | ForEach-Object {
+            $errors = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { $bad++; Write-Host "$($_.Name):$($e.Extent.StartLineNumber) $($e.Message)" }
+          }
+          if ($bad) { exit 1 }
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $found = Invoke-ScriptAnalyzer -Path deploy/windows, devices/windows-shell/tests -Recurse -Severity Error, Warning `
+            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPlainTextForPassword, PSUseDeclaredVarsMoreThanAssignments
+          $found | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+          if ($found) { exit 1 }

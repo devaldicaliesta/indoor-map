@@ -18,7 +18,7 @@ $configDir = Join-Path $env:ProgramData 'IndoorMap/InfoPointShell'
 New-Item -ItemType Directory -Force $configDir | Out-Null
 Set-Content (Join-Path $configDir 'config.json') "{ `"url`": `"http://127.0.0.1:$port/ip/SMOKE/`" }"
 
-function Get-Shells { @(Get-Process InfoPointShell -ErrorAction SilentlyContinue) }
+function Get-ShellProcess { @(Get-Process InfoPointShell -ErrorAction SilentlyContinue) }
 function Wait-For([scriptblock] $condition, [string] $what, [int] $seconds = 60) {
   $deadline = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $deadline) {
@@ -27,14 +27,14 @@ function Wait-For([scriptblock] $condition, [string] $what, [int] $seconds = 60)
   }
   throw "Waktu habis menunggu: $what"
 }
-function Get-Child { Get-Shells | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1 }
-function Get-Loads { @(Select-String -Path $serverLog -Pattern 'GET /ip/SMOKE/' -ErrorAction SilentlyContinue).Count }
+function Get-Child { Get-ShellProcess | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1 }
+function Get-LoadCount { @(Select-String -Path $serverLog -Pattern 'GET /ip/SMOKE/' -ErrorAction SilentlyContinue).Count }
 
 $failed = $false
 try {
   $watchdog = Start-Process $Exe -ArgumentList '--watchdog' -PassThru
   Wait-For { Get-Child } 'jendela shell muncul'
-  Wait-For { (Get-Loads) -ge 1 } 'halaman Info Point dimuat'
+  Wait-For { (Get-LoadCount) -ge 1 } 'halaman Info Point dimuat'
   $first = Get-Child
   Write-Host "OK  shell berjalan (PID $($first.Id)) dan memuat halaman"
 
@@ -52,10 +52,10 @@ try {
   if (-not $second.WaitForExit(10000)) { throw 'Watchdog kedua tidak berhenti sendiri' }
   Write-Host 'OK  watchdog kedua berhenti (satu instance)'
 
-  $loadsBefore = Get-Loads
+  $loadsBefore = Get-LoadCount
   Stop-Process -Id $first.Id -Force
   Wait-For { $c = Get-Child; $c -and $c.Id -ne $first.Id } 'shell dinyalakan ulang setelah crash' 30
-  Wait-For { (Get-Loads) -gt $loadsBefore } 'halaman dimuat ulang setelah crash' 30
+  Wait-For { (Get-LoadCount) -gt $loadsBefore } 'halaman dimuat ulang setelah crash' 30
   Write-Host "OK  setelah proses dibunuh, watchdog menyalakan shell baru (PID $((Get-Child).Id))"
   if ($watchdog.HasExited) { throw 'Watchdog ikut berhenti' }
 }
@@ -66,7 +66,7 @@ catch {
   if (Test-Path $log) { Get-Content $log | Write-Host }
 }
 finally {
-  Get-Shells | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-ShellProcess | Stop-Process -Force -ErrorAction SilentlyContinue
   Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 }
 if ($failed) { exit 1 }

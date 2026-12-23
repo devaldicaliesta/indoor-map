@@ -13,6 +13,10 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Wajib ikut di samping exe: BSD-3-Clause meminta pemberitahuan di distribusi biner. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\InfoPointShell.Core\InfoPointShell.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,7 @@ Kode: `devices/windows-shell/` (lihat README di sana).
 | --- | --- | --- |
 | 36 unit test (validasi alamat, origin, jeda watchdog, argumen, kode keluar) | `dotnet test`, Linux | lulus (2026-12-23) |
 | Build exe win-x64 self-contained | `dotnet publish`, Linux | berhasil, ±65 MB |
-| Uji asap: shell membuka Info Point, watchdog kedua ditolak, proses dibunuh → shell baru + halaman dimuat ulang, tangkapan layar | `tests/smoke.ps1` di runner `windows-latest` (workflow `windows-shell.yml`) | lihat artefak `info-point-shell` di run workflow PR |
+| Uji asap: shell membuka Info Point, watchdog kedua ditolak, proses dibunuh → shell baru + halaman dimuat ulang, tangkapan layar | `tests/smoke.ps1` di runner `windows-latest` (workflow `windows.yml`) | lihat artefak `info-point-shell` di run workflow PR |
 
 ## TC-DEV-04 · manual di perangkat Windows (menunggu pemilik/teknisi)
 
