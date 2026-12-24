@@ -34,14 +34,14 @@ function Assert-Windows {
   & wsl.exe --set-default-version 2 | Out-Null
 }
 
-function New-Distro {
+function New-Distro([string] $Image) {
   if (Test-Distro) { Say "Distro $Distro sudah ada."; return }
-  if (-not $UbuntuImage -or -not (Test-Path -LiteralPath $UbuntuImage)) {
+  if (-not $Image -or -not (Test-Path -LiteralPath $Image)) {
     Fail '-UbuntuImage wajib saat pertama kali: unduh ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz dari https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ (README Bagian 4).'
   }
   Say "Membuat distro $Distro di $DistroDir"
   New-Item -ItemType Directory -Force $DistroDir | Out-Null
-  & wsl.exe --import $Distro $DistroDir (Resolve-Path -LiteralPath $UbuntuImage).Path --version 2
+  & wsl.exe --import $Distro $DistroDir (Resolve-Path -LiteralPath $Image).Path --version 2
   if ($LASTEXITCODE -ne 0) {
     Fail 'Distro gagal dibuat. Bila server ini sendiri VM, aktifkan nested virtualization di host (README Bagian 4).'
   }
@@ -60,14 +60,14 @@ function Install-Docker {
   if ($code -ne 0) { Fail 'Docker gagal dipasang. Distro butuh akses ke mirror Ubuntu (atau proxy apt kantor).' }
 }
 
-function Expand-Package {
-  $archive = ConvertTo-LinuxPath $Package
-  $checksum = "$Package.sha256"
+function Expand-Package([string] $Archive) {
+  $linuxArchive = ConvertTo-LinuxPath $Archive
+  $checksum = "$Archive.sha256"
   if (Test-Path -LiteralPath $checksum) {
-    $folder = $archive.Substring(0, $archive.LastIndexOf('/'))
-    $name = $archive.Substring($archive.LastIndexOf('/') + 1)
+    $folder = $linuxArchive.Substring(0, $linuxArchive.LastIndexOf('/'))
+    $name = $linuxArchive.Substring($linuxArchive.LastIndexOf('/') + 1)
     $code = Invoke-Linux sh -c "cd '$folder' && sha256sum -c --quiet '$name.sha256'"
-    if ($code -ne 0) { Fail "Checksum $Package tidak cocok; unduh ulang arsip rilis." }
+    if ($code -ne 0) { Fail "Checksum $Archive tidak cocok; unduh ulang arsip rilis." }
   } else {
     Say "PERINGATAN: $checksum tidak ada; checksum arsip tidak diperiksa."
   }
@@ -77,14 +77,14 @@ function Expand-Package {
   }
   Say "Mengekstrak paket ke $LinuxDir"
   # Diekstrak di dalam Linux (ext4), bukan di NTFS, agar izin eksekusi dan kinerja Docker terjaga.
-  $code = Invoke-Linux sh -c "mkdir -p $LinuxDir && tar -xzf '$archive' -C $LinuxDir --strip-components=1"
-  if ($code -ne 0) { Fail "Arsip $Package gagal diekstrak." }
+  $code = Invoke-Linux sh -c "mkdir -p $LinuxDir && tar -xzf '$linuxArchive' -C $LinuxDir --strip-components=1"
+  if ($code -ne 0) { Fail "Arsip $Archive gagal diekstrak." }
 }
 
 Assert-Windows
-New-Distro
+New-Distro $UbuntuImage
 Install-Docker
-Expand-Package
+Expand-Package $Package
 Say 'Menjalankan install.sh di distro'
 Invoke-PackageScript 'install.sh' $InstallArgs
 Remove-LinuxCron
