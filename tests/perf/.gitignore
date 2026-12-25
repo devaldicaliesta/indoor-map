@@ -9,3 +9,5 @@ results/profile-marks.json
 results/load
 # Token perangkat Info Point uji (TC-LOAD-10)
 results/info-points.json
+# Password akun Admin uji (TC-LOAD-13)
+results/logins.json
