@@ -45,6 +45,10 @@ services:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
       GOTRUE_DB_DRIVER: postgres
+      # Bawaan GoTrue menutup koneksi yang menganggur; 20 login bersamaan lalu membuka ribuan
+      # koneksi baru dan database kehabisan CPU (TC-LOAD-13).
+      GOTRUE_DB_MAX_POOL_SIZE: "10"
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: "10"
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}${DB_SSLROOTCERT_PARAM:-}
       GOTRUE_SITE_URL: https://${ADMIN_DOMAIN}
       # Visitor: hanya halaman peta, tujuan balik "Masuk dengan SSO" (T-557d).

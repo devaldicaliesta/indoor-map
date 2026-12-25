@@ -193,7 +193,7 @@ tangkapan layar: `e2e/evidence/T-607/`.
 | Kelebihan beban (TC-LOAD-15) | 10.000 pengunjung dalam 30 s, 2 menit | 7.224 permintaan ditolak rapi dengan 503 `server_busy`; 0 respons 502/504; 0 container restart; 12 dari 95.833 koneksi terputus (0,013%, ambang uji < 10). Smoke tepat sesudahnya 0 gagal | Lulus, dengan catatan |
 | Tabel server (TC-LOAD-11) | 20 Admin di tabel Lokasi, Penutupan, Riwayat publish, Log audit, 3 menit | p95 160 ms per perubahan filter | Lulus |
 | API dan webhook (TC-LOAD-12) | Upsert 2.000 lokasi (10 × 200) lewat API integrasi | Semua 200, p95 389 ms; 10 dari 10 webhook terkirim | Lulus |
-| Login bersamaan (TC-LOAD-13) | 20 Admin masuk bersamaan dengan password | p95 1,5 s | Lulus untuk password; SSO dan 2FA belum diuji beban |
+| Login bersamaan (TC-LOAD-13) | 20 Admin ber-2FA masuk pada detik yang sama: password, SSO, lalu campuran | 0 gagal dalam 3 run. Terlama 1,2 s untuk password dan SSO, 0,9 s campuran (batas 5 s) | Lulus |
 | 50 Info Point (TC-LOAD-10) | Uji normal dengan 50 Info Point yang benar-benar dipasangkan (token perangkat), 10 menit | 0 gagal dari 30.047. 1.098 heartbeat, semuanya dikenali sebagai perangkat terpasang, p95 9 ms. 50 dari 50 tetap online di menit ke-9 (jeda heartbeat terpanjang 29,8 s) | Lulus |
 | Scan denah bersamaan (TC-LOAD-14) | Uji normal + 3 Admin memindai gambar denah 8.000 × 5.333 px bersamaan di menit ke-5 | 3/3 berhasil, ±2,15 s masing-masing (0,3 s tanpa beban). 0 gagal dari 29.940; p95 jenis lain tetap (graf 80 ms, API 9 ms, tabel 161 ms). RAM `cad` 80 → 159 MiB | Lulus, setelah perbaikan memori |
 | Kesehatan sistem saat beban (TC-LOAD-17) | Agen melapor load 15 menit 1,2 / 4 inti (RAM tersedia 55%), lalu 5,5 / 4 inti (RAM tersedia 8%), lalu 3,5 → 4,5 → 2 | Halaman menampilkan "30% dari 4 inti" dan RAM; saat tinggi "138% dari 4 inti", peringatan "Beban server tinggi" dan tepat satu email ke Super Admin; naik-turun di sekitar ambang tidak mengirim ulang, pulih setelah di bawah 80% inti (E2E `T-597-system-health.spec.ts`). Agen kini tiap 5 menit | Lulus |
@@ -280,9 +280,28 @@ Ketahanan, catatan:
   8 s karena trigger audit per baris (T-532). Isian uji kini dipecah per 2.000 baris. Ini relevan
   untuk impor besar di masa depan, misalnya import vektor CAD (T-547).
 
+### Login bersamaan dengan SSO dan 2FA (2026-12-22)
+
+Paket `2026.12.0-rc.5`, server dikunci 2 vCPU, IdP uji (Keycloak + OpenLDAP) dan k6 di 2 vCPU lain.
+Setiap akun menjalani langkah lengkap seperti di Admin: password atau formulir IdP, pemeriksaan 2FA,
+kode aplikasi autentikator, lalu profil (`tests/perf/k6/scenarios/login-2fa.js`).
+
+| 20 Admin sekaligus | Sebelum (4 run) | Sesudah (3 run) |
+| --- | --- | --- |
+| Password + 2FA, terlama | 3,2–3,4 s | 1,1–1,2 s |
+| SSO + 2FA, terlama (termasuk IdP) | 3,7–4,3 s | 1,0–1,2 s |
+| Campuran, terlama | 3,1–3,9 s | 0,8–0,9 s |
+| Koneksi database baru per run | 3.095 | 29 |
+| CPU database puncak | 119–134% satu inti | 9% |
+
+**Penyebab dan perbaikan.** Bawaan GoTrue menutup koneksi database yang menganggur, sehingga login
+bersamaan terus membuka koneksi baru; di Postgres setiap koneksi baru berarti proses baru dan
+pemeriksaan SCRAM. `deploy/compose.yml` kini mengatur `GOTRUE_DB_MAX_POOL_SIZE` dan
+`GOTRUE_DB_MAX_IDLE_POOL_SIZE` ke 10, sama dengan Supabase lokal. Puncak koneksi database seluruh
+layanan 31, masih di bawah ±40 yang diminta dari database eksternal (`deploy/README.md`).
+
 ### Belum diuji
 
-- **TC-LOAD-13.** Login lewat SSO dan 2FA di bawah beban; butuh IdP uji (T-592b).
 - **Server 4 dan 8 vCPU** belum diukur terpisah. Panduan ukuran di `deploy/README.md` untuk
   keduanya adalah perkiraan dari angka 2 vCPU, karena beban ini terikat CPU dan tersebar di
   beberapa container.

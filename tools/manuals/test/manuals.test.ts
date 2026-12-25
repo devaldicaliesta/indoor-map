@@ -100,6 +100,14 @@ describe('manual teknisi', () => {
     expect(html).not.toMatch(/\b(docs|services|supabase\/functions|deploy\/hosting)\//);
   });
 
+  it('baris perintah muat di lebar halaman PDF', () => {
+    // Baris lebih panjang patah di tengah kata, dan perintahnya rusak saat disalin dari PDF.
+    const blocks = withoutVendorSections(readme).match(/^```[\s\S]*?^```/gm) ?? [];
+    const lines = blocks.flatMap((block) => block.split('\n'));
+    expect(lines.length).toBeGreaterThan(50);
+    expect(lines.filter((line) => line.length > 87)).toEqual([]);
+  });
+
   it('tautan di dalam dokumen menuju judul yang ada', () => {
     expect(brokenAnchors(html)).toEqual([]);
   });

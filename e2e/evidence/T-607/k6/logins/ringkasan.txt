@@ -1,0 +1,17 @@
+== logins-20261222T101626Z
+reqs=610 failed=0%
+waktu masuk (ms), 20 Admin sekaligus per skenario:
+password  p95=1064 max=1065 | bagian server PanduArah saja (tanpa IdP) p95=1050 max=1050
+sso       p95=1171 max=1172 | bagian server PanduArah saja (tanpa IdP) p95=291 max=291
+mixed     p95=916 max=920 | bagian server PanduArah saja (tanpa IdP) p95=816 max=835
+checks pass=240 fail=0
+koneksi database baru selama persiapan dan uji: 29 (run 101259Z, setelan pool yang sama)
+container                 CPU rata2 CPU puncak   RAM puncak
+indoor-map-functions-1           0%         0%        56 MiB
+indoor-map-storage-1             1%         4%        76 MiB
+indoor-map-auth-1               19%        87%        22 MiB
+indoor-map-db-1                  3%         9%       257 MiB
+indoor-map-rest-1                0%         0%        35 MiB
+indoor-map-web-1                 1%         5%        48 MiB
+indoor-map-cad-1                 0%         0%        55 MiB
+koneksi database puncak: 31
