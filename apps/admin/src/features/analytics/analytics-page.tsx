@@ -4,12 +4,17 @@ import { ModulePage, ModuleRoute } from '../../app/module-route';
 import { useSelectedVenue } from '../../app/venue-store';
 import { AnalyticsOverview } from './analytics-overview';
 import { CrowdTab } from './crowd-tab';
+import { LocationPerformanceTab } from './location-performance-tab';
+
+const TABS = ['overview', 'locations', 'crowd'] as const;
+type Tab = (typeof TABS)[number];
 
 export function AnalyticsPage() {
   const { venue } = useSelectedVenue();
   // Tab di URL agar tautan dan muat ulang membuka tab yang sama.
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'crowd' ? 'crowd' : 'overview';
+  const requested = params.get('tab');
+  const tab: Tab = TABS.find((t) => t === requested) ?? 'overview';
   return (
     <ModuleRoute module="analytics">
       {(access) => (
@@ -24,12 +29,18 @@ export function AnalyticsPage() {
                 <TabsTrigger value="overview" data-tour="analytics-tab-overview">
                   Ringkasan
                 </TabsTrigger>
+                <TabsTrigger value="locations" data-tour="analytics-tab-locations">
+                  Kinerja lokasi
+                </TabsTrigger>
                 <TabsTrigger value="crowd" data-tour="analytics-tab-crowd">
                   Keramaian
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="overview">
                 <AnalyticsOverview venue={venue} />
+              </TabsContent>
+              <TabsContent value="locations">
+                <LocationPerformanceTab venue={venue} />
               </TabsContent>
               <TabsContent value="crowd">
                 <CrowdTab venue={venue} />

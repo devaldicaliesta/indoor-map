@@ -6,7 +6,8 @@ identitas, atau perangkat pengunjung) dan tetap tersimpan di server ini.
 ## Membaca analitik
 
 1. Pilih **periode**: rentang hari terakhir, dihitung dalam zona waktu venue.
-2. **Ringkasan**: kunjungan, pencarian, lokasi dibuka, dan rute dihitung, dengan tren harian.
+2. **Ringkasan**: kunjungan, pencarian, lokasi dibuka, dan rute dihitung, dengan tren harian dan
+   perubahannya dibanding periode sebelumnya yang sama panjang ("baru" bila periode itu nol).
 3. **Peringkat**: lokasi dan pencarian teratas, pemakaian per Info Point dan QR, serta sumber,
    bahasa, dan perangkat. Tiga yang terakhir menghitung semua aktivitas (kunjungan, pencarian, lokasi
    dibuka, dan rute), jadi jumlahnya lebih besar dari angka kunjungan.
@@ -17,6 +18,14 @@ kata itu sebagai nama atau alias [lokasi](/help/locations).
 ## Export
 
 Unduh periode yang dipilih sebagai CSV untuk diolah lagi, atau PDF untuk laporan.
+
+## Kinerja lokasi
+
+Tab **Kinerja lokasi** memuat setiap lokasi di peta terbit: berapa kali dibuka, berapa kali dituju
+rute, totalnya, dan perubahan dibanding periode sebelumnya. Lokasi yang tidak dibuka dan tidak
+dituju sama sekali ikut tampil, jadi pengelola bisa melihat lokasi yang sulit ditemukan atau kurang
+diminati. Export CSV (perubahan dalam persen) atau PDF cocok untuk laporan ke manajemen atau ke
+pengelola lokasi. Lokasi yang sudah dihapus dari peta tidak dilaporkan.
 
 ## Keramaian
 

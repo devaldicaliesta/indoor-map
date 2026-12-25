@@ -18,7 +18,7 @@ const VIEWER = ACCOUNTS.viewer.email;
 
 /** Setiap menu Admin dan judul langkah pertama turnya. */
 const MENU_TOURS = [
-  { path: '/dashboard', key: 'dashboard@1', first: 'Dasbor venue' },
+  { path: '/dashboard', key: 'dashboard@2', first: 'Dasbor venue' },
   { path: '/venues', key: 'venues@1', first: 'Venue' },
   { path: '/map-editor', key: 'editor@1', first: 'Editor Peta' },
   { path: '/locations', key: 'locations@1', first: 'Halaman Lokasi' },
@@ -28,7 +28,7 @@ const MENU_TOURS = [
   { path: '/placements', key: 'placements@2', first: 'Iklan & Sponsor' },
   { path: '/origin-points', key: 'origin-points@1', first: 'Titik Asal dan Info Point' },
   { path: '/publish', key: 'publish@1', first: 'Publish' },
-  { path: '/analytics', key: 'analytics@2', first: 'Analitik' },
+  { path: '/analytics', key: 'analytics@3', first: 'Analitik' },
   { path: '/settings', key: 'settings@1', first: 'Pengaturan' },
   { path: '/users', key: 'users@1', first: 'Pengguna' },
   { path: '/integrations', key: 'integrations@1', first: 'Integrasi' },

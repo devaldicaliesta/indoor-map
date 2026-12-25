@@ -2,7 +2,7 @@ import type { AdminTour } from '../../app/tour';
 
 export const ANALYTICS_TOUR: AdminTour = {
   id: 'analytics',
-  version: 2,
+  version: 3,
   steps: [
     {
       title: 'Analitik',
@@ -41,6 +41,13 @@ export const ANALYTICS_TOUR: AdminTour = {
       title: 'Export',
       description: 'Unduh periode ini sebagai CSV untuk diolah lagi, atau PDF untuk laporan.',
       side: 'left',
+    },
+    {
+      target: 'analytics-tab-locations',
+      title: 'Kinerja lokasi',
+      description:
+        'Setiap lokasi di peta terbit: berapa kali dibuka dan dituju rute, dibandingkan periode sebelumnya yang sama panjang. Lokasi yang tidak pernah dicari ikut tampil. Export CSV atau PDF untuk laporan ke pengelola atau penyewa.',
+      side: 'bottom',
     },
     {
       target: 'crowd-filters',
