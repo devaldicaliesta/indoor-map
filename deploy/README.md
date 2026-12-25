@@ -492,7 +492,7 @@ sementara itu lewat "Lupa password?".
 
 Paket instalasi berjalan di Linux. Di server Windows, PanduArah dipasang di dalam **VM Ubuntu
 Server** (Hyper-V atau VMware), lalu langkah Bagian 2 dijalankan di VM itu tanpa perubahan.
-Dukungan Windows Server tanpa VM menyusul (T-523).
+Untuk memasang langsung di Windows Server 2022/2025 tanpa membuat VM sendiri, lihat Bagian 4.
 
 ### Kebutuhan host
 
@@ -686,3 +686,115 @@ Uji pemulihan minimal sekali sebelum go-live.
 | Aktivasi lisensi ditolak karena jam | `timedatectl`; di Hyper-V aktifkan *Integration Services → Time synchronization*, atau NTP kantor di `/etc/systemd/timesyncd.conf` |
 | Disk VM penuh | `df -h`; perbesar disk (`Resize-VHD -Path D:\Hyper-V\PanduArah.vhdx -SizeBytes 120GB` saat VM mati), lalu di VM (LVM bawaan, cek `lsblk`): `sudo growpart /dev/sda 3 && sudo pvresize /dev/sda3 && sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv` |
 | ISO Ubuntu tidak mau boot di Hyper-V generasi 2 | Templat Secure Boot harus `MicrosoftUEFICertificateAuthority` |
+
+## Bagian 4 · Windows Server langsung (WSL2)
+
+Pilihan untuk klien yang tidak mau mengelola VM: PanduArah dipasang langsung di Windows Server
+2022 atau 2025 dengan skrip PowerShell di folder `windows/` paket. Di baliknya skrip membuat satu
+distro WSL2 bernama `PanduArah` (Ubuntu 24.04 + Docker Engine) dan menjalankan skrip Linux paket
+apa adanya di sana, jadi perilaku instalasi, backup, pemulihan, dan pembaruan sama dengan Bagian 2.
+Bila tim TI sudah terbiasa dengan Hyper-V atau VMware, Bagian 3 (VM Ubuntu) tetap lebih
+sederhana dirawat.
+
+### Docker Desktop tidak dipakai
+
+- Docker Desktop **tidak didukung di Windows Server** (hanya Windows 10/11) menurut dokumentasi
+  pemasangannya.
+- Docker Desktop **berbayar per pengguna** untuk organisasi dengan lebih dari 250 karyawan atau
+  pendapatan lebih dari USD 10 juta per tahun, yang mencakup sebagian besar klien rumah sakit,
+  kampus, dan perkantoran.
+- **Rekomendasi:** Docker Engine (`docker.io`, Apache-2.0) dari repo Ubuntu di dalam WSL2. Docker
+  Engine tidak terkena lisensi Docker Desktop, tanpa biaya, dan sama dengan yang dipakai di server
+  Linux. Skrip di bawah memasangnya otomatis. Docker Desktop hanya pantas untuk Windows 10/11
+  di organisasi kecil, dan paket ini tidak mengujinya.
+
+### Kebutuhan host
+
+- Windows Server 2022 (dengan pembaruan kumulatif Juni 2022 / KB5014678 atau lebih baru) atau
+  Windows Server 2025, edisi Standard atau Datacenter
+- Virtualisasi CPU aktif. **Bila server ini sendiri VM** (Hyper-V, VMware, cloud), aktifkan
+  *nested virtualization* di host: Hyper-V `Set-VMProcessor -VMName <nama> -ExposeVirtualizationExtensions $true`
+  saat VM mati; VMware *Expose hardware assisted virtualization to the guest OS*
+- Spesifikasi minimum Bagian 2 berlaku untuk server ini; WSL2 memakai sampai 50% RAM host secara
+  bawaan, jadi siapkan **16 GB RAM** untuk mendapat 8 GB bagi PanduArah, atau atur
+  `memory=8GB` di `%UserProfile%\.wslconfig` (bagian `[wsl2]`)
+- Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`)
+- Image Ubuntu 24.04 untuk WSL: `ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz` dari
+  <https://cloud-images.ubuntu.com/wsl/releases/24.04/current/> (periksa dengan `SHA256SUMS` di
+  folder yang sama; diunduh di mesin lain bila server tanpa internet)
+- Distro butuh akses ke mirror Ubuntu sekali saat instalasi untuk memasang Docker Engine (atau
+  proxy apt kantor di `/etc/apt/apt.conf.d/` distro)
+- Akun Windows khusus layanan (administrator lokal, password tidak kedaluwarsa). Distro WSL
+  terdaftar per akun, jadi semua langkah dan tugas terjadwal memakai akun yang sama
+
+### Instalasi
+
+Masuk ke server dengan akun layanan, buka **PowerShell sebagai Administrator**:
+
+```powershell
+cd D:\paket
+# tar.exe bawaan Windows; diekstrak hanya untuk mengambil skrip
+tar -xzf panduarah-<versi>.tar.gz
+Set-ExecutionPolicy -Scope Process Bypass
+.\panduarah-<versi>\windows\install.ps1 -Package D:\paket\panduarah-<versi>.tar.gz `
+  -UbuntuImage D:\paket\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
+```
+
+Bila WSL belum ada, skrip memasangnya dan meminta restart; jalankan perintah yang sama lagi
+setelah restart. Selanjutnya skrip:
+
+1. membuat distro `PanduArah` di `C:\ProgramData\PanduArah\wsl` (systemd aktif) dan memasang
+   Docker Engine;
+2. memeriksa `.sha256` arsip, mengekstrak paket ke `/opt/panduarah` **di dalam distro** (ext4,
+   bukan NTFS, agar izin berkas dan kinerja database terjaga);
+3. menjalankan `install.sh` dengan pertanyaan yang sama seperti Bagian 2. Untuk otomasi, isi
+   variabel lingkungan Bagian 2 (`ADMIN_DOMAIN`, `TLS_MODE`, ...) di PowerShell lebih dulu; skrip
+   meneruskannya ke Linux. Argumen tambahan: `-InstallArgs '--database','external'`;
+4. meminta password akun ini lalu mendaftarkan Task Scheduler `\PanduArah\`: **Mulai** (saat
+   boot), **Backup harian** (02.30), **Laporan kesehatan** (tiap 5 menit). Jadwal cron di Linux
+   dihapus agar tidak berjalan dua kali;
+5. meneruskan port 80/443 host ke distro (`netsh interface portproxy`) dan membuka firewall
+   Windows untuk profil Domain dan Private.
+
+Lanjutkan aktivasi lisensi dan Pengaturan Sistem seperti Bagian 2 langkah 4–5. DNS domain Admin,
+Visitor, dan API diarahkan ke **IP server Windows**. HTTPS di jaringan kantor sama dengan Bagian 3
+bagian C (mode `files` atau `internal`).
+
+Skrip yang dipakai Task Scheduler disalin ke `C:\ProgramData\PanduArah\windows\`; perintah harian di
+bawah dijalankan dari folder itu.
+
+### Perintah harian
+
+| Perlu | Perintah (PowerShell Administrator, di `C:\ProgramData\PanduArah\windows`) |
+| --- | --- |
+| Backup sekarang | `.\backup.ps1` (tambah `-CopyTo \\nas\backup\panduarah` untuk salinan ke luar server) |
+| Salinan backup harian ke share | tulis path share di `copy-to.txt` di folder ini; tugas **Backup harian** memakainya |
+| Pulihkan | `.\restore.ps1 latest`, `.\restore.ps1 20261223-023000`, atau `.\restore.ps1 \\nas\backup\panduarah\20261223-023000` |
+| Perbarui | `.\upgrade.ps1 D:\paket\panduarah-<versi-baru>.tar.gz` (database eksternal: `-DbaBackupOk` setelah DBA membackup) |
+| Batalkan pembaruan terakhir | `.\rollback.ps1` |
+| Perintah Linux lain | `wsl -d PanduArah` lalu `cd /opt/panduarah`, misalnya `docker compose --env-file .env ps` |
+
+Salinan backup berisi `.env` (rahasia): share tujuan hanya boleh dibaca TI. Folder distro
+`C:\ProgramData\PanduArah\wsl\ext4.vhdx` bisa ikut backup server (Windows Server Backup atau
+perangkat lunak backup kantor) saat tugas **Mulai** dihentikan, untuk memulihkan seluruh distro
+sekaligus.
+
+### Keterbatasan yang perlu diketahui
+
+- **Alamat IP pengunjung.** Lalu lintas melewati penerusan port Windows, sehingga di dalam distro
+  semua permintaan tampak berasal dari IP server Windows. Batas analitik per IP
+  (`ANALYTICS_RATE_PER_MINUTE`, Bagian 2) berlaku untuk semua pengunjung sekaligus: naikkan
+  sesuai jumlah pengunjung bersamaan (±1 per pengunjung per menit), misalnya `6000`. Mode jaringan
+  WSL *mirrored* yang menjaga IP asli tidak tersedia di Windows Server.
+- **HTTP/3** tidak diteruskan (penerusan port hanya TCP); browser otomatis memakai HTTP/2.
+- **Mode `auto` (Let's Encrypt)** tetap bisa dipakai bila port 80 server terjangkau dari internet.
+
+### Pemecahan masalah
+
+| Gejala | Periksa |
+| --- | --- |
+| `wsl --import` gagal dengan galat virtualisasi | Nested virtualization (server berupa VM) atau VT-x/AMD-V di BIOS; `systeminfo` bagian Hyper-V Requirements |
+| Visitor tidak terbuka dari PC lain | `netsh interface portproxy show v4tov4` mengarah ke IP distro (`wsl -d PanduArah hostname -I`); tugas **Mulai** berstatus Running; aturan firewall "PanduArah HTTP/HTTPS"; DNS ke IP server Windows |
+| Layanan mati setelah restart | Riwayat tugas **Mulai** di Task Scheduler; password akun layanan berubah (daftarkan ulang dengan `install.ps1`, aman dijalankan ulang) |
+| Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan mengulang tiap menit bila berhenti; jangan jalankan `wsl --shutdown` di server produksi |
+| Disk penuh | `ext4.vhdx` tumbuh sendiri sampai 1 TB; periksa sisa disk `C:` dan `df -h` di distro |

@@ -36,6 +36,7 @@ packages/data     satu-satunya pintu ke Supabase (repository)
 packages/ui       komponen shadcn yang sudah dikustom + design token
 supabase/         migrations (SQL murni), functions (Edge Functions)
 services/         layanan pendamping (cad-converter: DXF → gambar per layer, Python)
+devices/          perangkat di venue (windows-shell: pembungkus WPF + WebView2 untuk Info Point, .NET)
 e2e/              test E2E Playwright (alur utama), satu konfigurasi untuk Admin, Visitor, dan landing
 docs/             playbook, dibaca per kebutuhan task
 ```
