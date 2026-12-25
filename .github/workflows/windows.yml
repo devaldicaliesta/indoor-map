@@ -26,6 +26,12 @@ jobs:
       run:
         working-directory: devices/windows-shell
         shell: pwsh
+    # Kredensial eSigner SSL.com untuk tanda tangan exe (devices/windows-shell/README.md). Kosong = tidak ditandatangani.
+    env:
+      ES_USERNAME: ${{ secrets.ES_USERNAME }}
+      ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+      ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+      ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -33,6 +39,15 @@ jobs:
           global-json-file: devices/windows-shell/global.json
       - run: dotnet test --project tests/InfoPointShell.Core.Tests
       - run: dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out
+      # Hanya di main: setiap tanda tangan memakai kuota bulanan eSigner.
+      - uses: actions/setup-java@v6
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.ES_USERNAME != ''
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Tanda tangan exe
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.ES_USERNAME != ''
+        run: ./build/sign.ps1 -Exe out/InfoPointShell.exe
       - run: ./tests/smoke.ps1 -Exe out/InfoPointShell.exe -Screenshot smoke.png
       - uses: actions/upload-artifact@v7
         if: always()
@@ -66,7 +81,7 @@ jobs:
         shell: pwsh
         run: |
           # -Path menerima satu path per panggilan.
-          $found = 'deploy/windows', 'devices/windows-shell/tests' | ForEach-Object {
+          $found = 'deploy/windows', 'devices/windows-shell/tests', 'devices/windows-shell/build' | ForEach-Object {
             Invoke-ScriptAnalyzer -Path $_ -Recurse -Severity Error, Warning `
               -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPlainTextForPassword, PSUseDeclaredVarsMoreThanAssignments
           }
