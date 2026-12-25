@@ -49,10 +49,14 @@ Application Control policy has blocked this file". Ini ditemukan saat uji di PC 
 pemilik (2026-12-25, Code Integrity event 3077/3118). Sertifikat self-signed tidak lolos; yang
 diterima hanya tanda tangan RSA dari penerbit di Microsoft Trusted Root Program, misalnya:
 
-- Azure Artifact Signing (dulu Trusted Signing), layanan tanda tangan Microsoft yang disarankan
-  untuk Smart App Control (paket Basic ±USD 9,99/bulan, butuh langganan Azure berbayar dan validasi
-  identitas organisasi);
-- sertifikat code signing OV/EV dari CA komersial, ditandatangani dengan `signtool`.
+- sertifikat code signing OV atau EV dari CA komersial (mis. Sectigo, DigiCert, GlobalSign,
+  SSL.com) yang bisa diterbitkan untuk badan usaha Indonesia. Sejak 2023 kunci privatnya wajib di
+  token hardware atau HSM, jadi untuk tanda tangan di CI pilih layanan tanda tangan cloud dari CA
+  tersebut, lalu tandatangani dengan `signtool`;
+- Azure Artifact Signing (dulu Trusted Signing), layanan Microsoft yang disarankan untuk Smart App
+  Control, **tidak tersedia untuk Indonesia**: Public Trust hanya untuk organisasi di AS, Kanada, UE,
+  Inggris, dan beberapa negara lain, dan untuk perorangan di AS dan Kanada (quickstart Microsoft,
+  diperiksa 2026-12-25). Hanya bisa dipakai bila ada badan usaha di salah satu negara itu.
 
 Sampai exe ditandatangani, pasang hanya di PC yang Smart App Control-nya mati (misalnya Windows 10,
 Windows 11 hasil upgrade, atau perangkat yang dikelola TI klien dengan kebijakan App Control sendiri).
