@@ -45,3 +45,4 @@ graphify-out/*
 devices/windows-shell/**/bin/
 devices/windows-shell/**/obj/
 devices/windows-shell/out/
+deploy/test/uji-vm/out/
