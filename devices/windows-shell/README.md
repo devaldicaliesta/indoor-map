@@ -41,6 +41,22 @@ itu, atau sembunyikan papan ketik fisik dan matikan gestur tepi layar sentuh lew
 (`Computer Configuration → Administrative Templates → Windows Components → Edge UI → Allow edge swipe`
 = Disabled).
 
+## Tanda tangan kode (wajib sebelum dikirim ke klien)
+
+Exe hasil build belum ditandatangani. Di Windows 11 dengan **Smart App Control** aktif (bawaan
+instalasi Windows 11 baru), exe tanpa tanda tangan ditolak sebelum berjalan dengan pesan "An
+Application Control policy has blocked this file". Ini ditemukan saat uji di PC Windows 11 Home
+pemilik (2026-12-25, Code Integrity event 3077/3118). Sertifikat self-signed tidak lolos; yang
+diterima hanya tanda tangan RSA dari penerbit di Microsoft Trusted Root Program, misalnya:
+
+- Azure Artifact Signing (dulu Trusted Signing), layanan tanda tangan Microsoft yang disarankan
+  untuk Smart App Control (paket Basic ±USD 9,99/bulan, butuh langganan Azure berbayar dan validasi
+  identitas organisasi);
+- sertifikat code signing OV/EV dari CA komersial, ditandatangani dengan `signtool`.
+
+Sampai exe ditandatangani, pasang hanya di PC yang Smart App Control-nya mati (misalnya Windows 10,
+Windows 11 hasil upgrade, atau perangkat yang dikelola TI klien dengan kebijakan App Control sendiri).
+
 ## Build (vendor)
 
 Butuh .NET SDK 10. Bisa dibuat di Linux maupun Windows:
