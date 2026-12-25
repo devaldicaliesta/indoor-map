@@ -27,6 +27,7 @@ import { useVenueTimezone } from '../closures/queries';
 import { analyticsPdf } from './analytics-pdf';
 import { number, saveCsv, savePdf, shiftDay } from './analytics-shared';
 import { keyLabeler, useAnalyticsFacts, useLatestSnapshot } from './queries';
+import { SearchGaps } from './search-gaps';
 
 const RANGES = [7, 30, 90] as const;
 type Range = (typeof RANGES)[number];
@@ -237,6 +238,7 @@ export function AnalyticsOverview({ venue }: { venue: VenueSummary }) {
               />
             ))}
           </div>
+          <SearchGaps venueId={venueId} summary={summary} />
           <p className="text-ink-muted text-sm">
             Sumber, bahasa, dan perangkat menghitung semua aktivitas (kunjungan, pencarian, lokasi
             dibuka, dan rute), jadi jumlahnya lebih besar dari angka Kunjungan. Data anonim: tanpa

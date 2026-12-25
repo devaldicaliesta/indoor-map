@@ -13,7 +13,12 @@ import { useEffect, useState } from 'react';
 import { Field } from '../../app/components/field';
 import { data } from '../../app/data-client';
 
-const aliasesKey = (venueId: VenueId) => ['aliases', venueId] as const;
+export const aliasesKey = (venueId: VenueId) => ['aliases', venueId] as const;
+
+export const aliasesQuery = (venueId: VenueId) => ({
+  queryKey: aliasesKey(venueId),
+  queryFn: () => data.aliases.listByVenue(venueId),
+});
 
 const PROBLEM_MESSAGES = {
   too_long: `Setiap alias maksimal ${ALIAS_MAX_LENGTH} karakter.`,
@@ -31,10 +36,7 @@ export function useAliasDraft(
   ownName: string,
 ) {
   const queryClient = useQueryClient();
-  const all = useQuery({
-    queryKey: aliasesKey(venueId),
-    queryFn: () => data.aliases.listByVenue(venueId),
-  }).data;
+  const all = useQuery(aliasesQuery(venueId)).data;
   const stored = id ? (all?.get(aliasKey({ kind, id } as AliasTarget)) ?? []) : [];
   const [text, setText] = useState<string | null>(null);
   // Isian awal diambil sekali setelah alias termuat, agar ketikan pengguna tidak tertimpa.
