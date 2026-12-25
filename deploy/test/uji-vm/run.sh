@@ -196,10 +196,17 @@ step 04-ufw "
 check_https 05-akses-dari-host
 
 say "Reboot VM (pengganti restart host: VM dinyalakan ulang tanpa menyentuh layanan)"
+boot_before=$(vm cat /proc/sys/kernel/random/boot_id)
 vm 'sudo systemctl reboot' || true
-sleep 20
-wait_ssh
+# SSH lama bisa masih menjawab sesaat setelah perintah reboot: tunggu sampai boot_id berganti.
+for _ in $(seq 120); do
+  boot_after=$(vm cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)
+  [ -n "$boot_after" ] && [ "$boot_after" != "$boot_before" ] && break
+  sleep 5
+done
+[ -n "$boot_after" ] && [ "$boot_after" != "$boot_before" ] || die "VM tidak reboot dalam 10 menit"
 step 06-setelah-reboot "
+  uptime
   systemctl is-enabled docker
   ip -4 addr show lan | grep -q 'inet $VM_IP/'
   sudo ufw status | grep -q 'Status: active'
