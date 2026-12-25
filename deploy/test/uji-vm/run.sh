@@ -31,12 +31,14 @@ result() { printf '| %s | %s |\n' "$1" "$2" >>"$OUT/hasil.md"; }
 cleanup() {
   [ -f "$WORK/qemu.pid" ] && kill "$(cat "$WORK/qemu.pid")" 2>/dev/null || true
   systemctl stop smbd 2>/dev/null || true
+  # Dijalankan sebagai root; artefak CI dibaca oleh pengguna runner.
+  chmod -R a+rX "$OUT"
 }
 trap cleanup EXIT
 
 vm() {
   ssh -p 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-    -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 admin@127.0.0.1 "$@"
+    -o LogLevel=ERROR -o ConnectTimeout=10 -o ServerAliveInterval=15 teknisi@127.0.0.1 "$@"
 }
 
 # Langkah di VM dicatat lengkap: berkas ini yang dibaca sebagai bukti.
@@ -58,6 +60,7 @@ wait_ssh() {
     vm true 2>/dev/null && return 0
     sleep 5
   done
+  tail -40 "$OUT/serial.log" >&2 || true
   die "SSH ke VM tidak tersambung dalam 10 menit"
 }
 
@@ -119,7 +122,7 @@ start_vm() {
 #cloud-config
 hostname: panduarah
 users:
-  - name: admin
+  - name: teknisi
     sudo: ALL=(ALL) NOPASSWD:ALL
     shell: /bin/bash
     ssh_authorized_keys: [$(cat key.pub)]
@@ -176,10 +179,10 @@ step 02-docker "curl -fsSL https://get.docker.com | sudo sh && docker --version 
 
 say "Menyalin $(basename "$archive") ke VM"
 scp -q -P 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-  -o LogLevel=ERROR "$archive" "$archive.sha256" admin@127.0.0.1:/home/admin/
+  -o LogLevel=ERROR "$archive" "$archive.sha256" teknisi@127.0.0.1:/home/teknisi/
 pkg=$(basename "$archive")
 step 03-install "
-  cd /home/admin && sha256sum -c $pkg.sha256
+  cd /home/teknisi && sha256sum -c $pkg.sha256
   sudo mkdir -p /opt/panduarah
   sudo tar -xzf $pkg -C /opt/panduarah --strip-components=1 && rm $pkg
   echo '127.0.0.1 $DOMAINS' | sudo tee -a /etc/hosts >/dev/null
