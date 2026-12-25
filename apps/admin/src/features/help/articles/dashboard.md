@@ -11,6 +11,11 @@ dari data **draft** setiap kali halaman dibuka, jadi perubahan yang belum terbit
   Keduanya perlu dilengkapi agar lokasi bisa dicari dan dirutekan di Visitor.
 - **Validasi publish**: jumlah Error dan Peringatan dari validasi yang sama dengan halaman
   [Publish](/help/publish). Error harus diperbaiki sebelum draft bisa terbit.
+- **Okupansi ruang**: jumlah unit dan luas (m²) yang terisi, kosong, dan dalam renovasi per
+  gedung dan per lantai, beserta daftar unit yang tidak terisi. Berbeda dari bagian lain, angka
+  ini dihitung dari **versi terbit terakhir**. Unit dihitung terisi bila dipakai minimal satu
+  lokasi (termasuk lokasi segera buka dan nonaktif sementara); okupansi adalah luas terisi dibagi
+  luas semua unit. Tombol **Export CSV** mengunduh tabelnya untuk laporan pengelola gedung.
 
 ## Memakai dasbor
 
