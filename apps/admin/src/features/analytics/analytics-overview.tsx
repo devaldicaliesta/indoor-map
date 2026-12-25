@@ -6,7 +6,11 @@ import {
   type AnalyticsSummary,
   type AnalyticsTrendDay,
   analyticsCsv,
+  compareKindTotals,
+  formatChange,
   localDate,
+  type PeriodComparison,
+  previousPeriod,
   summarizeAnalytics,
   type VenueId,
   type VenueSummary,
@@ -69,7 +73,25 @@ function Sparkbars({ trend, kind }: { trend: AnalyticsTrendDay[]; kind: Analytic
   );
 }
 
-function Totals({ summary }: { summary: AnalyticsSummary }) {
+function Change({ comparison }: { comparison: PeriodComparison }) {
+  if (!comparison.current && !comparison.previous) return null;
+  return (
+    <p className="text-sm" data-testid="total-change">
+      <span className="font-bold font-mono tabular-nums">{formatChange(comparison.change)}</span>{' '}
+      <span className="text-ink-muted">
+        dari {number.format(comparison.previous)} periode sebelumnya
+      </span>
+    </p>
+  );
+}
+
+function Totals({
+  summary,
+  comparisons,
+}: {
+  summary: AnalyticsSummary;
+  comparisons: Record<AnalyticsKind, PeriodComparison>;
+}) {
   return (
     <ul className="grid grid-cols-4 gap-3" data-tour="analytics-totals">
       {ANALYTICS_KINDS.map((kind) => (
@@ -82,6 +104,7 @@ function Totals({ summary }: { summary: AnalyticsSummary }) {
             <p className="font-bold font-mono text-2xl tabular-nums" data-testid={`total-${kind}`}>
               {number.format(summary.totals[kind])}
             </p>
+            <Change comparison={comparisons[kind]} />
             <Sparkbars trend={summary.trend} kind={kind} />
           </section>
         </li>
@@ -161,11 +184,16 @@ export function AnalyticsOverview({ venue }: { venue: VenueSummary }) {
   const [range, setRange] = useState<Range>(30);
   const to = localDate(new Date(), timezone);
   const from = shiftDay(to, -(range - 1));
-  const facts = useAnalyticsFacts(venueId, from, to);
+  // Satu permintaan juga memuat periode sebelumnya yang sama panjang untuk angka perubahan.
+  const facts = useAnalyticsFacts(venueId, previousPeriod(from, to).from, to);
   const snapshot = useLatestSnapshot(venueId).data ?? null;
   const label = useMemo(() => keyLabeler(snapshot), [snapshot]);
   const summary = useMemo(
     () => summarizeAnalytics(facts.data ?? [], from, to),
+    [facts.data, from, to],
+  );
+  const comparisons = useMemo(
+    () => compareKindTotals(facts.data ?? [], { from, to }),
     [facts.data, from, to],
   );
   const sections = useMemo<AnalyticsSection[]>(
@@ -214,7 +242,9 @@ export function AnalyticsOverview({ venue }: { venue: VenueSummary }) {
           </Button>
           <Button
             disabled={!facts.data}
-            onClick={() => savePdf(analyticsPdf(title, summary, sections), `${filename}.pdf`)}
+            onClick={() =>
+              savePdf(analyticsPdf(title, summary, sections, comparisons), `${filename}.pdf`)
+            }
           >
             <DownloadIcon aria-hidden="true" strokeWidth={1.75} />
             Export PDF
@@ -226,7 +256,7 @@ export function AnalyticsOverview({ venue }: { venue: VenueSummary }) {
         <Skeleton className="h-40" />
       ) : (
         <>
-          <Totals summary={summary} />
+          <Totals summary={summary} comparisons={comparisons} />
           <TrendTable summary={summary} />
           <div className="grid grid-cols-3 gap-3" data-tour="analytics-ranked">
             {sections.map((section, i) => (
