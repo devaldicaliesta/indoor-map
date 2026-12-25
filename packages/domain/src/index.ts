@@ -82,6 +82,7 @@ export * from './restricted-graph';
 export * from './safety';
 export * from './scan-import';
 export * from './search';
+export * from './search-gaps';
 export * from './selection';
 export * from './snapshot';
 export * from './snapshot-builder';
