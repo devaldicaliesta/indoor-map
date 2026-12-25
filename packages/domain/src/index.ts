@@ -68,6 +68,7 @@ export * from './module-permissions';
 export * from './names';
 export * from './nav-graph';
 export * from './notifications';
+export * from './occupancy';
 export * from './origin-point';
 export * from './permissions';
 export * from './pictograms';

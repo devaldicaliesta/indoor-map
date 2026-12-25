@@ -2,7 +2,7 @@ import type { AdminTour } from '../../app/tour';
 
 export const DASHBOARD_TOUR: AdminTour = {
   id: 'dashboard',
-  version: 1,
+  version: 2,
   steps: [
     {
       title: 'Dasbor venue',
@@ -28,6 +28,13 @@ export const DASHBOARD_TOUR: AdminTour = {
       title: 'Validasi publish',
       description: 'Jumlah Error dan Peringatan dari validasi yang sama dengan halaman Publish.',
       side: 'left',
+    },
+    {
+      target: 'dashboard-occupancy',
+      title: 'Okupansi ruang',
+      description:
+        'Unit dan luas yang terisi lokasi per gedung dan lantai, dari versi terbit terakhir. Unduh sebagai CSV untuk laporan pengelola gedung.',
+      side: 'top',
     },
     {
       target: 'tour-button',

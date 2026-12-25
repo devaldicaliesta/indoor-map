@@ -15,6 +15,7 @@ import { useSelectedVenue } from '../../app/venue-store';
 import { useVenueTimezone } from '../closures/queries';
 import { LOCATION_STATUS_LABELS, LOCATION_STATUS_TONE } from '../locations/labels';
 import { LOCATION_FILTER, UNLINKED_FILTER } from '../locations/location-table';
+import { OccupancySection } from './occupancy-section';
 import { useDashboardFindings, useVenueDashboard } from './queries';
 
 const number = new Intl.NumberFormat('id-ID');
@@ -255,7 +256,7 @@ function OperationsSection({ dashboard }: { dashboard: VenueDashboard }) {
   );
 }
 
-function Dashboard({ venueId }: { venueId: VenueId }) {
+function Dashboard({ venueId, venueName }: { venueId: VenueId; venueName: string }) {
   const dashboard = useVenueDashboard(venueId);
   const timezone = useVenueTimezone(venueId);
   if (dashboard.error) {
@@ -295,6 +296,7 @@ function Dashboard({ venueId }: { venueId: VenueId }) {
         <ValidationSection venueId={venueId} />
         <PublicationSection dashboard={dashboard.data} timezone={timezone} />
         <OperationsSection dashboard={dashboard.data} />
+        <OccupancySection venueId={venueId} venueName={venueName} />
       </div>
     </div>
   );
@@ -307,7 +309,7 @@ export function DashboardPage() {
       {(access) => (
         <ModulePage module="dashboard" access={access}>
           {venue ? (
-            <Dashboard key={venue.id} venueId={venue.id} />
+            <Dashboard key={venue.id} venueId={venue.id} venueName={venue.name} />
           ) : (
             <EmptyState
               title="Belum ada venue"
