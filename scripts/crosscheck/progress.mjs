@@ -80,8 +80,8 @@ function checkDefinitions(tasks, docsText) {
     .map((task) => `${task.id} tidak disebut di dokumen rilis mana pun`);
 }
 
-function folderHasFiles(path) {
-  return existsSync(path) && statSync(path).isDirectory() && readdirSync(path).length > 0;
+function evidenceExists(path) {
+  return existsSync(path) && (!statSync(path).isDirectory() || readdirSync(path).length > 0);
 }
 
 // Teks semua README bukti dan spec E2E, untuk task yang dibuktikan bersama task lain.
@@ -103,7 +103,7 @@ function checkEvidence(tasks, root) {
   for (const task of tasks.filter((t) => t.status === DONE)) {
     const paths = [...task.notes.matchAll(/e2e\/evidence\/([\w./-]+?)\/?`/g)].map((m) => m[1]);
     for (const path of paths.filter((p) => !p.includes('xxx'))) {
-      if (!folderHasFiles(join(root, 'e2e/evidence', path))) {
+      if (!evidenceExists(join(root, 'e2e/evidence', path))) {
         missing.push(`${task.id}: e2e/evidence/${path} tidak ada atau kosong`);
       }
     }

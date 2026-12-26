@@ -25,6 +25,9 @@ Kerjakan berurutan. Lapisan yang gagal tidak menghentikan lapisan berikutnya; se
 - Node sesuai `.nvmrc`; bila versi mesin lebih rendah, unduh dari nodejs.org dan taruh di depan `PATH`.
 - Docker belum menyala: `dockerd &`.
 - Bila unduhan image dari `ghcr.io` ditolak proxy, ambil dari Docker Hub: `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io bash scripts/supabase-start-ci.sh`.
+- E2E dijalankan per kelompok seperti matriks `.github/workflows/e2e.yml` (landing; visitor + visitor-nowebgl; vendor; admin; license tanpa T-504 setelah IdP SSO uji; license T-504 setelah `pnpm db:seed-demo`), `pnpm db:reset` di antaranya, satu worker. Jangan memakai `CI=1` bila kontainer tanpa IPv6 (server dev CI mendengar di `::`); buat konfigurasi sementara yang mengimpor `playwright.config.ts` dan menyetel `workers: 1`, `retries: 1`, `timeout: 120_000`, `expect.timeout: 20_000`.
+- Bila revisi Chromium Playwright tidak terpasang, arahkan `PLAYWRIGHT_BROWSERS_PATH` ke folder berisi tautan revisi yang diminta ke Chromium yang ada.
+- Run E2E menimpa gambar di `e2e/evidence/`; kembalikan dengan `git checkout e2e/evidence` sebelum commit, kecuali gambar itu memang bukti baru.
 - `supabase/.env` berisi `LICENSE_PRIVATE_KEY` dari `tools/license-cli/dev-keys/` (kunci uji, sama dengan workflow E2E); `.env.local` seperti di workflow E2E.
 
 ## Laporan
