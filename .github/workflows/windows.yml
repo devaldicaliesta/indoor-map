@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: ['devices/windows-shell/**', 'deploy/windows/**', '.github/workflows/windows.yml']
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: ['devices/windows-shell/**', 'deploy/windows/**', '.github/workflows/windows.yml']
 
 permissions:

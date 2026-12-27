@@ -4,8 +4,8 @@ name: E2E
 # berjalan di job sendiri dengan database sendiri, supaya paralel dan tidak saling mengubah
 # keadaan (proyek license mengubah lisensi instalasi untuk semua test).
 #
-# Push hanya ke main: perubahan develop sudah diuji lewat PR-nya (merge ref), dan production
-# hanya fast-forward dari main (commit yang sama).
+# Push hanya ke main: branch lain diuji lewat PR-nya (merge ref), dan production hanya
+# fast-forward dari main (commit yang sama).
 on:
   pull_request:
   push:
