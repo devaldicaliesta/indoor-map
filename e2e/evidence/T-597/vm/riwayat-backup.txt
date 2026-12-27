@@ -1,0 +1,10 @@
+== insiden
+normal|2026-12-27 10:21:03.369248+00|t|
+gagal-1|2026-12-27 10:26:03.32158+00|f|Berhenti dengan kode 1 saat backup Storage.
+gagal-2|2026-12-27 10:27:02.81933+00|f|Berhenti dengan kode 1 saat backup Storage.
+pulih|2026-12-27 10:36:02.496912+00|t|
+
+== agen-berhenti
+gagal-1|2026-12-27 10:21:02.050261+00|f|Berhenti dengan kode 1 saat backup Storage.
+gagal-2|2026-12-27 10:22:01.994503+00|f|Berhenti dengan kode 1 saat backup Storage.
+pulih|2026-12-27 10:31:02.025301+00|t|

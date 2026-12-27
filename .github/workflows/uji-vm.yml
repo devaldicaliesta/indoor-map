@@ -1,10 +1,13 @@
 name: Uji VM Ubuntu
 
-# Uji panduan Bagian 3 (T-521) di VM Ubuntu Server 24.04 sungguhan (QEMU/KVM di runner GitHub):
-# paket rilis dibangun dari commit ini, lalu deploy/test/uji-vm/run.sh memasangnya di VM dan
-# memeriksa IP tetap, install.sh, ufw, reboot VM, dan backup ke share CIFS.
+# Paket rilis dibangun sekali dari commit ini (versi lama dan versi baru), lalu dipasang di VM Ubuntu
+# Server 24.04 sungguhan (QEMU/KVM di runner GitHub) oleh job yang berjalan bersamaan:
+#   panduan     README Bagian 3 (T-521): IP tetap, install.sh, ufw, reboot VM, backup ke share CIFS
+#   registry    pasang dan perbarui dari registry privat dengan TLS dan docker login (T-511)
+#   terputus    pasang, perbarui, dan rollback dari arsip di VM tanpa jaringan keluar (T-511)
+#   pemantauan  laporan cron, peringatan, dan email SMTP Kesehatan sistem (T-597)
 # Bagian khusus Hyper-V/VMware (switch, autostart host) tidak bisa diuji di sini.
-# Hanya manual atau saat uji VM sendiri berubah: satu run ±60 menit dan membangun semua image.
+# Hanya manual atau saat uji VM sendiri berubah.
 on:
   workflow_dispatch:
   pull_request:
@@ -17,34 +20,122 @@ concurrency:
   group: uji-vm-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  VERSI_LAMA: 2026.12.0-vm.${{ github.run_number }}
+  VERSI_BARU: 2026.12.1-vm.${{ github.run_number }}
+
 jobs:
-  vm:
+  paket:
+    name: Bangun paket
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
-      # images.tar (aplikasi + Supabase) beberapa GB, ditambah image di Docker host dan disk VM:
-      # ruang bawaan runner tidak cukup.
-      - name: Kosongkan disk runner
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          docker image prune -af >/dev/null
-          df -h /
-      # /dev/kvm ada di runner Linux tetapi hanya untuk root; tanpa KVM, QEMU memakai emulasi dan
-      # instalasi di VM tidak selesai dalam batas waktu.
-      - name: Aktifkan KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
-      - name: Pasang QEMU, cloud-init, dan Samba
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils \
-            cloud-image-utils samba smbclient openssh-client curl
       # build-release.sh mengambil kode dengan git archive HEAD dan menolak tree yang kotor, jadi
       # tidak ada langkah sebelum build yang menulis ke berkas yang dilacak git.
+      - uses: actions/checkout@v7
+      - name: Shellcheck
+        run: shellcheck -S warning -x -P SCRIPTDIR deploy/*.sh deploy/test/*.sh deploy/test/uji-vm/*.sh
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint skrip uji
+        run: pnpm exec biome check deploy
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+        env:
+          MIN_FREE_GB: 60
+      # Manual PDF di paket dicetak dengan Chromium Playwright (deploy/README.md Bagian 1).
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      # Kunci DEV ditolak build-release.sh. Kunci ini hanya berlaku untuk paket run ini; job lain
+      # memakainya untuk menerbitkan lisensi instalasi uji.
+      - name: Kunci lisensi sekali pakai
+        run: pnpm --filter @indoor/license-cli license-cli keygen --out "$RUNNER_TEMP/kunci-uji"
+      - name: Bangun versi lama dan versi baru, dorong ke registry
+        run: |
+          sudo -E env "PATH=$PATH" deploy/test/uji-vm/siapkan-paket.sh "$VERSI_LAMA" "$VERSI_BARU" \
+            "$RUNNER_TEMP/kunci-uji/license-public.b64" "$RUNNER_TEMP/paket"
+          df -h /
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arsip-lama
+          path: ${{ runner.temp }}/paket/arsip/panduarah-${{ env.VERSI_LAMA }}.tar.gz*
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arsip-baru
+          path: ${{ runner.temp }}/paket/arsip/panduarah-${{ env.VERSI_BARU }}.tar.gz*
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry
+          path: ${{ runner.temp }}/paket/registry/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kunci-uji-sekali-pakai
+          path: ${{ runner.temp }}/kunci-uji/
+          retention-days: 1
+          if-no-files-found: error
+
+  panduan:
+    name: Panduan (online)
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: arsip-lama
+          path: ${{ runner.temp }}/paket
+      - name: Uji di VM Ubuntu
+        run: sudo -E deploy/test/uji-vm/run.sh "$RUNNER_TEMP/paket/panduarah-$VERSI_LAMA.tar.gz"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
+  registry:
+    name: Registry privat
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: registry
+          path: ${{ runner.temp }}/registry
+      - name: Uji registry di VM Ubuntu
+        run: sudo -E deploy/test/uji-vm/registry.sh "$RUNNER_TEMP/registry" "$VERSI_LAMA" "$VERSI_BARU"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm-registry
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
+  terputus:
+    name: Tanpa jaringan
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -52,30 +143,67 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Manual PDF di paket dicetak dengan Chromium Playwright (deploy/README.md Bagian 1).
       - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
-      # Kunci DEV ditolak build-release.sh; kunci sekali pakai cukup karena uji ini tidak
-      # mengaktifkan lisensi. Disimpan di luar repo agar tree tetap bersih.
-      - name: Kunci lisensi sekali pakai
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: arsip-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/paket
+      - uses: actions/download-artifact@v8
+        with:
+          name: kunci-uji-sekali-pakai
+          path: ${{ runner.temp }}/kunci
+      - name: Uji di VM terputus
         run: |
-          openssl genpkey -algorithm ed25519 -out "$RUNNER_TEMP/license.pem"
-          openssl pkey -in "$RUNNER_TEMP/license.pem" -pubout -outform DER | tail -c 32 | base64 \
-            > "$RUNNER_TEMP/license-public.b64"
-      - name: Bangun paket rilis
-        id: release
-        env:
-          VERSION: 2026.12.0-vm.${{ github.run_number }}
-        run: |
-          deploy/build-release.sh "$VERSION" --public-key "$RUNNER_TEMP/license-public.b64" --save
-          echo "archive=deploy/out/panduarah-$VERSION.tar.gz" >> "$GITHUB_OUTPUT"
-          # Image di Docker host tidak dipakai lagi; VM memuatnya dari images.tar.
-          docker image prune -af >/dev/null
-          df -h /
-      - name: Uji di VM Ubuntu
-        run: sudo -E deploy/test/uji-vm/run.sh "${{ steps.release.outputs.archive }}"
+          sudo -E env "PATH=$PATH" deploy/test/uji-vm/terputus.sh \
+            "$RUNNER_TEMP/paket/panduarah-$VERSI_LAMA.tar.gz" \
+            "$RUNNER_TEMP/paket/panduarah-$VERSI_BARU.tar.gz" \
+            "$RUNNER_TEMP/kunci/license-private.pkcs8.b64"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: uji-vm
+          name: uji-vm-terputus
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
+  pemantauan:
+    name: Pemantauan (${{ matrix.skenario }})
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        skenario: [insiden, agen-berhenti]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: arsip-lama
+          path: ${{ runner.temp }}/paket
+      - uses: actions/download-artifact@v8
+        with:
+          name: kunci-uji-sekali-pakai
+          path: ${{ runner.temp }}/kunci
+      - name: Uji pemantauan di VM
+        run: |
+          sudo -E env "PATH=$PATH" deploy/test/uji-vm/pemantauan.sh \
+            "$RUNNER_TEMP/paket/panduarah-$VERSI_LAMA.tar.gz" \
+            "$RUNNER_TEMP/kunci/license-private.pkcs8.b64" ${{ matrix.skenario }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm-pemantauan-${{ matrix.skenario }}
           path: deploy/test/uji-vm/out/
           if-no-files-found: ignore

@@ -1,7 +1,7 @@
 import { INFO_POINT_HEARTBEAT_SECONDS, reloadRequested, type VenueId } from '@indoor/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { data } from '../data/client';
-import { readDeviceToken, saveDeviceToken } from './device-token';
+import { readDeviceToken, restoreDeviceToken, saveDeviceToken } from './device-token';
 
 export type DeviceAccess = 'checking' | 'allowed' | 'pairing';
 
@@ -17,20 +17,35 @@ export function useInfoPointDevice(
   loadedVersion: number | null,
 ): { access: DeviceAccess; paired: (token: string) => void } {
   const [access, setAccess] = useState<DeviceAccess>('checking');
-  const [token, setToken] = useState(() => readDeviceToken(venueId, code));
+  const [token, setToken] = useState<string | null | undefined>(
+    () => readDeviceToken(venueId, code) ?? undefined,
+  );
   const version = useRef(loadedVersion);
   version.current = loadedVersion;
   // `undefined` sampai heartbeat pertama menetapkan acuan permintaan reload.
   const baseline = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
+    if (token !== undefined) return;
+    let active = true;
+    void restoreDeviceToken(venueId, code).then((saved) => {
+      if (active) setToken(saved);
+    });
+    return () => {
+      active = false;
+    };
+  }, [venueId, code, token]);
+
+  useEffect(() => {
+    if (token === undefined) return;
+    const current = token;
     let active = true;
     async function beat() {
       try {
-        const reply = await data.infoPoints.heartbeat(venueId, code, token, version.current);
+        const reply = await data.infoPoints.heartbeat(venueId, code, current, version.current);
         if (!active) return;
         if (reply.status === 'pairing_required') {
-          if (token) saveDeviceToken(venueId, code, null);
+          if (current) saveDeviceToken(venueId, code, null);
           setAccess('pairing');
           return;
         }
@@ -42,7 +57,7 @@ export function useInfoPointDevice(
         }
         baseline.current = reply.reloadRequestedAt;
       } catch {
-        if (active) setAccess((current) => (current === 'checking' ? 'allowed' : current));
+        if (active) setAccess((known) => (known === 'checking' ? 'allowed' : known));
       }
     }
     void beat();

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using InfoPointShell.Core;
@@ -17,6 +18,15 @@ namespace InfoPointShell;
 internal sealed class MainWindow : Window
 {
     private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(15);
+    private const int WmSysCommand = 0x0112;
+    private static readonly HashSet<int> BlockedSystemCommands = [ScSize, ScMove, ScMinimize, ScMouseMenu, ScKeyMenu];
+    private const int ScSize = 0xF000;
+    private const int ScMove = 0xF010;
+    private const int ScMinimize = 0xF020;
+    private const int ScMouseMenu = 0xF090;
+    private const int ScKeyMenu = 0xF100;
+    private const string BlockMouseHistoryButtons =
+        "addEventListener('mouseup', (e) => { if (e.button > 2) e.preventDefault(); }, true);";
 
     private readonly ShellConfig config;
     private readonly WebView2 webView = new();
@@ -57,6 +67,7 @@ internal sealed class MainWindow : Window
         retry.Tick += (_, _) => Retry();
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+        SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await StartAsync();
     }
 
@@ -76,6 +87,7 @@ internal sealed class MainWindow : Window
             return;
         }
         Lockdown(webView.CoreWebView2);
+        await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BlockMouseHistoryButtons);
         webView.NavigationCompleted += OnNavigationCompleted;
         webView.CoreWebView2.ProcessFailed += OnProcessFailed;
         Log.Write($"Membuka {config.Url.AbsoluteUri}");
@@ -106,8 +118,10 @@ internal sealed class MainWindow : Window
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && config.Allows(target))
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && config.IsInfoPoint(target))
                 core.Navigate(target.AbsoluteUri);
+            else
+                Log.Write($"Jendela baru ditolak: {e.Uri}");
         };
         core.DownloadStarting += (_, e) => e.Cancel = true;
         core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
@@ -119,7 +133,7 @@ internal sealed class MainWindow : Window
         {
             loadedOnce = true;
             retry.Stop();
-            notice.Visibility = Visibility.Collapsed;
+            HideNotice();
             return;
         }
         if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
@@ -165,6 +179,19 @@ internal sealed class MainWindow : Window
         }
     }
 
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        var window = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(window)?.AddHook(BlockSystemMenu);
+        EdgeGesture.DisableFor(window);
+    }
+
+    private static nint BlockSystemMenu(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == WmSysCommand && BlockedSystemCommands.Contains((int)wParam & 0xFFF0)) handled = true;
+        return 0;
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         // Alt+F4 dan penutupan lain dari pengunjung diabaikan.
@@ -182,5 +209,14 @@ internal sealed class MainWindow : Window
     {
         notice.Text = text;
         notice.Visibility = Visibility.Visible;
+        webView.Visibility = Visibility.Hidden;
+        Focus();
+    }
+
+    private void HideNotice()
+    {
+        notice.Visibility = Visibility.Collapsed;
+        webView.Visibility = Visibility.Visible;
+        webView.Focus();
     }
 }

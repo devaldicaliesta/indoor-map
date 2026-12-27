@@ -19,6 +19,7 @@ import { PrivateGate, privateReason } from '../features/private/private-access';
 import { showLanguage } from '../i18n';
 import { InfoPointModeContext } from '../infopoint/info-point-mode';
 import { OfflineBadge } from '../infopoint/offline-badge';
+import { useOfflineCache, useReconnect } from '../infopoint/offline-ready';
 import { PairingScreen } from '../infopoint/pairing-screen';
 import { placementLocation } from '../infopoint/placement-slide';
 import { type PlaylistSlide, PromoPlaylist, usePlaylistSlides } from '../infopoint/promo-playlist';
@@ -103,12 +104,14 @@ export function InfoPointPage() {
       />
     );
   }
-  return <InfoPointScreen venueId={venue.data} code={code} />;
+  return <InfoPointScreen key={`${venue.data}/${code}`} venueId={venue.data} code={code} />;
 }
 
 function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) {
   const { t } = useTranslation();
   const snapshot = useSnapshot(venueId);
+  const reconnecting = useReconnect(snapshot);
+  useOfflineCache();
   const device = useInfoPointDevice(venueId, code, snapshot.data?.version ?? null);
   const queryClient = useQueryClient();
   const view = useMemo(
@@ -171,6 +174,14 @@ function InfoPointScreen({ venueId, code }: { venueId: VenueId; code: string }) 
     [view, venueId, code, entry],
   );
 
+  if (reconnecting) {
+    return (
+      <Message
+        title={t('infoPoint.connectingTitle')}
+        description={t('infoPoint.connectingDescription')}
+      />
+    );
+  }
   if (snapshot.isPending) {
     return (
       <VisitorShell>
