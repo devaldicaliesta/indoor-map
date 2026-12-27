@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/devaldicaliesta/indoor-map/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/devaldicaliesta/indoor-map/actions/workflows/ci.yml/badge.svg?branch=develop"></a>
+  <a href="https://github.com/devaldicaliesta/indoor-map/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/devaldicaliesta/indoor-map/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
@@ -114,15 +114,11 @@ Aturan utamanya: komponen React tidak memanggil Supabase langsung (semua lewat `
 ```mermaid
 gitGraph
     commit id: "kode stabil"
-    branch develop
-    commit id: "task harian"
     branch feature/2fa-admin
     commit id: "T-592a"
     commit id: "T-592a lanjut"
-    checkout develop
-    merge feature/2fa-admin id: "PR fitur"
     checkout main
-    merge develop id: "PR rilis"
+    merge feature/2fa-admin id: "PR fitur"
     branch production
     commit id: "Cloudflare Pages"
 ```
@@ -130,9 +126,8 @@ gitGraph
 | Branch | Fungsi | Diubah lewat |
 | --- | --- | --- |
 | 🟢 `production` | Versi yang live di Cloudflare Pages | Merge dari `main` saat rilis |
-| 🔵 `main` | Kode stabil, CI hijau | PR dari `develop` |
-| 🟣 `develop` | Pengembangan harian | Push langsung atau PR dari `feature/*` |
-| 🟠 `feature/<nama>` | Fitur besar, mis. `feature/2fa-admin` | Push langsung, dihapus setelah digabung |
+| 🔵 `main` | Kode stabil, CI hijau | PR dari `feature/*` |
+| 🟠 `feature/<nama>` | Satu task atau fitur, mis. `feature/2fa-admin` | Push langsung, dihapus setelah digabung |
 
 Aturan lengkap: [`docs/07-aturan-branch.md`](docs/07-aturan-branch.md).
 
