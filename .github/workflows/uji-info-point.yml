@@ -46,6 +46,7 @@ jobs:
       - run: pnpm --filter @indoor/visitor typecheck
       - run: pnpm --filter @indoor/visitor test
       - run: pnpm --filter @indoor/visitor lint
+      - run: pnpm exec biome check devices/windows-shell
       - run: dotnet test --project tests/InfoPointShell.Core.Tests
         working-directory: devices/windows-shell
       - name: Bangun Visitor

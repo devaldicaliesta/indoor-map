@@ -18,7 +18,9 @@ export async function restoreDeviceToken(
   code: string,
   store: DurableStore = indexedDbStore,
 ): Promise<string | null> {
-  return readDeviceToken(venueId, code) ?? (await store.get(keyOf(venueId, code)).catch(() => null));
+  return (
+    readDeviceToken(venueId, code) ?? (await store.get(keyOf(venueId, code)).catch(() => null))
+  );
 }
 
 export function saveDeviceToken(
