@@ -8,10 +8,15 @@ name: Uji perangkat
 # PR hanya menjalankan satu versi iOS karena runner macOS terbatas; matriks penuh lewat Run workflow.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/pembaca-layar]
+  pull_request:
     paths:
-      - 'tests/perf/**'
+      - 'apps/visitor/vite.config.ts'
+      - 'tests/perf/device/**'
+      - 'tests/perf/specs/*.device.ts'
+      - 'tests/perf/specs/*.simulator.ts'
+      - 'tests/perf/specs/device-fixtures.ts'
+      - 'tests/perf/src/**'
+      - '.github/workflows/uji-perangkat.yml'
 
 permissions:
   contents: read
@@ -21,20 +26,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  periksa:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec biome check .
-      - run: pnpm --filter @indoor/visitor --filter @indoor/perf typecheck
-
   siapkan:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -237,6 +228,23 @@ jobs:
           wsl -d uji -u root -- bash tests/perf/device/supabase-wsl.sh
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "PERF_ANON_KEY=$(wsl -d uji -u root -- cat /tmp/anon)" >> $env:GITHUB_ENV
+          $address = "$(wsl -d uji -u root -- hostname -I)".Trim().Split(' ')[0]
+          $api = $null
+          foreach ($try in 1..30) {
+            foreach ($candidate in "http://127.0.0.1:54321", "http://${address}:54321") {
+              $code = curl.exe -s -o NUL -m 5 -w '%{http_code}' "$candidate/auth/v1/health"
+              if ($code -ne '000') { $api = $candidate; break }
+            }
+            if ($api) { break }
+            Start-Sleep 3
+          }
+          if (-not $api) {
+            wsl -d uji -u root -- docker ps -a
+            Write-Host '::error::Supabase di WSL2 tidak terjangkau dari Windows'
+            exit 1
+          }
+          Write-Host "Supabase di WSL2: $api"
+          "PERF_API_URL=$api" >> $env:GITHUB_ENV
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -246,7 +254,6 @@ jobs:
       - name: Masuk Admin dan editor peta di Edge lalu Firefox
         shell: bash
         env:
-          PERF_API_URL: http://127.0.0.1:54321
           PERF_EMAIL: admin@local.test
         run: |
           grep -rqF "$PERF_ANON_KEY" bekal/admin/assets

@@ -6,12 +6,13 @@ name: Uji pembaca layar
 # menjalankan satu versi macOS karena runner-nya terbatas; keduanya lewat Run workflow.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/pembaca-layar]
+  pull_request:
     paths:
-      - '.github/workflows/uji-pembaca-layar.yml'
+      - 'apps/visitor/src/app/focus.ts'
+      - 'apps/visitor/src/app/use-announcement.ts'
+      - 'apps/visitor/src/features/text-mode/**'
       - 'e2e/screen-reader/**'
-      - 'apps/visitor/**'
+      - '.github/workflows/uji-pembaca-layar.yml'
 
 permissions:
   contents: read
@@ -21,34 +22,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  periksa:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Biome
-        run: |
-          pnpm exec biome check . || {
-            pnpm exec biome check --write . >/dev/null 2>&1 || true
-            git diff
-            exit 1
-          }
-      - name: Tipe
-        if: ${{ !cancelled() }}
-        run: |
-          pnpm --filter @indoor/visitor typecheck
-          pnpm --filter @indoor/perf typecheck
-          pnpm --filter @indoor/e2e typecheck
-      - name: Test unit Visitor
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @indoor/visitor --filter @indoor/perf test
-
   siapkan:
     runs-on: ubuntu-latest
     timeout-minutes: 30
