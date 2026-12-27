@@ -122,15 +122,18 @@ async function visitor(page, name) {
     ]),
   );
   console.log(`service worker: ${worker}`);
+  await skipTour(page);
   await shot(page, name);
 }
 
-async function health(page, name) {
+async function health(page, name, backup) {
   await signIn(page);
   await page.goto(`${ADMIN}/system-health`);
-  await expect(page.getByRole('table', { name: 'Riwayat backup' })).toBeVisible();
+  const checks = page.locator('dl[data-tour="health-checks"]');
+  await expect(checks).toBeVisible();
   await skipTour(page);
-  const summary = await page.locator('dl[data-tour="health-checks"]').innerText();
+  if (backup) await expect(page.getByRole('table', { name: 'Riwayat backup' })).toBeVisible();
+  const summary = await checks.innerText();
   console.log(summary);
   await shot(page, name);
 }
@@ -142,6 +145,7 @@ async function locationPage(page, name, search) {
   await page.getByRole('combobox', { name: 'Venue aktif' }).click();
   await page.getByRole('option', { name: 'RS Demo Harapan', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Cari lokasi' }).fill(search);
+  await expect(page.getByText(`Kata kunci: “${search}”`)).toBeVisible();
   await expect(page.getByRole('table', { name: 'Lokasi' }).getByText(search)).toBeVisible();
   await shot(page, name);
 }
@@ -177,7 +181,8 @@ async function renameLocation(from, to) {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'aktivasi') await withPage(activate);
 else if (command === 'visitor') await withPage((page) => visitor(page, args[0]));
-else if (command === 'kesehatan') await withPage((page) => health(page, args[0]));
+else if (command === 'kesehatan')
+  await withPage((page) => health(page, args[0], args[1] === 'dengan-backup'));
 else if (command === 'lokasi') await withPage((page) => locationPage(page, args[0], args[1]));
 else if (command === 'ubah-lokasi') await renameLocation(args[0], args[1]);
 else throw new Error(`Perintah tidak dikenal: ${command}`);

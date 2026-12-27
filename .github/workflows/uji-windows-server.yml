@@ -12,23 +12,62 @@ on:
       - 'deploy/windows/**'
       - 'deploy/test/windows/uji-wsl.ps1'
       - 'deploy/test/windows/peramban.mjs'
-      - 'deploy/test/windows/bersama.ps1'
       - '.github/workflows/uji-windows-server.yml'
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: uji-windows-server-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  VERSION_A: 2026.12.0-uji.5
-  VERSION_B: 2026.12.1-uji.5
+  VERSION_A: 2026.12.0-uji.${{ github.run_number }}
+  VERSION_B: 2026.12.1-uji.${{ github.run_number }}
 
 jobs:
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      - run: pnpm exec biome check deploy/test/windows
+        continue-on-error: true
+      # Kunci lisensi hanya untuk paket uji ini; artefaknya dihapus setelah satu hari.
+      - name: Bangun dua paket rilis
+        run: |
+          pnpm --filter @indoor/license-cli license-cli keygen --out "$RUNNER_TEMP/kunci"
+          mkdir -p "$RUNNER_TEMP/paket"
+          for version in "$VERSION_A" "$VERSION_B"; do
+            deploy/build-release.sh "$version" --public-key "$RUNNER_TEMP/kunci/license-public.b64" --save
+            mv "deploy/out/panduarah-$version.tar.gz" "deploy/out/panduarah-$version.tar.gz.sha256" "$RUNNER_TEMP/paket/"
+            rm -rf "deploy/out/panduarah-$version"
+          done
+          cp "$RUNNER_TEMP/kunci/license-private.pkcs8.b64" "$RUNNER_TEMP/paket/"
+          ls -l "$RUNNER_TEMP/paket"
+      - name: Disk PC kantor dari image cloud Ubuntu
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-utils
+          url=https://cloud-images.ubuntu.com/noble/current image=noble-server-cloudimg-amd64.img
+          curl -fsSLO "$url/$image"
+          curl -fsSL "$url/SHA256SUMS" | grep " \*$image\$" | sha256sum -c -
+          qemu-img convert -O vhdx -o subformat=dynamic "$image" "$RUNNER_TEMP/paket/pc-kantor.vhdx"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket/
+          compression-level: 0
+          retention-days: 1
+
   wsl:
+    needs: paket
     name: WSL2 di ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -52,8 +91,6 @@ jobs:
         with:
           name: paket
           path: D:\paket
-          run-id: 52085467799
-          github-token: ${{ github.token }}
       - name: Image Ubuntu WSL
         shell: powershell
         run: |

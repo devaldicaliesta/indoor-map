@@ -10,16 +10,15 @@
 #>
 param(
   [Parameter(Mandatory)] [string] $Iso,
-  [string] $Version = '',
-  [string] $OfficeDisk = '',
-  [switch] $OnlyUbuntu
+  [Parameter(Mandatory)] [string] $Version,
+  [Parameter(Mandatory)] [string] $OfficeDisk,
+  [ValidateSet('installer', 'berkas')] [string] $Address = 'installer'
 )
 . (Join-Path $PSScriptRoot 'bersama.ps1')
 
 $VmName = 'PanduArah'
 $VmAddress = '192.168.100.10'
 $Technician = "teknisi@$VmAddress"
-$Installer = "uji@$VmAddress"
 $HeadingVm = '### A. Membuat VM di Hyper-V'
 $HeadingUbuntu = '### B. Memasang Ubuntu di VM'
 $HeadingNetwork = '### C. Jaringan VM'
@@ -80,80 +79,44 @@ function New-InstallerSeed([string] $Path) {
   $password = New-SecretText
   $hash = (& 'C:\Program Files\Git\usr\bin\openssl.exe' passwd -6 $password).Trim()
   $servers = @(Get-DnsClientServerAddress -AddressFamily IPv4 | ForEach-Object { $_.ServerAddresses } | Select-Object -Unique) + '8.8.8.8'
-  $network = @"
-version: 2
-ethernets:
-  eth0:
-    addresses: [$VmAddress/24]
-    routes: [{to: default, via: 192.168.100.1}]
-    nameservers: {addresses: [$($servers -join ', ')]}
+  $network = "{version: 2, ethernets: {eth0: {addresses: [$VmAddress/24], routes: [{to: default, via: 192.168.100.1}], nameservers: {addresses: [$($servers -join ', ')]}}}}"
+  $installerNetwork = ''
+  $lateNetwork = ''
+  if ($Address -eq 'installer') { $installerNetwork = "  network: $network`n" } else {
+    $lateNetwork = @"
+    - rm -f /target/etc/netplan/*.yaml
+    - "echo 'network: $network' > /target/etc/netplan/50-cloud-init.yaml"
+    - "echo 'network: $network' > /target/etc/cloud/cloud.cfg.d/90-installer-network.cfg"
+    - chmod 600 /target/etc/netplan/50-cloud-init.yaml
+
 "@
+  }
   New-SeedDisk $Path @{
     'meta-data' = "instance-id: panduarah`n"
-    'network-config' = $network
     'user-data' = @"
 #cloud-config
-users:
-  - default
-  - name: uji
-    sudo: ALL=(ALL) NOPASSWD:ALL
-    shell: /bin/bash
-    ssh_authorized_keys: ['$key']
 autoinstall:
   version: 1
-  storage:
+$installerNetwork  storage:
     layout: {name: lvm, match: {size: largest}}
   identity: {hostname: panduarah, username: teknisi, password: '$hash'}
   ssh: {install-server: true, allow-pw: false, authorized-keys: ['$key']}
   late-commands:
-    - echo 'teknisi ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/teknisi
+$lateNetwork    - echo 'teknisi ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/teknisi
 "@
   }
 }
 
 function Install-Ubuntu {
   $watch = [Diagnostics.Stopwatch]::StartNew()
-  try {
-    $seconds = Wait-Until 'Installer Ubuntu menyala' 600 { Save-VmScreen 'layar-terakhir'; Test-Ssh $Installer }
-  } catch {
-    Get-NetNeighbor -IPAddress $VmAddress -ErrorAction SilentlyContinue | Out-Host
-    Test-NetConnection $VmAddress -Port 22 | Out-Host
-    Invoke-Timed 'ssh.exe' "$((Get-SshOption).Replace('LogLevel=ERROR', 'LogLevel=DEBUG1')) $Installer true" 30 | Select-Object -Last 25 | Out-Host
-    throw
+  $seconds = Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2700 {
+    Save-VmScreen ('02-installer-menit-{0:00}' -f [int] $watch.Elapsed.TotalMinutes)
+    if ($watch.Elapsed.TotalMinutes -lt 12) { Send-VmText 'yes' }
+    Start-Sleep -Seconds 20
+    Test-Ssh $Technician
   }
-  Say "Installer Ubuntu menyala ($seconds detik)"
-  Save-VmScreen '02-installer-ubuntu'
-  try {
-    [void] (Wait-Until 'Partisi LVM dibuat installer' 420 {
-        Send-VmText 'yes'
-        Start-Sleep -Seconds 12
-        [int] (@(Invoke-Ssh $Installer 'lsblk -no TYPE | grep -c lvm || true' 60) | Select-Object -Last 1) -gt 0
-      })
-  } catch {
-    Save-VmScreen 'layar-terakhir'
-    Invoke-VmScript $Installer '02-installer-macet' -AllowFailure -Script @'
-date
-sudo tail -n 60 /var/log/installer/subiquity-server-debug.log
-ps -eo pid,ppid,etimes,args --sort=pid | grep -v '\[' | tail -n 50
-systemctl list-jobs
-networkctl status eth0 --no-pager
-ip -4 addr; ip route; resolvectl dns
-curl -sS -m 10 -o /dev/null -w '%{http_code}\n' http://archive.ubuntu.com/ubuntu/
-'@ | Out-Host
-    throw
-  }
-  Save-VmScreen '02-installer-berjalan'
-  Invoke-Ssh $Installer 'cat /proc/sys/kernel/random/boot_id; lsblk' | Out-Host
-
-  [void] (Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2700 {
-      if (Test-Ssh $Technician) { return $true }
-      Invoke-Ssh $Installer 'tail -n 1 /var/log/installer/subiquity-server-info.log' | Out-Host
-      Save-VmScreen 'layar-terakhir'
-      Start-Sleep -Seconds 25
-      $false
-    })
   Save-VmScreen '02-ubuntu-terpasang'
-  Add-Result 'OK' "Ubuntu Server terpasang dari ISO dan menyala dari disk ($([int] $watch.Elapsed.TotalMinutes) menit)"
+  Add-Result 'OK' "Ubuntu Server terpasang dari ISO dan menyala dari disk ($([int] ($seconds / 60)) menit)"
 }
 
 function Get-BootId { return @(Invoke-Ssh $Technician 'cat /proc/sys/kernel/random/boot_id') | Select-Object -Last 1 }
@@ -201,8 +164,6 @@ Invoke-Step 'B. Ubuntu di VM' {
   Invoke-VmScript $Technician '02-jam' "for i in `$(seq 24); do timedatectl show -p NTPSynchronized --value | grep -qx yes && break; sleep 5; done`ntimedatectl`ntimedatectl show -p NTPSynchronized --value | grep -qx yes" | Out-Host
   Add-Result 'OK' 'Jam VM tersinkron NTP'
 }
-
-if ($OnlyUbuntu) { Get-Content -LiteralPath $Results -Encoding UTF8 | Out-Host; return }
 
 Start-OfficePc $OfficeDisk
 Add-HostName

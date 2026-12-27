@@ -207,7 +207,7 @@ Invoke-Step '4. Backup harian dari Task Scheduler' {
   Assert-That (-not $files) "Backup $($Copy.Name) lengkap di share SMB"
   $hash = (Invoke-Distro '04-hash' "echo hash=`$(sha256sum '$('/opt/panduarah/backups/' + $Copy.Name)/db/base.tar.gz' | cut -d' ' -f1)")
   Assert-That ((Get-FileHash (Join-Path $Copy.FullName 'db\base.tar.gz')).Hash -eq (Get-Marked $hash 'hash')) 'Salinan database di share sama dengan aslinya (SHA-256)'
-  Invoke-Browser @('kesehatan', '04-kesehatan-setelah-backup')
+  Invoke-Browser @('kesehatan', '04-kesehatan-setelah-backup', 'dengan-backup')
 }
 
 Invoke-Step '5. Ubah data lalu pulihkan dari share' {

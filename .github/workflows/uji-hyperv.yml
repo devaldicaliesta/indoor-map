@@ -1,6 +1,11 @@
 name: Uji Hyper-V
 
+# Uji TC-INS-01 (T-521) di Hyper-V Windows Server 2025 sungguhan (runner GitHub): paket rilis dibangun
+# dari commit ini, lalu deploy/test/windows/uji-hyperv.ps1 menjalankan perintah deploy/README.md
+# Bagian 3 (mode NAT): VM generasi 2, installer Ubuntu dari ISO, firewall, backup, dan Export-VM.
+# Host runner tidak bisa di-restart, dan switch External (bridge) akan memutus runner dari GitHub.
 on:
+  workflow_dispatch:
   push:
     branches: [uji/windows-server]
     paths:
@@ -9,17 +14,37 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: uji-hyperv-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  VERSION: 2026.12.0-uji.5
+
 jobs:
-  ubuntu:
+  hyperv:
+    name: VM Ubuntu di Hyper-V windows-2025 (${{ matrix.address }})
+    strategy:
+      fail-fast: false
+      matrix:
+        address: [installer, berkas]
     runs-on: windows-2025
-    timeout-minutes: 75
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e... --filter @indoor/data... --filter @indoor/license-cli...
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: D:\paket
+          run-id: 52085467799
+          github-token: ${{ github.token }}
       - name: ISO Ubuntu Server
         shell: powershell
         run: |
@@ -32,10 +57,12 @@ jobs:
           "ISO=D:\iso\$name" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Uji TC-INS-01
         shell: powershell
-        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -OnlyUbuntu
+        env:
+          UJI_LICENSE_KEY: D:\paket\license-private.pkcs8.b64
+        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -Version $env:VERSION -OfficeDisk D:\paket\pc-kantor.vhdx -Address ${{ matrix.address }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: uji-hyperv
+          name: uji-hyperv-${{ matrix.address }}
           path: deploy/test/windows/out/
           if-no-files-found: ignore
