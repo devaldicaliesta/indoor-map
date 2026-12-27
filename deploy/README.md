@@ -514,8 +514,9 @@ Untuk memasang langsung di Windows Server 2022/2025 tanpa membuat VM sendiri, li
    Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
    ```
 
-2. Buat switch jaringan. Pilih **satu** cara di bagian [Jaringan VM](#c-jaringan-vm); contoh di
-   sini memakai bridge (switch External) ke adapter jaringan kantor:
+2. Buat switch jaringan. Pilih **satu** cara di bagian [Jaringan VM](#c-jaringan-vm). Untuk NAT,
+   jalankan blok NAT di sana sekarang, lalu di langkah 3 ganti `PanduArah-LAN` dengan
+   `PanduArah-NAT`. Untuk bridge (switch External) ke adapter jaringan kantor:
 
    ```powershell
    Get-NetAdapter                       # catat nama adapter LAN, mis. "Ethernet"
@@ -610,8 +611,11 @@ foreach ($port in 80, 443) {
     -ExternalIPAddress 0.0.0.0 -ExternalPort $port `
     -InternalIPAddress 192.168.100.10 -InternalPort $port
 }
-Connect-VMNetworkAdapter -VMName PanduArah -SwitchName "PanduArah-NAT"
 ```
+
+Switch ini tidak punya DHCP: isi alamat VM, gateway, dan DNS kantor sendiri di layar jaringan
+installer Ubuntu. VM yang sudah dibuat dengan switch lain dipindahkan dengan
+`Connect-VMNetworkAdapter -VMName PanduArah -SwitchName "PanduArah-NAT"`.
 
 Di VMware Workstation: *Edit → Virtual Network Editor → VMnet8 (NAT) → NAT Settings → Add*
 untuk port 80 dan 443 ke IP VM.
