@@ -1,144 +1,245 @@
 name: Uji perangkat
 
+# T-513 (TC-HRD-05, TC-HRD-06): alur utama di browser bermerek dan sistem ponsel lewat driver
+# WebDriver resminya, bukan browser bawaan Playwright. Simulator iOS dan emulator Android bukan
+# perangkat sungguhan; angka waktunya hanya keterangan. Visitor memakai rekaman jawaban API dari job
+# "siapkan" (tests/perf/src/app-server.ts); Admin memakai Supabase sungguhan di runner yang sama.
 on:
+  workflow_dispatch:
   push:
     branches: [uji/pembaca-layar]
-    paths: ['.github/workflows/uji-perangkat.yml']
+    paths:
+      - '.github/workflows/uji-perangkat.yml'
+      - 'tests/perf/**'
+      - 'apps/visitor/**'
 
 permissions:
   contents: read
 
 concurrency:
-  group: uji-perangkat-${{ github.ref }}
+  group: perangkat-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  coba-ios:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome check .
+      - run: pnpm --filter @indoor/visitor --filter @indoor/perf typecheck
+
+  siapkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: bekal
+        with:
+          path: bekal
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/**', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
+      - uses: pnpm/action-setup@v6
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+      - uses: actions/setup-node@v7
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Supabase, venue uji, build, dan rekaman
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @indoor/perf exec playwright install --with-deps chromium
+          bash tests/perf/prepare-recording.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bekal
+          path: bekal
+          retention-days: 3
+
+  visitor-desktop:
+    needs: siapkan
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, ios: '15.0', id: '15-0', device: 'iPhone 8' }
-          - { runner: macos-26, ios: '15.5', id: '15-5', device: 'iPhone 8' }
-          - { runner: macos-26-intel, ios: '15.5', id: '15-5', device: 'iPhone 8' }
+          - { target: edge-windows, runner: windows-2025 }
+          - { target: firefox-windows, runner: windows-2025 }
+          - { target: safari-macos, runner: macos-latest }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 30
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: ${{ matrix.target }}
     steps:
-      - name: Keadaan runner
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Aktifkan safaridriver
+        if: ${{ matrix.target == 'safari-macos' }}
+        run: sudo safaridriver --enable
+      - name: Alur Visitor
+        shell: bash
         run: |
-          sw_vers; xcodebuild -version; df -h /; xcrun simctl list runtimes; csrutil status
-          xcodes runtimes | grep -E 'iOS 1[5-8]' || true
-      - name: Pasang runtime
-        run: |
-          time xcodes runtimes install "iOS ${{ matrix.ios }}" || echo "::warning::xcodes gagal"
-          xcrun simctl list runtimes; df -h /
-      - name: Boot dan Safari
-        run: |
-          rt=$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.version | startswith("${{ matrix.ios }}")) | .identifier' | head -1)
-          echo "runtime=$rt"; test -n "$rt"
-          udid=$(xcrun simctl create uji-ios "${{ matrix.device }}" "$rt")
-          time xcrun simctl boot "$udid"
-          time xcrun simctl bootstatus "$udid" -b
-          mkdir -p out && echo '<h1>halo</h1><p id=x></p><script>x.textContent=navigator.userAgent+" gl2="+!!document.createElement("canvas").getContext("webgl2")</script>' > out/index.html
-          (cd out && python3 -m http.server 4173 >/dev/null 2>&1 &)
-          sleep 2
-          xcrun simctl openurl "$udid" http://localhost:4173/; sleep 25
-          xcrun simctl io "$udid" screenshot out/openurl.png
-          sudo safaridriver --enable
-          safaridriver -p 4444 & sleep 3
-          curl -s -m 180 -X POST localhost:4444/session -H 'content-type: application/json' \
-            -d "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"Safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$udid\"}}}" | tee out/session.json
-          sid=$(jq -r .value.sessionId out/session.json)
-          curl -s -X POST "localhost:4444/session/$sid/url" -H 'content-type: application/json' -d '{"url":"http://localhost:4173/"}'
-          curl -s -X POST "localhost:4444/session/$sid/execute/sync" -H 'content-type: application/json' -d '{"script":"return document.body.innerText","args":[]}'
-          curl -s "localhost:4444/session/$sid/screenshot" | jq -r .value | base64 -d > out/webdriver.png
-          curl -s -X DELETE "localhost:4444/session/$sid"
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=${{ matrix.target }} visitor.device.ts
       - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: 'ios-${{ matrix.runner }}-${{ matrix.ios }}', path: out, if-no-files-found: ignore }
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-${{ matrix.target }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
 
-  coba-android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+  visitor-ios:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: '15.0', perangkat: iPhone 8, runner: macos-26 }
+          - { ios: '15.5', perangkat: iPhone 8, runner: macos-26 }
+          - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15 }
+          - { ios: '26.5', perangkat: iPhone 17, runner: macos-26 }
+    name: visitor-ios (${{ matrix.ios }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: ios-${{ matrix.ios }}
+      DEVICE_RUNS: '3'
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Simulator iOS
+        run: tests/perf/device/ios-simulator.sh "${{ matrix.ios }}" "${{ matrix.perangkat }}"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Alur Visitor
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=safari-ios visitor.device.ts
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-ios-${{ matrix.ios }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
+
+  visitor-android:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: '29', perangkat: pixel_2, chrome: '37.2' }
+          - { api: '37.2', perangkat: pixel_7, chrome: '' }
+    name: visitor-android (API ${{ matrix.api }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: android-${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
       - name: Aktifkan KVM
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; ls -l /dev/kvm
-      - name: Image sistem
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpulse0 >/dev/null
+      - name: Emulator dan Chrome
+        run: tests/perf/device/android-emulator.sh "${{ matrix.api }}" "${{ matrix.perangkat }}" ${{ matrix.chrome }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Alur Visitor
         run: |
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-          sdkmanager --list 2>/dev/null | grep -E 'system-images;android-(29|3[4-9])' | grep -E 'x86_64' | grep -vE 'tv|wear|auto|desktop'
-          yes | sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-29;google_apis;x86_64' 'system-images;android-36;google_apis;x86_64' >/dev/null
-          emulator -version | head -1; df -h /
-      - name: Chrome di Android 16
-        run: |
-          mkdir -p out
-          echo no | avdmanager create avd -n a36 -k 'system-images;android-36;google_apis;x86_64' -d pixel_5
-          emulator -avd a36 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emu36.txt 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          adb shell getprop ro.build.fingerprint
-          adb shell dumpsys package com.android.chrome | grep -E 'versionName|minSdk'
-          adb shell pm list packages -f | grep -iE 'chrome|trichrome|webview'
-          adb shell 'pm list libraries' | grep -i trichrome || true
-          i=0; for p in $(adb shell pm path com.android.chrome | sed 's/package://' | tr -d '\r'); do adb pull "$p" "out/chrome-$i.apk"; i=$((i+1)); done
-          for l in $(adb shell find /product /system /data/app -iname '*trichromelibrary*.apk' 2>/dev/null | tr -d '\r'); do adb pull "$l" "out/lib-$i.apk"; i=$((i+1)); done
-          ls -la out
-          adb emu kill; sleep 10
-      - name: Chrome di Android 10
-        run: |
-          echo no | avdmanager create avd -n a29 -k 'system-images;android-29;google_apis;x86_64' -d pixel_2
-          emulator -avd a29 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emu29.txt 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          adb shell getprop ro.build.fingerprint
-          adb shell dumpsys package com.android.chrome | grep -E 'versionName|minSdk'
-          for f in out/lib-*.apk; do adb install -r "$f" || true; done
-          adb install-multiple -r out/chrome-*.apk || adb install -r out/chrome-0.apk || true
-          adb shell dumpsys package com.android.chrome | grep -E 'versionName|minSdk'
-          adb shell am start -a android.intent.action.VIEW -d 'https://example.com' com.android.chrome; sleep 20
-          adb exec-out screencap -p > out/a29.png
-          rm -f out/*.apk
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=chrome-android visitor.device.ts
       - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: android, path: out, if-no-files-found: ignore }
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-android-${{ matrix.api }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
 
-  coba-supabase-windows:
+  admin-windows:
+    needs: siapkan
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Docker di WSL2
-        shell: pwsh
-        run: |
-          curl.exe -sSfL -o "$env:RUNNER_TEMP\ubuntu.tar.gz" https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz
-          wsl --import uji D:\wsl "$env:RUNNER_TEMP\ubuntu.tar.gz" --version 2
-          wsl -d uji -u root -- bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io curl jq >/dev/null && docker --version"
-          Start-Process wsl -ArgumentList '-d uji -u root -- dockerd' -WindowStyle Hidden
-          Start-Sleep 10
-          wsl -d uji -u root -- docker info
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
       - name: Supabase di WSL2
         shell: pwsh
         run: |
-          wsl -d uji -u root -- bash -lc "mkdir -p /repo && cp -r supabase /repo/ && cd /repo && curl -sSfL https://registry.npmjs.org/@supabase/cli-linux-x64/-/cli-linux-x64-3.2.0.tgz | tar xz -C /opt && ls -R /opt/package | head -20"
-          wsl -d uji -u root -- bash -lc "cd /repo && time `$(find /opt/package -name supabase -type f | head -1) start -x studio,imgproxy,vector,logflare > /tmp/start.txt 2>&1; tail -5 /tmp/start.txt | cut -c1-120"
-          curl.exe -s -m 10 -i http://127.0.0.1:54321/auth/v1/health | Select-Object -First 5
-
-  coba-supabase-mac:
-    runs-on: macos-26-intel
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-docker-action@v5
-        env:
-          LIMA_START_ARGS: --cpus 4 --memory 8
+          $password = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+          Write-Host "::add-mask::$password"
+          "PERF_PASSWORD=$password" >> $env:GITHUB_ENV
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\ubuntu.tar.gz" https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz
+          wsl --import uji D:\wsl "$env:RUNNER_TEMP\ubuntu.tar.gz" --version 2
+          Start-Process wsl -ArgumentList '-d uji -u root -- sleep infinity' -WindowStyle Hidden
+          $env:SEED_ADMIN_PASSWORD = $password
+          $env:WSLENV = 'SEED_ADMIN_PASSWORD'
+          wsl -d uji -u root -- bash tests/perf/device/supabase-wsl.sh
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "PERF_ANON_KEY=$(wsl -d uji -u root -- cat /tmp/anon)" >> $env:GITHUB_ENV
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: Supabase
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Masuk Admin dan editor peta di Edge lalu Firefox
+        shell: bash
+        env:
+          PERF_API_URL: http://127.0.0.1:54321
+          PERF_EMAIL: admin@local.test
         run: |
-          docker info | head -30
-          time pnpm exec supabase start -x studio,imgproxy,vector,logflare > /tmp/start.txt 2>&1 || true
-          tail -5 /tmp/start.txt | cut -c1-120
-          curl -s -m 10 -i http://127.0.0.1:54321/auth/v1/health | head -5
+          grep -rqF "$PERF_ANON_KEY" bekal/admin/assets
+          node tests/perf/src/serve.ts --mode=terus --dist=bekal/admin --port=4174 --api="$PERF_API_URL" &
+          code=0
+          for target in edge-windows firefox-windows; do
+            DEVICE_LABEL=$target pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=$target admin.device.ts || code=1
+          done
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: admin-windows
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
