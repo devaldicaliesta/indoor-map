@@ -18,8 +18,7 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
   const scenario = JSON.parse(
     readFileSync(process.env.READER_SCENARIO ?? '../../tests/perf/results/skenario.json', 'utf8'),
   ) as Scenario;
-  const { venueId, originCode, originName, venueName, query, count, results, route } =
-    scenario.reader;
+  const { venueId, originCode, originName, query, count, results, route } = scenario.reader;
   const [target] = results;
   if (!target) throw new Error('Skenario tanpa hasil cari');
   const reader = readerUnderTest();
@@ -37,14 +36,18 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
     );
     await session.screenshot('01-buka');
     says(opening, 'Selamat datang', 'judul tur kunjungan pertama');
-    await session.press('escape');
+    const dismissed = await session.press('escape');
 
-    await session.pressUntil('tab', SKIP_LINK, 12);
+    if (!plain(dismissed.at(-1)?.text ?? '').includes(plain(SKIP_LINK))) {
+      await session.pressUntil('tab', SKIP_LINK, 12);
+    }
     await session.screenshot('02-tautan-mode-teks');
     const opened = await session.press('enter');
-    says(opened, venueName, 'pembaca layar diberi tahu halaman mode teks');
+    says(opened, 'Cari lokasi', 'fokus masuk ke kolom cari mode teks');
 
-    const field = await session.pressUntil('tab', 'Cari lokasi', 12);
+    const field = plain(spokenText(opened)).includes('cari lokasi')
+      ? opened
+      : await session.pressUntil('tab', 'Cari lokasi', 12);
     expect.soft(plain(spokenText(field)), 'peran kolom cari').toMatch(/search|cari|edit/);
     const typed = await session.act(`ketik "${query}"`, () => reader.type(query));
     says(typed, count, 'jumlah hasil diumumkan');

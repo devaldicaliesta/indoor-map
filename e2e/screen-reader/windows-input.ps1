@@ -48,7 +48,7 @@ public static class RealInput {
 
   public static void Front(IntPtr window) {
     ShowWindow(window, 3);
-    Tap(0x12, false);
+    Tap(0xE8, false);
     SetForegroundWindow(window);
   }
 }
