@@ -1,0 +1,34 @@
+== laporan baru di database (skenario insiden)
+2026-12-27 10:20:01.815165+00	06-laporan-pertama
+2026-12-27 10:25:01.875852+00	08-laporan-kedua
+2026-12-27 10:30:02.456865+00	13-kejadian
+2026-12-27 10:35:01.98981+00	17-kejadian-berlanjut
+2026-12-27 10:40:02.001058+00	19-laporan-setelah-pulih
+
+== jurnal cron VM (skenario insiden)
+2026-12-27T10:20:01+00:00 panduarah CRON[19928]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:21:01+00:00 panduarah CRON[23111]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:25:01+00:00 panduarah CRON[31187]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:26:01+00:00 panduarah CRON[34666]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:27:01+00:00 panduarah CRON[36854]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:30:01+00:00 panduarah CRON[42210]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:35:01+00:00 panduarah CRON[50286]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:36:01+00:00 panduarah CRON[52464]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:40:01+00:00 panduarah CRON[60602]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+
+== laporan baru di database (skenario agen-berhenti)
+2026-12-27 10:20:02.049486+00	06-laporan-ca-internal
+2026-12-27 10:25:01.519954+00	09-setelah-smtp-kembali
+2026-12-27 10:30:02.040398+00	10-setelah-smtp-kembali
+2026-12-27 10:35:01.559982+00	11-pulih
+2026-12-27 10:55:02.313396+00	14-cron-kembali
+
+== jurnal cron VM (skenario agen-berhenti)
+2026-12-27T10:20:01+00:00 panduarah CRON[19916]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:21:01+00:00 panduarah CRON[23172]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:22:01+00:00 panduarah CRON[25250]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:25:01+00:00 panduarah CRON[30362]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:30:01+00:00 panduarah CRON[38690]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:31:01+00:00 panduarah CRON[40815]: (root) CMD (/opt/panduarah/backup.sh >>/opt/panduarah/backups/backup.log 2>&1)
+2026-12-27T10:35:01+00:00 panduarah CRON[48634]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)
+2026-12-27T10:55:01+00:00 panduarah CRON[67376]: (root) CMD (/opt/panduarah/health-report.sh >/dev/null 2>>/opt/panduarah/backups/health-report.log)

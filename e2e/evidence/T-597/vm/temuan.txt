@@ -1,0 +1,7 @@
+== SMTP mati saat kejadian
+functions-1  | [Error] account-notice: b5ef10dd-bdf5-4818-91cd-8133f317eaea tidak terkirim: Server SMTP 10.0.2.2:1025 tidak bisa dihubungi. Periksa host dan port.
+Email peringatan di Mailpit dua laporan setelah SMTP kembali: 0
+backup_failed|2026-12-27 10:22:01.994503+00|belum terkirim
+
+== agen berhenti
+Email peringatan sebelum cron berhenti: 0, 17 menit sesudahnya: 0

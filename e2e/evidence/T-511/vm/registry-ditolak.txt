@@ -1,0 +1,29 @@
+== 04-pasang-tanpa-login.log
+==> Memeriksa prasyarat
+==> Membuat /opt/panduarah/.env
+==> Mengunduh image dari registry
+ Image registry.panduarah.test:5000/panduarah/cad-converter:2026.12.0-vm.10 Error failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.0-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.0-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.0-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Periksa koneksi ke registry vendor dan login-nya: sudo docker login registry.panduarah.test:5000
+GAGAL: Image versi 2026.12.0-vm.10 tidak bisa dimuat. Belum ada layanan yang dijalankan; perbaiki lalu jalankan install.sh lagi.
+
+== 05-login-salah.log
+Error response from daemon: login attempt to https://registry.panduarah.test:5000/v2/ failed with status: 401 Unauthorized
+
+== 12-pembaruan-image-tidak-ada.log
+==> Mengunduh image dari registry
+ Image registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999 Error failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999": registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999: not found
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999": registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999: not found
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999": registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.999: not found
+Periksa koneksi ke registry vendor dan login-nya: sudo docker login registry.panduarah.test:5000
+GAGAL: Image versi 2026.12.1-vm.999 tidak bisa dimuat. Versi 2026.12.0-vm.10 tetap berjalan.
+
+== 14-pembaruan-tanpa-login.log
+==> Mengunduh image dari registry
+ Image registry.panduarah.test:5000/panduarah/web:2026.12.1-vm.10 Error failed to resolve reference "registry.panduarah.test:5000/panduarah/web:2026.12.1-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/web:2026.12.1-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Error response from daemon: failed to resolve reference "registry.panduarah.test:5000/panduarah/web:2026.12.1-vm.10": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials
+Periksa koneksi ke registry vendor dan login-nya: sudo docker login registry.panduarah.test:5000
+GAGAL: Image versi 2026.12.1-vm.10 tidak bisa dimuat. Versi 2026.12.0-vm.10 tetap berjalan.
+

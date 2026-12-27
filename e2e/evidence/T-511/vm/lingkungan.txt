@@ -1,0 +1,4 @@
+Paket: panduarah-2026.12.0-vm.10.tar.gz → panduarah-2026.12.1-vm.10.tar.gz
+Commit: 3150de1fd67797c48c47d6ad954d779900824d96
+Host: Linux 7.0.0-1020-azure x86_64, 4 CPU, 15 GB RAM
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
