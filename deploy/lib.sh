@@ -10,7 +10,7 @@ RELEASES_DIR="$DEPLOY_DIR/releases"
 # Isi arsip rilis selain rahasia dan data: diganti saat upgrade, disimpan untuk rollback.
 RELEASE_FILES=(compose.yml lib.sh install.sh upgrade.sh rollback.sh backup.sh restore.sh migrate.sh
   health-report.sh demo.sh README.md CHANGELOG.md SUMBER-TERBUKA.md release.env dev-hook-secret.sha256 db migrations licenses
-  windows)
+  manual windows)
 
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31mGAGAL:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -109,7 +109,11 @@ fetch_images() {
   else
     say "Mengunduh image dari registry"
     docker compose --project-directory "$dir" -f "$dir/compose.yml" --env-file "$ENV_FILE" \
-      --profile bundled --profile tools pull -q
+      --profile bundled --profile tools pull -q && return 0
+    case ${IMAGE_PREFIX:-} in
+      */*) printf 'Periksa koneksi ke registry vendor dan login-nya: sudo docker login %s\n' "${IMAGE_PREFIX%%/*}" >&2 ;;
+    esac
+    return 1
   fi
 }
 
