@@ -4,6 +4,7 @@ import type { Download, Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
 import { AdminShell } from '../../../pages/admin-shell';
 import { sql } from '../../../support/license';
+import { pdfText } from '../../../support/pdf-text';
 
 const evidence = (name: string) => `evidence/T-627/${name}.png`;
 
@@ -105,7 +106,9 @@ test.describe('T-627–T-629 Data untuk klien', () => {
     await page.goto('/dashboard');
     const occupancy = page.getByTestId('occupancy-section');
     await expect(occupancy.getByRole('heading', { name: 'Okupansi ruang' })).toBeVisible();
-    await expect(page.getByTestId('occupancy-total')).toBeVisible();
+    await expect(page.getByTestId('occupancy-total')).toHaveText(
+      '3,8% luas terisi · 2 dari 56 unit · 8.195,66 m² kosong',
+    );
     await occupancy.scrollIntoViewIfNeeded();
     await page.screenshot({ path: evidence('04-okupansi-ruang'), fullPage: true });
     const occupancyCsv = await (async () => {
@@ -115,6 +118,36 @@ test.describe('T-627–T-629 Data untuk klien', () => {
       ]);
       return readFile(await download.path(), 'utf8');
     })();
-    expect(occupancyCsv.length).toBeGreaterThan(0);
+    expect(occupancyCsv).toContain(
+      '\r\nGedung Utama,GF,16,2,0,14,0,2571.35,321.60,2249.75,0.00,12.5\r\n',
+    );
+    expect(occupancyCsv).toContain(
+      '\r\nSemua gedung,Total,56,2,0,54,0,8517.26,321.60,8195.66,0.00,3.8\r\n',
+    );
+
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      occupancy.getByRole('button', { name: 'Export PDF' }).click(),
+    ]);
+    expect(pdf.suggestedFilename()).toBe('okupansi-v1.pdf');
+    const sheets = await pdfText(await pdf.path());
+    expect(sheets.length).toBeGreaterThan(1);
+    expect(sheets.every((sheet) => sheet.width === 842 && sheet.height === 595)).toBe(true);
+    const printed = sheets
+      .flatMap((sheet) => sheet.strings)
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    expect(printed).toContain(`Okupansi ruang ${fullVenue.name} Dari versi terbit v1.`);
+    expect(printed).toContain('3,8% luas terisi · 2 dari 56 unit · 8.195,66 m² kosong');
+    expect(printed).toContain('Gedung Utama: 4,2% luas terisi · 2 dari 48 unit');
+    expect(printed).toContain('GF 16 2 0 14 0 2.571,35 m² 321,6 m² 2.249,75 m² 12,5%');
+    expect(printed).toContain('Unit tidak terisi (54)');
+    const screenRows = await occupancy
+      .locator('tbody tr')
+      .evaluateAll((found) =>
+        found.map((row) => [...row.children].map((cell) => cell.textContent?.trim()).join(' ')),
+      );
+    expect(screenRows).toHaveLength(60);
+    for (const row of screenRows) expect(printed).toContain(row);
   });
 });

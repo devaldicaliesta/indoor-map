@@ -15,7 +15,8 @@ dari data **draft** setiap kali halaman dibuka, jadi perubahan yang belum terbit
   gedung dan per lantai, beserta daftar unit yang tidak terisi. Berbeda dari bagian lain, angka
   ini dihitung dari **versi terbit terakhir**. Unit dihitung terisi bila dipakai minimal satu
   lokasi (termasuk lokasi segera buka dan nonaktif sementara); okupansi adalah luas terisi dibagi
-  luas semua unit. Tombol **Export CSV** mengunduh tabelnya untuk laporan pengelola gedung.
+  luas semua unit. Tombol **Export CSV** dan **Export PDF** mengunduh tabel dan daftar unit itu
+  untuk laporan pengelola gedung.
 
 ## Memakai dasbor
 
