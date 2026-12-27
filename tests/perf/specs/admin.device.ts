@@ -17,11 +17,7 @@ const credentials = () => ({
 let venueName = '';
 
 test.beforeAll(async () => {
-  const db = await signedInDb(
-    required('PERF_API_URL'),
-    required('PERF_ANON_KEY'),
-    credentials(),
-  );
+  const db = await signedInDb(required('PERF_API_URL'), required('PERF_ANON_KEY'), credentials());
   venueName = (await createFullVenue(db, `Uji perangkat ${Date.now().toString(36)}`)).name;
 });
 

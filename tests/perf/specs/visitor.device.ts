@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { byButton, type Browser } from '../src/webdriver';
+import { type Browser, byButton } from '../src/webdriver';
 import { openBrowser, save, scenario, test, VISITOR } from './device-fixtures';
 
 const MAP_READY = `return document.querySelector('[data-testid="venue-map"]')?.dataset.ready === 'true'`;
@@ -61,7 +61,9 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
   await browser.type(SEARCH, query);
   await browser.waitFor(`//*[@id='search-results']//li`);
   save('03-hasil-cari.png', await browser.screenshot());
-  await browser.click(`//*[@id='search-results']//button[starts-with(normalize-space(.),'${query}')]`);
+  await browser.click(
+    `//*[@id='search-results']//button[starts-with(normalize-space(.),'${query}')]`,
+  );
   await browser.click(byButton('Rute ke sini'));
   await browser.waitFor("//*[@aria-label='Langkah rute']//li");
   expect(await browser.run<string[]>(STEPS), 'langkah sama dengan rekaman Chromium').toEqual(
@@ -144,10 +146,7 @@ test('Visitor: waktu muat awal, kunjungan ulang, dan rute terjauh', async ({ dri
       await new Promise((resolve) => setTimeout(resolve, 2_000));
       await browser.goto('about:blank');
       repeat.push(await timeToMap(browser, plainPath));
-      await openMap(
-        browser,
-        `/v/${venueId}?o=${originCode}&loc=${targetLocationId}&lang=id`,
-      );
+      await openMap(browser, `/v/${venueId}?o=${originCode}&loc=${targetLocationId}&lang=id`);
       await browser.waitFor(byButton('Rute ke sini'));
       await new Promise((resolve) => setTimeout(resolve, 3_000));
       await browser.run(WATCH_TAP);

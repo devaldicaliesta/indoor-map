@@ -89,6 +89,6 @@ export class VoiceOver implements ScreenReader {
     } catch {
       execFileSync('/usr/bin/pkill', ['-f', 'VoiceOver.app/Contents/MacOS/VoiceOver']);
     }
-    osascript('tell application "Safari" to quit');
+    osascript('tell application "Safari" to close front window');
   }
 }

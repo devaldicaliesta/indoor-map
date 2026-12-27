@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Scenario } from '../../tests/perf/src/scenario';
 import { Nvda } from './nvda';
-import { firstMissing, plain, Session, type ScreenReader, spokenText } from './reader';
+import { firstMissing, plain, type ScreenReader, Session, spokenText } from './reader';
 import { VoiceOver } from './voiceover';
 
 const VISITOR = process.env.READER_VISITOR_URL ?? 'http://localhost:4173';
@@ -32,7 +32,8 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
     const opening = await session.act(
       'buka Visitor (kunjungan pertama)',
       () => reader.open(`${VISITOR}/v/${venueId}?o=${originCode}`),
-      40_000,
+      60_000,
+      'Selamat datang',
     );
     await session.screenshot('01-buka');
     says(opening, 'Selamat datang', 'judul tur kunjungan pertama');

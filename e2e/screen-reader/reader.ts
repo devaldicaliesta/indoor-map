@@ -53,11 +53,14 @@ export class Session {
     appendFileSync(this.transcript, `${line}\n`);
   }
 
-  async settle(timeout = 12_000): Promise<Utterance[]> {
+  async settle(timeout = 12_000, wanted = ''): Promise<Utterance[]> {
     const deadline = Date.now() + timeout;
     let count = this.reader.heard().length;
     let quietSince = Date.now();
-    while (Date.now() < deadline && Date.now() - quietSince < QUIET_MS) {
+    const waiting = () =>
+      Date.now() - quietSince < QUIET_MS ||
+      !plain(spokenText(this.reader.heard().slice(this.seen))).includes(plain(wanted));
+    while (Date.now() < deadline && waiting()) {
       await pause(100);
       const now = this.reader.heard().length;
       if (now !== count) {
@@ -73,10 +76,10 @@ export class Session {
     return fresh;
   }
 
-  async act(description: string, action: () => Promise<void>, timeout?: number) {
+  async act(description: string, action: () => Promise<void>, timeout?: number, wanted?: string) {
     this.note(`> ${description}`);
     await action();
-    return this.settle(timeout);
+    return this.settle(timeout, wanted);
   }
 
   press(key: ReaderKey) {

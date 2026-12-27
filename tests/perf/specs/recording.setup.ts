@@ -48,8 +48,8 @@ async function routeText(page: Page): Promise<RouteText> {
   const steps = page.getByRole('list', { name: 'Langkah rute' }).getByRole('listitem');
   await expect(steps.first()).toBeVisible();
   return {
-    duration: await page.getByTestId('route-duration').innerText(),
-    distance: await page.getByTestId('route-distance').innerText(),
+    duration: (await page.getByTestId('route-duration').textContent()) ?? '',
+    distance: (await page.getByTestId('route-distance').textContent()) ?? '',
     floors: await page
       .getByRole('list', { name: 'Lantai yang dilewati' })
       .getByRole('listitem')
@@ -88,7 +88,7 @@ test('rekam jawaban API dan teks acuan untuk uji di browser lain', async ({ brow
     const [name = '', place = ''] = text.split('\n').filter(Boolean);
     return { name, place };
   });
-  const count = await page.locator('#search-results > p').first().innerText();
+  const count = (await page.locator('#search-results > p').first().textContent()) ?? '';
   await rows.first().click();
   await page.getByRole('button', { name: 'Rute ke sini' }).click();
   const readerRoute = await routeText(page);

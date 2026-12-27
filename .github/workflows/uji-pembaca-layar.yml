@@ -58,7 +58,7 @@ jobs:
         id: bekal
         with:
           path: bekal
-          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/**', 'pnpm-lock.yaml') }}
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/**', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
       - uses: pnpm/action-setup@v6
         if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
       - uses: actions/setup-node@v7

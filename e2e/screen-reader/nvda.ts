@@ -9,7 +9,7 @@ import { OUTPUT, pause, type ReaderKey, type ScreenReader, type Utterance } from
 const COMMAND = /(\w+) ?\(([^()]*)\)/g;
 const QUOTED = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g;
 
-const unescape = (text: string) =>
+const fromRepr = (text: string) =>
   text
     .replace(/\\x([0-9a-f]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
     .replace(/\\u([0-9a-f]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
@@ -20,8 +20,8 @@ const unescape = (text: string) =>
 export function parseNvdaSpeech(log: string): Utterance[] {
   return [...log.matchAll(/^Speaking (\[.*\])\r?$/gm)].flatMap(([, sequence = '']) => {
     const strings: string[] = [];
-    const withoutStrings = sequence.replace(QUOTED, (whole, single?: string, double?: string) => {
-      strings.push(unescape(single ?? double ?? ''));
+    const withoutStrings = sequence.replace(QUOTED, (_, single?: string, double?: string) => {
+      strings.push(fromRepr(single ?? double ?? ''));
       return `'${strings.length - 1}'`;
     });
     const languages: string[] = [];
@@ -55,6 +55,7 @@ export class Nvda implements ScreenReader {
   private readonly home = process.env.NVDA_HOME ?? 'C:/nvda';
   private readonly log: string;
   private input: ChildProcessWithoutNullStreams | null = null;
+  private browserPid: number | undefined;
   private replies: AsyncIterator<string> | null = null;
 
   constructor(
@@ -95,6 +96,8 @@ export class Nvda implements ScreenReader {
         '[speech]',
         `\tsynth = ${process.env.NVDA_SYNTH ?? 'espeak'}`,
         '\tautoLanguageSwitching = True',
+        '[virtualBuffers]',
+        '\tautoSayAllOnPageLoad = False',
         '[keyboard]',
         '\tspeakTypedCharacters = False',
         '',
@@ -152,7 +155,9 @@ export class Nvda implements ScreenReader {
         ].join('\n'),
       );
     }
-    spawn(target.path, args, { detached: true, stdio: 'ignore' }).unref();
+    const running = spawn(target.path, args, { detached: true, stdio: 'ignore' });
+    running.unref();
+    this.browserPid = running.pid;
     for (let i = 0; i < 40; i++) {
       await pause(500);
       try {
@@ -183,8 +188,7 @@ export class Nvda implements ScreenReader {
   async stop() {
     spawnSync(this.executable, ['--quit'], { timeout: 20_000 });
     this.input?.stdin.end();
-    const target = BROWSERS[this.browser];
-    if (target) spawnSync('taskkill', ['/F', '/IM', `${target.process}.exe`]);
+    if (this.browserPid) spawnSync('taskkill', ['/F', '/T', '/PID', String(this.browserPid)]);
     rmSync(join(this.home, 'userConfig'), { recursive: true, force: true });
   }
 }
