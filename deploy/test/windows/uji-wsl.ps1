@@ -11,6 +11,7 @@ param(
   [Parameter(Mandatory)] [string] $VersionA,
   [Parameter(Mandatory)] [string] $VersionB,
   [Parameter(Mandatory)] [string] $OfficeDisk,
+  [string] $WslPackage = '',
   [switch] $RemoveWsl
 )
 . (Join-Path $PSScriptRoot 'bersama.ps1')
@@ -76,7 +77,8 @@ function Invoke-Installer([string] $Name, [string] $Password, [switch] $AllowFai
   Set-Content -LiteralPath $secret -Encoding ASCII -Value $Password
   Invoke-Native 'icacls.exe' @($secret, '/inheritance:r', '/grant:r', "${ServiceUser}:F") | Out-Null
   $guide = Get-GuideBlock '### Instalasi' 'install.ps1'
-  $guide = (Edit-Guide $guide '<versi>' $VersionA).TrimEnd() + " -Credential `$akun`n"
+  $guide = (Edit-Guide $guide '<versi>' $VersionA).TrimEnd() + " -Credential `$akun"
+  if ($WslPackage) { $guide += " -WslPackage '$WslPackage'" }
   $text = Invoke-AsService $Name -Minutes 30 -AllowFailure:$AllowFailure -Script @"
 `$sandi = New-Object Security.SecureString
 (Get-Content '$secret').ToCharArray() | ForEach-Object { `$sandi.AppendChar(`$_) }
@@ -143,6 +145,8 @@ Invoke-Step '1. Instalasi' {
   Assert-That ($ServiceExit -ne 0 -and "$text" -match 'Port sudah dipakai program lain: 80 \(System\)') 'install.ps1 menolak saat IIS memakai port 80, sebelum mengubah apa pun'
   Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled
   $text = Invoke-Installer '01-install' $password
+  $source = if ($WslPackage) { 'berkas MSI yang sudah diunduh (-WslPackage)' } else { 'unduhan rilis Microsoft' }
+  Assert-That ("$text" -match 'Memasang wsl\..*msi' -and ("$text" -match 'Mengunduh WSL') -eq (-not $WslPackage)) "WSL dipasang install.ps1 dari $source, tanpa restart"
   Assert-That ("$text" -match [regex]::Escape("Instalasi versi $VersionA selesai") -and "$text" -match 'Health check lulus') "install.ps1 selesai: versi $VersionA, health check lulus"
   $wsl = Invoke-AsService '01-wsl' "`$env:WSL_UTF8 = '1'; wsl.exe --version; wsl.exe -l -v; wsl.exe -d PanduArah -u root --exec docker version; wsl.exe -d PanduArah -u root --exec df -h /"
   $wsl | Add-Content -LiteralPath (Join-Path $Out 'lingkungan.txt') -Encoding UTF8
