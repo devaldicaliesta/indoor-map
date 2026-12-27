@@ -404,11 +404,16 @@ Setiap Super Admin aktif menerima email (SMTP Pengaturan → Sistem) sekali per 
 - beban server tinggi: load 15 menit di atas jumlah inti CPU, atau RAM tersedia di bawah 10%
   (dianggap pulih setelah load turun di bawah 80% jumlah inti dan RAM tersedia minimal 15%, agar
   beban yang naik-turun di sekitar batas tidak mengirim email berulang);
-- sertifikat HTTPS berakhir kurang dari 14 hari lagi.
+- sertifikat HTTPS berakhir kurang dari 14 hari lagi;
+- laporan server berhenti lebih dari 20 menit.
 
 Kejadian yang sudah pulih (backup berhasil, disk dikosongkan, sertifikat diperbarui, beban turun) ditutup
-otomatis; kejadian berikutnya memicu email lagi. Bila halaman menyebut laporan terakhir lebih
-dari 15 menit lalu, periksa cron dan `backups/health-report.log`. Laporan manual:
+otomatis; kejadian berikutnya memicu email lagi. Email yang gagal terkirim (misalnya server email
+sedang mati) dicoba lagi selama 24 jam, kecuali kejadiannya sudah pulih. Bila server mati seluruhnya,
+tidak ada email dari dalam server: pantau alamat Admin dari luar dengan alat pemantau instansi.
+
+Bila halaman menyebut laporan terakhir lebih dari 15 menit lalu, periksa cron dan
+`backups/health-report.log`. Laporan manual:
 
 ```sh
 sudo /opt/panduarah/health-report.sh
