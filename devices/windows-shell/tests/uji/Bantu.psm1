@@ -10,6 +10,7 @@ $NamaAturan = 'Uji Info Point putus'
 $script:Hasil = [System.Collections.Generic.List[object]]::new()
 $script:Folder = '.'
 $script:Sentuh = $false
+$script:GalatHalaman = ''
 $Tombol = @{
   Ctrl = 0x11; Alt = 0x12; Shift = 0x10; Win = 0x5B; Esc = 0x1B; Enter = 0x0D; Tab = 0x09; Spasi = 0x20
   Kiri = 0x25; Kanan = 0x27; F1 = 0x70; F3 = 0x72; F4 = 0x73; F5 = 0x74; F6 = 0x75; F7 = 0x76; F11 = 0x7A; F12 = 0x7B
@@ -69,27 +70,18 @@ function Get-HalamanDevTools {
 function Invoke-Halaman([string] $js) {
   $halaman = Get-HalamanDevTools | Select-Object -First 1
   if (-not $halaman) { return $null }
-  $soket = [System.Net.WebSockets.ClientWebSocket]::new()
-  $batas = [Threading.CancellationTokenSource]::new(8000)
+  $isi = @{ expression = $js; returnByValue = $true; awaitPromise = $true } | ConvertTo-Json -Compress
   try {
-    $soket.ConnectAsync($halaman.webSocketDebuggerUrl, $batas.Token).GetAwaiter().GetResult()
-    $pesan = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $js; returnByValue = $true; awaitPromise = $true } } |
-      ConvertTo-Json -Depth 5 -Compress
-    $soket.SendAsync([Text.Encoding]::UTF8.GetBytes($pesan), 'Text', $true, $batas.Token).GetAwaiter().GetResult()
-    $isi = [IO.MemoryStream]::new()
-    $penyangga = [byte[]]::new(65536)
-    do {
-      $bagian = $soket.ReceiveAsync($penyangga, $batas.Token).GetAwaiter().GetResult()
-      $isi.Write($penyangga, 0, $bagian.Count)
-    } until ($bagian.EndOfMessage)
-    ([Text.Encoding]::UTF8.GetString($isi.ToArray()) | ConvertFrom-Json).result.result.value
+    $jawaban = [Uji.DevTools]::Panggil($halaman.webSocketDebuggerUrl, 'Runtime.evaluate', $isi, 8000) | ConvertFrom-Json
+    if ($jawaban.result.exceptionDetails) { throw $jawaban.result.exceptionDetails.exception.description }
+    $jawaban.result.result.value
   }
-  catch { $null }
-  finally {
-    $soket.Dispose()
-    $batas.Dispose()
+  catch {
+    $script:GalatHalaman = "$_"
+    $null
   }
 }
+function Get-GalatHalaman { $script:GalatHalaman }
 
 function Get-Halaman {
   $json = Invoke-Halaman @'

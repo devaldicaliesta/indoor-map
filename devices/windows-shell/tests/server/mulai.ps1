@@ -22,6 +22,7 @@ function ConvertTo-WslPath([string] $path) {
 }
 
 Set-Content (Join-Path $env:USERPROFILE '.wslconfig') "[wsl2]`nmemory=9GB`nnetworkingMode=nat`nvmIdleTimeout=-1"
+New-Item -ItemType Directory -Force "D:\wsl\$distro" | Out-Null
 curl.exe -fsSLo $rootfs https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
 if ($LASTEXITCODE) { throw 'Unduhan Ubuntu gagal' }
 wsl.exe --import $distro "D:\wsl\$distro" $rootfs --version 2

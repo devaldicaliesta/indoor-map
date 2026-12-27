@@ -253,3 +253,36 @@ namespace Uji
         public static void Bekukan(Process process) { NtSuspendProcess(process.Handle); }
     }
 }
+
+namespace Uji
+{
+    using System.Net.WebSockets;
+    using System.Text.Json;
+    using System.Text.Json.Nodes;
+
+    public static class DevTools
+    {
+        public static string Panggil(string address, string method, string parameters, int timeoutMs)
+        {
+            using var limit = new CancellationTokenSource(timeoutMs);
+            using var socket = new ClientWebSocket();
+            socket.ConnectAsync(new Uri(address), limit.Token).GetAwaiter().GetResult();
+            var request = new JsonObject { ["id"] = 1, ["method"] = method, ["params"] = JsonNode.Parse(parameters) };
+            var bytes = Encoding.UTF8.GetBytes(request.ToJsonString());
+            socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, limit.Token).GetAwaiter().GetResult();
+            var buffer = new byte[65536];
+            while (true)
+            {
+                using var message = new System.IO.MemoryStream();
+                WebSocketReceiveResult part;
+                do
+                {
+                    part = socket.ReceiveAsync(new ArraySegment<byte>(buffer), limit.Token).GetAwaiter().GetResult();
+                    message.Write(buffer, 0, part.Count);
+                } while (!part.EndOfMessage);
+                var reply = JsonNode.Parse(Encoding.UTF8.GetString(message.ToArray()));
+                if ((int?)reply?["id"] == 1) return reply.ToJsonString();
+            }
+        }
+    }
+}

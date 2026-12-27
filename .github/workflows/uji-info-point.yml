@@ -121,6 +121,7 @@ jobs:
           $d = "$env:ProgramData/IndoorMap/InfoPointShell"; New-Item -ItemType Directory -Force $d | Out-Null
           Set-Content "$d/config.json" '{ "url": "http://127.0.0.1:8765/ip/X/" }'
           $exe = (Resolve-Path paket/shell/InfoPointShell.exe).Path
+          New-Item HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Force | Out-Null
           Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run IndoorMapInfoPoint "`"$exe`" --watchdog"
           Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
           Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
@@ -132,7 +133,7 @@ jobs:
           Save-Layar jajak-explorer
           if (-not (Get-Jendela)) { Start-Process $exe -ArgumentList '--watchdog'; Wait-Sampai { Get-Jendela } 30 }
           Start-Sleep 5
-          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'
+          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'; "galat: $(Get-GalatHalaman)"
           Save-Layar jajak-shell
       - name: Matikan kartu jaringan 60 detik
         run: |
