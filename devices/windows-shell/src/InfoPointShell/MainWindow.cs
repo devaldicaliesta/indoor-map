@@ -118,7 +118,7 @@ internal sealed class MainWindow : Window
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && config.Allows(target))
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var target) && config.IsInfoPoint(target))
                 core.Navigate(target.AbsoluteUri);
             else
                 Log.Write($"Jendela baru ditolak: {e.Uri}");
@@ -210,11 +210,13 @@ internal sealed class MainWindow : Window
         notice.Text = text;
         notice.Visibility = Visibility.Visible;
         webView.Visibility = Visibility.Hidden;
+        Focus();
     }
 
     private void HideNotice()
     {
         notice.Visibility = Visibility.Collapsed;
         webView.Visibility = Visibility.Visible;
+        webView.Focus();
     }
 }

@@ -16,7 +16,7 @@ $program = "$tujuan\InfoPointShell.exe"
 
 function Get-SesiKios {
   $proses = Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" |
-    Where-Object { (Invoke-CimMethod $_ GetOwner).User -eq $akun } | Select-Object -First 1
+    Where-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User -eq $akun } | Select-Object -First 1
   if ($proses) { $proses.SessionId }
 }
 function Close-SesiKios {
@@ -74,7 +74,7 @@ try {
   $proses = @(Get-CimInstance Win32_Process -Filter "Name='InfoPointShell.exe'")
   $penjaga = $proses | Where-Object CommandLine -Like '*--watchdog*' | Select-Object -First 1
   $induk = $penjaga ? (Get-Process -Id $penjaga.ParentProcessId -ErrorAction SilentlyContinue).ProcessName : ''
-  $pemilik = $penjaga ? (Invoke-CimMethod $penjaga GetOwner).User : ''
+  $pemilik = $penjaga ? (Invoke-CimMethod -InputObject $penjaga -MethodName GetOwner).User : ''
   Write-Hasil '1' 'Setelah masuk, Windows menjalankan watchdog dari kunci Run' ($induk -eq 'explorer' -and $pemilik -eq $akun) "induk $induk, pemilik $pemilik, sesi $($penjaga.SessionId)"
   Write-Hasil '1' 'Tanpa disentuh, layar langsung ke Info Point' ($null -ne $layar) "$layar detik setelah desktop akun kios mulai"
 

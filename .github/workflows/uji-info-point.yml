@@ -15,6 +15,7 @@ on:
       - 'devices/windows-shell/tests/uji/**'
       - 'devices/windows-shell/tests/server/**'
       - 'devices/windows-shell/tests/uji-tc-dev-04.ps1'
+      - 'devices/windows-shell/tests/uji-logon.ps1'
       - '.github/workflows/uji-info-point.yml'
 
 permissions:
@@ -47,6 +48,11 @@ jobs:
       - run: pnpm --filter @indoor/visitor test
       - run: pnpm --filter @indoor/visitor lint
       - run: pnpm exec biome check devices/windows-shell
+      - name: PSScriptAnalyzer (sementara)
+        shell: pwsh
+        run: |
+          $f = Invoke-ScriptAnalyzer -Path devices/windows-shell/tests -Recurse -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPlainTextForPassword, PSUseDeclaredVarsMoreThanAssignments
+          $f | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
       - run: dotnet test --project tests/InfoPointShell.Core.Tests
         working-directory: devices/windows-shell
       - name: Bangun Visitor
@@ -73,9 +79,18 @@ jobs:
           compression-level: 0
 
   uji:
+    name: uji (${{ matrix.nama }})
     needs: paket
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nama: tc-dev-04
+            skrip: uji-tc-dev-04.ps1
+          - nama: masuk-akun-kios
+            skrip: uji-logon.ps1
     defaults:
       run:
         shell: pwsh
@@ -87,15 +102,12 @@ jobs:
           path: paket
       - name: Server Info Point di WSL2
         run: ./devices/windows-shell/tests/server/mulai.ps1 -Paket paket -Hasil server
-      - name: Uji TC-DEV-04
-        run: ./devices/windows-shell/tests/uji-tc-dev-04.ps1 -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti
-      - name: Masuk Windows dengan akun kios
-        if: always()
-        run: ./devices/windows-shell/tests/uji-logon.ps1 -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti/logon
+      - name: Uji TC-DEV-04 (${{ matrix.nama }})
+        run: ./devices/windows-shell/tests/${{ matrix.skrip }} -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: bukti-tc-dev-04
+          name: bukti-${{ matrix.nama }}
           path: bukti/
           if-no-files-found: ignore
 

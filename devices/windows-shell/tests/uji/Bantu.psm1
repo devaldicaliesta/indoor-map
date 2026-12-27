@@ -3,7 +3,7 @@
 # pengunjung dan teknisi dikirim sebagai masukan Windows.
 $ErrorActionPreference = 'Stop'
 Add-Type -Path (Join-Path $PSScriptRoot 'Masukan.cs')
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, WindowsBase, UIAutomationClient, UIAutomationTypes
 
 $PortDevTools = 9333
 $NamaAturan = 'Uji Info Point putus'
@@ -71,6 +71,14 @@ function Save-Layar([string] $nama) {
   $gambar.Save((Join-Path $script:Folder "$nama.png"))
   $kanvas.Dispose()
   $gambar.Dispose()
+}
+
+function Get-TeksDi([int] $x, [int] $y) {
+  try {
+    $unsur = [System.Windows.Automation.AutomationElement]::FromPoint([System.Windows.Point]::new($x, $y)).Current
+    "$($unsur.ClassName): $($unsur.Name)" -replace '\s+', ' '
+  }
+  catch { "$_" }
 }
 
 function Get-HalamanDevTools {

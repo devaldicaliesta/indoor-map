@@ -141,6 +141,8 @@ try {
   Test-Rute '2' 'dengan jaringan'
   Start-Sleep -Seconds 2
   Save-Layar '2b-rute'
+  $detik = Wait-Sampai { (Get-StatusAdmin).versi -eq 1 } 45
+  Write-Hasil '2' 'Admin mencatat versi peta yang dimuat' ($null -ne $detik) (Invoke-Admin status)
   Stop-Semua
   Start-Sleep -Seconds 3
   Start-DariRun
@@ -211,6 +213,8 @@ try {
     Save-Layar '3d-dialog-informasi'
     Test-Terkunci 'Tautan "Lisensi komponen sumber terbuka" di dialog Informasi peta' { Send-KetukElemen 'a[href="/third-party-notices.txt"]'; Start-Sleep -Seconds 2 }
     Save-Layar '3e-setelah-tautan-lisensi'
+    $ditolak = @(Select-String -Path $log -Pattern 'Jendela baru ditolak: .*/third-party-notices.txt').Count
+    Write-Hasil '3' 'Penolakan tautan lisensi tercatat di shell.log' ($ditolak -ge 1) "$ditolak baris"
   }
   catch { Write-Hasil '3' 'Tautan di dialog Informasi peta' $false "$_" }
   if ((Get-Halaman).url -notlike "https://$($info.visitor)/ip/*") { Stop-Semua; Start-DariRun; Wait-Peta 60 | Out-Null }
@@ -261,7 +265,7 @@ try {
   $jam = [Diagnostics.Stopwatch]::StartNew()
   $terputus = $false
   try { Invoke-WebRequest "https://$($info.visitor)/" -TimeoutSec 5 | Out-Null } catch { $terputus = $true }
-  Write-Hasil '5' 'Kartu jaringan dimatikan dan server tidak terjangkau' $terputus
+  Write-Hasil '5' 'Jaringan diputus: server tidak terjangkau' $terputus "kartu fisik yang masih menyala: $(@(Get-NetAdapter -Physical | Where-Object Status -EQ 'Up').Count)"
   while ($jam.Elapsed.TotalSeconds -lt $PutusDetik) { Start-Sleep -Seconds 1 }
   $h = Get-Halaman
   Write-Hasil '5' "Setelah $PutusDetik detik putus halaman tetap hidup" ($h.peta -and $h.asal -eq $asal) "tanpa muat ulang; navigator.onLine=$($h.daring)"
@@ -294,7 +298,13 @@ try {
   $detik = Wait-Sampai { @(Select-String -Path $log -Pattern 'Gagal memuat').Count -gt 0 } 60
   Start-Sleep -Seconds 3
   Save-Layar '6b-belum-pernah-termuat'
-  Write-Catatan '6' 'Belum pernah termuat, tanpa jaringan' "gagal memuat tercatat setelah $detik detik; layar di gambar 6b"
+  $teks = Get-TeksDi 960 524
+  Write-Hasil '6' 'Belum pernah termuat, tanpa jaringan: layar menampilkan "Menyambungkan ke peta..."' ($teks -like '*Menyambungkan ke peta*') "gagal memuat tercatat setelah $detik detik; di tengah layar $teks"
+  Send-Chord $T.Ctrl $T.Alt $T.Shift 0x51
+  $detik = Wait-Sampai { -not (Get-Shell) } 20
+  Write-Hasil '7' 'Ctrl+Alt+Shift+Q juga berlaku saat layar "Menyambungkan ke peta..."' ($null -ne $detik) "$detik detik"
+  Stop-Semua
+  Start-DariRun
   Start-Sleep -Seconds 20
   Set-Jaringan $info.ip $false
   $detik = Wait-Sampai { $h = Get-Halaman; $h -and $h.pairing } 60
