@@ -64,4 +64,15 @@ public class ShellConfigTests
         var config = new ShellConfig(new Uri("https://peta.contoh.id/ip/LOBI?venue=7f1c"));
         Assert.Equal(allowed, config.Allows(new Uri(target)));
     }
+
+    [Theory]
+    [InlineData("https://peta.contoh.id/ip/LAIN?venue=9", true)]
+    [InlineData("https://peta.contoh.id/third-party-notices.txt", false)]
+    [InlineData("https://peta.contoh.id/v/7f1c", false)]
+    [InlineData("https://situs-iklan.example/ip/LOBI", false)]
+    public void OpensOnlyInfoPointsFromNewWindows(string target, bool allowed)
+    {
+        var config = new ShellConfig(new Uri("https://peta.contoh.id/ip/LOBI?venue=7f1c"));
+        Assert.Equal(allowed, config.IsInfoPoint(new Uri(target)));
+    }
 }

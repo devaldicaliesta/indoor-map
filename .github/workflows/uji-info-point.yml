@@ -1,0 +1,105 @@
+name: Uji Info Point Windows
+
+# TC-DEV-04 (T-562): shell WPF di Windows Server 2025 dengan desktop interaktif membuka aplikasi
+# Visitor sungguhan. Server (Supabase lokal + Caddy dengan Caddyfile paket rilis) berjalan di WSL2
+# pada runner yang sama, jadi pairing, heartbeat, cache, dan putus jaringan diuji ujung ke ujung.
+# Uji asap singkat setiap PR tetap di windows.yml; ini hanya saat shell atau ujinya berubah.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'devices/windows-shell/src/**'
+      - 'devices/windows-shell/tests/uji/**'
+      - 'devices/windows-shell/tests/server/**'
+      - 'devices/windows-shell/tests/uji-tc-dev-04.ps1'
+      - 'devices/windows-shell/tests/uji-logon.ps1'
+      - '.github/workflows/uji-info-point.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-info-point-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: devices/windows-shell/global.json
+      - run: pnpm install --frozen-lockfile
+      # Penanda yang sama dengan deploy/Dockerfile; diisi web-entrypoint.sh di server uji.
+      - run: pnpm --filter @indoor/visitor typecheck
+      - run: pnpm --filter @indoor/visitor test
+      - run: pnpm --filter @indoor/visitor lint
+      - run: pnpm exec biome check devices/windows-shell
+      - run: dotnet test --project tests/InfoPointShell.Core.Tests
+        working-directory: devices/windows-shell
+      - name: Bangun Visitor
+        env:
+          VITE_SUPABASE_URL: __PANDUARAH_API_URL__
+          VITE_SUPABASE_ANON_KEY: __PANDUARAH_ANON_KEY__
+        run: pnpm --filter @indoor/visitor build
+      - name: Bangun shell
+        run: >-
+          dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o ../../paket/shell
+        working-directory: devices/windows-shell
+      - name: Kumpulkan
+        run: |
+          tar -czf paket/visitor.tar.gz -C apps/visitor/dist .
+          git archive --format=tar.gz -o paket/repo.tar.gz HEAD ':!e2e/evidence' ':!docs' ':!graphify-out'
+          ls -lh paket paket/shell
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket-uji-info-point
+          path: paket/
+          retention-days: 1
+          compression-level: 0
+
+  uji:
+    name: uji (${{ matrix.nama }})
+    needs: paket
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nama: tc-dev-04
+            skrip: uji-tc-dev-04.ps1
+          - nama: masuk-akun-kios
+            skrip: uji-logon.ps1
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: paket-uji-info-point
+          path: paket
+      - name: Server Info Point di WSL2
+        run: ./devices/windows-shell/tests/server/mulai.ps1 -Paket paket -Hasil server
+      - name: Uji TC-DEV-04 (${{ matrix.nama }})
+        run: ./devices/windows-shell/tests/${{ matrix.skrip }} -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bukti-${{ matrix.nama }}
+          path: bukti/
+          if-no-files-found: ignore
+
