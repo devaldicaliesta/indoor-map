@@ -1,0 +1,75 @@
+== email peringatan yang diterima Mailpit
+2026-12-27T10:27:02.958Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: backup gagal 2 kali berturut-turut
+2026-12-27T10:30:02.612Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: beban server tinggi
+2026-12-27T10:30:02.612Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: disk server hampir penuh
+2026-12-27T10:30:02.614Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: sertifikat HTTPS segera berakhir
+
+== 16-email-backup-gagal.txt
+Dari: notifikasi@rs-uji.example
+Ke: superadmin@rs-uji.example
+Subjek: Peringatan PanduArah: backup gagal 2 kali berturut-turut
+
+Halo Pengelola RS Uji,
+
+Backup harian server PanduArah gagal 2 kali berturut-turut. Pesan terakhir: Berhenti dengan kode 1 saat backup Storage.
+
+Backup terakhir yang berhasil: 27 Desember 2026.
+
+Periksa log backup di server (backups/backup.log) dan ruang disk, lalu jalankan backup.sh secara manual sampai berhasil.
+
+Buka Admin → Kesehatan sistem untuk melihat keadaan server saat ini.
+
+--
+PanduArah — Indoor Navigation · Dukungan: panduarahid@gmail.com
+
+
+== 16-email-beban.txt
+Dari: notifikasi@rs-uji.example
+Ke: superadmin@rs-uji.example
+Subjek: Peringatan PanduArah: beban server tinggi
+
+Halo Pengelola RS Uji,
+
+Beban server PanduArah tinggi: load rata-rata 15 menit 0,26 untuk 4 inti CPU, RAM tersedia 7%. Peringatan dikirim bila load melebihi jumlah inti atau RAM tersedia di bawah 10%.
+
+Pengunjung bisa mulai menunggu lama atau melihat pesan "Server sedang sibuk". Periksa layanan yang memakai CPU atau RAM berlebih (docker stats), lalu pertimbangkan menambah vCPU atau RAM sesuai panduan ukuran server.
+
+Buka Admin → Kesehatan sistem untuk melihat keadaan server saat ini.
+
+--
+PanduArah — Indoor Navigation · Dukungan: panduarahid@gmail.com
+
+
+== 16-email-disk.txt
+Dari: notifikasi@rs-uji.example
+Ke: superadmin@rs-uji.example
+Subjek: Peringatan PanduArah: disk server hampir penuh
+
+Halo Pengelola RS Uji,
+
+Disk /var/lib/docker sudah terpakai 88%. Di atas 85%, backup dan unggahan bisa gagal.
+
+Kosongkan ruang (misalnya pindahkan backup lama ke NAS) atau tambah kapasitas disk.
+
+Buka Admin → Kesehatan sistem untuk melihat keadaan server saat ini.
+
+--
+PanduArah — Indoor Navigation · Dukungan: panduarahid@gmail.com
+
+
+== 16-email-sertifikat.txt
+Dari: notifikasi@rs-uji.example
+Ke: superadmin@rs-uji.example
+Subjek: Peringatan PanduArah: sertifikat HTTPS segera berakhir
+
+Halo Pengelola RS Uji,
+
+Sertifikat HTTPS admin.panduarah.test berakhir dalam 9 hari (6 Januari 2027). Setelah berakhir, Admin dan Visitor tidak bisa dibuka dengan aman.
+
+Sertifikat Let's Encrypt diperbarui otomatis: pastikan server bisa dijangkau dari internet di port 80/443. Sertifikat dari instansi: ganti berkas di folder certs lalu jalankan ulang layanan web.
+
+Buka Admin → Kesehatan sistem untuk melihat keadaan server saat ini.
+
+--
+PanduArah — Indoor Navigation · Dukungan: panduarahid@gmail.com
+

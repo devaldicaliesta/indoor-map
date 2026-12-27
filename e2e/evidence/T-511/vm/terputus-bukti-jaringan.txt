@@ -1,0 +1,173 @@
+== 03-masih-tersambung
+2026-12-27T10:12:40+00:00 · harus tersambung
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+berhasil  DNS archive.ubuntu.com                       91.189.91.81    RAW
+berhasil  DNS download.docker.com                      13.226.209.48   RAW
+berhasil  DNS ghcr.io                                  140.82.112.33   RAW
+berhasil  DNS github.com                               140.82.113.3    RAW
+berhasil  DNS registry-1.docker.io                     44.221.245.244  RAW
+berhasil  curl http://archive.ubuntu.com/ubuntu/       200
+berhasil  curl https://1.1.1.1/                        301
+berhasil  curl https://8.8.8.8/                        302
+berhasil  curl https://9.9.9.9/                        404
+berhasil  curl https://download.docker.com/            200
+berhasil  curl https://github.com/                     200
+berhasil  curl https://registry-1.docker.io/v2/        401
+berhasil  curl registry di host (10.0.2.2:5000)        401
+berhasil  docker pull hello-world                      docker.io/library/hello-world:latest
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1015ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1016ms
+Sesuai: tersambung
+
+== 04-terputus-sebelum-pasang
+2026-12-27T10:13:17+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1038ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+Sesuai: terputus
+
+== 06-terputus-setelah-pasang
+2026-12-27T10:15:33+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+172.18.0.0/16 dev br-b6f55d4b0e17 proto kernel scope link src 172.18.0.1
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1034ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1038ms
+Sesuai: terputus
+
+== 11-terputus-sebelum-pembaruan
+2026-12-27T10:16:51+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+172.18.0.0/16 dev br-b6f55d4b0e17 proto kernel scope link src 172.18.0.1
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1035ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1043ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1041ms
+Sesuai: terputus
+
+== 13-terputus-setelah-pembaruan
+2026-12-27T10:18:33+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+172.18.0.0/16 dev br-b6f55d4b0e17 proto kernel scope link src 172.18.0.1
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1039ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+Sesuai: terputus
+
+== 18-terputus-sebelum-rollback
+2026-12-27T10:19:59+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+172.18.0.0/16 dev br-b6f55d4b0e17 proto kernel scope link src 172.18.0.1
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1036ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1038ms
+Sesuai: terputus
+
+== 20-terputus-setelah-rollback
+2026-12-27T10:20:45+00:00 · harus terputus
+default via 10.0.2.2 dev lan proto static
+10.0.2.0/24 dev lan proto kernel scope link src 10.0.2.15
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown
+172.18.0.0/16 dev br-42418e7c689c proto kernel scope link src 172.18.0.1
+gagal     DNS archive.ubuntu.com
+gagal     DNS download.docker.com
+gagal     DNS ghcr.io
+gagal     DNS github.com
+gagal     DNS registry-1.docker.io
+gagal     curl http://archive.ubuntu.com/ubuntu/       000
+gagal     curl https://1.1.1.1/                        000
+gagal     curl https://8.8.8.8/                        000
+gagal     curl https://9.9.9.9/                        000
+gagal     curl https://download.docker.com/            000
+gagal     curl https://github.com/                     000
+gagal     curl https://registry-1.docker.io/v2/        000
+gagal     curl registry di host (10.0.2.2:5000)        000
+gagal     docker pull hello-world
+gagal     ping 1.1.1.1                                 2 packets transmitted, 0 received, 100% packet loss, time 1035ms
+gagal     ping 8.8.8.8                                 2 packets transmitted, 0 received, 100% packet loss, time 1023ms
+gagal     ping 9.9.9.9                                 2 packets transmitted, 0 received, 100% packet loss, time 1029ms
+Sesuai: terputus
+
