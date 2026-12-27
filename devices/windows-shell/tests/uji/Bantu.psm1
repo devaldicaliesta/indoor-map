@@ -81,7 +81,7 @@ function Get-TeksDi([int] $x, [int] $y) {
   catch { "$_" }
 }
 
-function Get-HalamanDevTools {
+function Get-TargetDevTool {
   try {
     @((Invoke-RestMethod "http://127.0.0.1:$PortDevTools/json/list" -TimeoutSec 3) | Where-Object type -EQ 'page')
   }
@@ -89,7 +89,7 @@ function Get-HalamanDevTools {
 }
 
 function Invoke-Halaman([string] $js) {
-  $halaman = Get-HalamanDevTools | Where-Object url -Match '^(https?|chrome-error|file):' | Select-Object -First 1
+  $halaman = Get-TargetDevTool | Where-Object url -Match '^(https?|chrome-error|file):' | Select-Object -First 1
   if (-not $halaman) { return $null }
   $isi = @{ expression = $js; returnByValue = $true; awaitPromise = $true } | ConvertTo-Json -Compress
   try {
@@ -171,7 +171,7 @@ function Get-Letak([string] $pemilih, [string] $teks = '') {
 "@
   if ($json) { $json | ConvertFrom-Json }
 }
-function Send-KetukElemen([string] $pemilih, [string] $teks = '', [int] $detik = 15) {
+function Send-KetukUnsur([string] $pemilih, [string] $teks = '', [int] $detik = 15) {
   $script:letak = $null
   if ($null -eq (Wait-Sampai { $script:letak = Get-Letak $pemilih $teks; $script:letak } $detik)) {
     throw "Elemen tidak tampil: $pemilih '$teks'"
@@ -182,7 +182,7 @@ function Send-KetukElemen([string] $pemilih, [string] $teks = '', [int] $detik =
   Start-Sleep -Milliseconds 150
 }
 function Send-KeyboardLayar([string] $teks) {
-  foreach ($huruf in $teks.ToCharArray()) { Send-KetukElemen 'fieldset button' ($huruf -eq ' ' ? 'Spasi' : "$huruf") }
+  foreach ($huruf in $teks.ToCharArray()) { Send-KetukUnsur 'fieldset button' ($huruf -eq ' ' ? 'Spasi' : "$huruf") }
 }
 
 function Invoke-Admin {

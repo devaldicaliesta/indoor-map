@@ -14,18 +14,18 @@ $akun = 'kios'
 $tujuan = 'C:\Program Files\IndoorMap\InfoPointShell'
 $program = "$tujuan\InfoPointShell.exe"
 
-function Get-SesiKios {
+function Get-SesiAkun {
   $proses = Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" |
     Where-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User -eq $akun } | Select-Object -First 1
   if ($proses) { $proses.SessionId }
 }
-function Close-SesiKios {
-  logoff.exe (Get-SesiKios)
-  Wait-Sampai { -not (Get-SesiKios) } 60 | Out-Null
+function Close-SesiAkun {
+  logoff.exe (Get-SesiAkun)
+  Wait-Sampai { -not (Get-SesiAkun) } 60 | Out-Null
   Get-Process mstsc -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
-function Connect-Kios { Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1600', '/h:900' }
+function Connect-Akun { Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1600', '/h:900' }
 
 Initialize-Uji $Bukti | Out-Null
 Stop-Semua
@@ -48,26 +48,32 @@ try {
   Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Terminal Server Client' -Name AuthenticationLevelOverride -Value 0
   cmdkey.exe '/generic:TERMSRV/127.0.0.2' "/user:$env:COMPUTERNAME\$akun" "/pass:$kata" | Out-Null
 
-  Connect-Kios
-  $detik = Wait-Sampai { Get-SesiKios } 120
+  Connect-Akun
+  $detik = Wait-Sampai { Get-SesiAkun } 120
   Write-Hasil '1' 'Akun kios masuk pertama kali' ($null -ne $detik) "desktop siap $detik detik"
   Start-Sleep -Seconds 8
   $aksi = New-ScheduledTaskAction -Execute $program -Argument '--install-autostart'
   $pelaku = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$akun" -LogonType Interactive
   Register-ScheduledTask -TaskName 'Uji pasang autostart' -Action $aksi -Principal $pelaku | Out-Null
   Start-ScheduledTask -TaskName 'Uji pasang autostart'
-  Wait-Sampai { Get-Shell } 60 | Out-Null
-  Start-Sleep -Seconds 4
-  Save-Layar '1d-autostart-akun-kios'
   $sid = (Get-LocalUser $akun).SID.Value
-  $perintah = (Get-ItemProperty "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).IndoorMapInfoPoint
-  Write-Hasil '1' '--install-autostart oleh akun kios menulis kunci Run akun itu' ($perintah -eq "`"$program`" --watchdog") $perintah
+  $kunci = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Run"
+  $detik = Wait-Sampai { (Get-ItemProperty $kunci -ErrorAction SilentlyContinue).IndoorMapInfoPoint } 90
+  Start-Sleep -Seconds 3
+  Save-Layar '1d-autostart-akun-kios'
+  $perintah = (Get-ItemProperty $kunci -ErrorAction SilentlyContinue).IndoorMapInfoPoint
+  Write-Hasil '1' '--install-autostart oleh akun kios menulis kunci Run akun itu' ($perintah -eq "`"$program`" --watchdog") "$perintah; $detik detik setelah dijalankan"
+  if (-not $perintah) {
+    Write-Catatan '1' 'Keadaan tugas' "hasil tugas $((Get-ScheduledTaskInfo 'Uji pasang autostart').LastTaskResult); proses: $((Get-CimInstance Win32_Process -Filter "Name='InfoPointShell.exe'").CommandLine)"
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+      Select-Object -First 5 | ForEach-Object { Write-Host $_.Message }
+  }
   Stop-Semua
 
-  Close-SesiKios
+  Close-SesiAkun
 
-  Connect-Kios
-  $detik = Wait-Sampai { Get-SesiKios } 120
+  Connect-Akun
+  $detik = Wait-Sampai { Get-SesiAkun } 120
   $layar = Wait-Sampai { $h = Get-Halaman; $h -and $h.pairing } 120
   Start-Sleep -Seconds 3
   Save-Layar '1e-setelah-masuk'
@@ -88,8 +94,8 @@ try {
 "@ | Out-Null
   $detik = Wait-Sampai { $h = Get-Halaman; $h -and $h.peta } 60
   Write-Hasil '2' 'Pairing di sesi akun kios' ($null -ne $detik) 'tombol keyboard layar ditekan lewat skrip'
-  Close-SesiKios
-  Connect-Kios
+  Close-SesiAkun
+  Connect-Akun
   $detik = Wait-Sampai { $h = Get-Halaman; $h -and $h.peta } 150
   Start-Sleep -Seconds 3
   Save-Layar '2d-masuk-lagi-setelah-pairing'
@@ -100,9 +106,11 @@ catch {
   Save-Layar 'terhenti'
 }
 finally {
+  $log = "C:\Users\$akun\AppData\Local\IndoorMap\InfoPointShell\shell.log"
+  if (Test-Path $log) { Copy-Item $log (Join-Path $Bukti 'shell-akun-kios.log') }
   Get-Process mstsc -ErrorAction SilentlyContinue | Stop-Process -Force
   Stop-Semua
-  $sesi = Get-SesiKios
+  $sesi = Get-SesiAkun
   if ($sesi) { logoff.exe $sesi }
   $gagal = Export-Hasil 'TC-DEV-04 langkah 1: masuk akun kios'
 }

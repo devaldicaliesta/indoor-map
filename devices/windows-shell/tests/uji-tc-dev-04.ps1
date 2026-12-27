@@ -30,18 +30,18 @@ function Wait-PetaBaru([long] $asal, [int] $detik = 60) {
   Wait-Sampai { $h = Get-Halaman; $h -and $h.peta -and $h.asal -ne $asal } $detik
 }
 function Invoke-Pairing([string] $langkah, [string] $awalan = 'BDR-BERANGKAT', [string] $uji = 'Kode pairing dari Admin diketik di keyboard layar, peta terbuka') {
-  Send-KetukElemen '#pairing-code'
+  Send-KetukUnsur '#pairing-code'
   Send-KeyboardLayar (Invoke-Admin kode $awalan)
-  Send-KetukElemen 'fieldset button' 'Pasangkan'
+  Send-KetukUnsur 'fieldset button' 'Pasangkan'
   $detik = Wait-Sampai { $h = Get-Halaman; $h -and $h.peta -and $h.kode -like "$awalan-*" } 45
   Write-Hasil $langkah $uji ($null -ne $detik) "peta tampil $detik detik setelah Pasangkan"
 }
 function Test-Rute([string] $langkah, [string] $keadaan) {
   try {
-    Send-KetukElemen 'input[type="search"], [role="searchbox"]'
+    Send-KetukUnsur 'input[type="search"], [role="searchbox"]'
     Send-KeyboardLayar 'SEWA'
-    Send-KetukElemen 'fieldset button' 'Cari'
-    Send-KetukElemen 'button' 'Rute ke sini'
+    Send-KetukUnsur 'fieldset button' 'Cari'
+    Send-KetukUnsur 'button' 'Rute ke sini'
     $detik = Wait-Sampai { Invoke-Halaman "!!document.querySelector('[aria-label=`"QR rute untuk HP`"]')" } 20
     Write-Hasil $langkah "Cari lokasi dan hitung rute $keadaan" ($null -ne $detik) 'Sewa Mobil, lewat keyboard layar'
   }
@@ -55,7 +55,7 @@ function Get-Keadaan {
     proses = $anak ? $anak.Id : 0
     depan = [Uji.Layar]::JendelaDepan()
     jendela = ([Uji.Layar]::JendelaTampak() | Sort-Object) -join '; '
-    halaman = (Get-HalamanDevTools).Count
+    halaman = (Get-TargetDevTool).Count
     url = $h.url; asal = $h.asal; dpr = $h.dpr; skala = $h.skala; ukuran = $h.ukuran
     riwayat = $h.riwayat; cetak = $h.cetak; mundur = $h.mundur
   }
@@ -208,10 +208,10 @@ try {
     Save-Layar '3c-setelah-cubit'
   }
   try {
-    Send-KetukElemen 'button' 'Informasi peta'
+    Send-KetukUnsur 'button' 'Informasi peta'
     Start-Sleep -Seconds 1
     Save-Layar '3d-dialog-informasi'
-    Test-Terkunci 'Tautan "Lisensi komponen sumber terbuka" di dialog Informasi peta' { Send-KetukElemen 'a[href="/third-party-notices.txt"]'; Start-Sleep -Seconds 2 }
+    Test-Terkunci 'Tautan "Lisensi komponen sumber terbuka" di dialog Informasi peta' { Send-KetukUnsur 'a[href="/third-party-notices.txt"]'; Start-Sleep -Seconds 2 }
     Save-Layar '3e-setelah-tautan-lisensi'
     $ditolak = @(Select-String -Path $log -Pattern 'Jendela baru ditolak: .*/third-party-notices.txt').Count
     Write-Hasil '3' 'Penolakan tautan lisensi tercatat di shell.log' ($ditolak -ge 1) "$ditolak baris"
