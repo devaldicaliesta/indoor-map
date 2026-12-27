@@ -27,14 +27,14 @@ test.describe('T-555 Fokus keyboard dan pembaca layar', () => {
     await expect(visitor.search).toBeFocused();
     await visitor.results.first().getByRole('button').focus();
     await page.keyboard.press('Enter');
-    await expect(visitor.profile).toBeFocused();
+    await expect(visitor.profile.getByRole('heading', { level: 2 })).toBeFocused();
 
     await press('Rute ke sini');
     await expect(page.getByRole('region', { name: 'Anda sedang di mana?' })).toBeFocused();
     await visitor.search.fill('GF-B08');
     await expect(visitor.results.first()).toContainText('GF-B08');
     await visitor.search.press('Enter');
-    await expect(visitor.profile).toBeFocused();
+    await expect(visitor.profile.getByRole('heading', { level: 2 })).toBeFocused();
     await press('Saya di sini');
     await expect(route).toBeFocused();
     await expect(

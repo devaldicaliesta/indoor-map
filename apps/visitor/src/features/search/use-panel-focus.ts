@@ -8,9 +8,9 @@ const TARGET: Record<PanelView['kind'], string> = {
   tap: 'button',
   choose: 'section',
   route: 'section',
-  detail: 'article',
+  detail: 'article h2',
   search: `#${SEARCH_RESULTS_ID}`,
-  list: 'article, section',
+  list: 'article h2, section',
   home: 'nav',
 };
 
