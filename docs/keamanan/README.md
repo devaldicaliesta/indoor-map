@@ -9,7 +9,7 @@ Dibuat di T-603a. Cara melaporkan celah: [SECURITY.md](../../SECURITY.md).
 
 ## Pemindaian di CI (`.github/workflows/security.yml`)
 
-Berjalan di setiap PR, setiap push ke `main`/`develop`/`production`, dan setiap Senin pukul 02.23
+Berjalan di setiap PR, setiap push ke `main`/`production`, dan setiap Senin pukul 02.23
 UTC (menangkap CVE baru untuk kode yang tidak berubah).
 
 | Job | Alat | Gagal bila |
