@@ -1,0 +1,173 @@
+import { expect } from '@playwright/test';
+import { byButton, type Browser } from '../src/webdriver';
+import { openBrowser, save, scenario, test, VISITOR } from './device-fixtures';
+
+const MAP_READY = `return document.querySelector('[data-testid="venue-map"]')?.dataset.ready === 'true'`;
+const STEPS = `return [...document.querySelectorAll('[aria-label="Langkah rute"] li')].map((li) => li.innerText.trim())`;
+const TOUR = "//*[contains(@class,'driver-popover')]";
+const SEARCH = "//input[@type='search']";
+const RUNS = Number(process.env.DEVICE_RUNS ?? 5);
+
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
+
+async function openMap(browser: Browser, path: string) {
+  await browser.goto(`${VISITOR}${path}`);
+  await browser.waitUntil(
+    `return location.href.includes(arguments[0])`,
+    30_000,
+    path.split('?')[0],
+  );
+  await browser.waitUntil(MAP_READY, 120_000);
+}
+
+async function skipTour(browser: Browser) {
+  await browser.waitFor(TOUR, 30_000);
+  await browser.click(byButton('Lewati'));
+  await browser.waitUntil(`return !document.querySelector('.driver-popover')`, 10_000);
+}
+
+const devicePath = () => {
+  const { venueId, originCode } = scenario().device;
+  return `/v/${venueId}?o=${originCode}&lang=id`;
+};
+
+test.afterAll(async () => {
+  const missing = (await (await fetch(`${VISITOR}/__uji/tak-terekam`)).json()) as string[];
+  expect(missing, 'semua permintaan API dijawab dari rekaman').toEqual([]);
+});
+
+test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
+  browserUnderTest: browser,
+}) => {
+  await openMap(browser, devicePath());
+  await browser.waitFor(TOUR, 30_000);
+  save('01-peta-dan-tur.png', await browser.screenshot());
+  await skipTour(browser);
+  save('02-peta.png', await browser.screenshot());
+  const canvas = await browser.run<{ width: number; height: number; page: number; view: number }>(
+    `const box = document.querySelector('.maplibregl-canvas').getBoundingClientRect();
+     return { width: box.width, height: box.height, page: document.documentElement.scrollWidth, view: innerWidth }`,
+  );
+  expect(canvas.width).toBeGreaterThan(200);
+  expect(canvas.height).toBeGreaterThan(200);
+  expect(canvas.page, 'tanpa geser horizontal').toBeLessThanOrEqual(canvas.view);
+});
+
+test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest: browser }) => {
+  const { query, route } = scenario().device;
+  await openMap(browser, devicePath());
+  await skipTour(browser);
+  await browser.type(SEARCH, query);
+  await browser.waitFor(`//*[@id='search-results']//li`);
+  save('03-hasil-cari.png', await browser.screenshot());
+  await browser.click(`//*[@id='search-results']//button[starts-with(normalize-space(.),'${query}')]`);
+  await browser.click(byButton('Rute ke sini'));
+  await browser.waitFor("//*[@aria-label='Langkah rute']//li");
+  expect(await browser.run<string[]>(STEPS), 'langkah sama dengan rekaman Chromium').toEqual(
+    route.steps,
+  );
+  save('04-rute.png', await browser.screenshot());
+});
+
+test('Visitor: ganti lantai', async ({ browserUnderTest: browser }) => {
+  const { floors } = scenario().device;
+  await openMap(browser, devicePath());
+  await skipTour(browser);
+  const shown = `return document.querySelector('[data-testid="venue-map"]').dataset.floorId`;
+  const first = await browser.run<string>(shown);
+  const active = await browser.run<string>(
+    `return document.querySelector('fieldset[aria-label="Lantai"] [aria-pressed="true"]').innerText.trim()`,
+  );
+  const next = floors.find((floor) => floor.trim() !== active);
+  expect(next).toBeTruthy();
+  await browser.click(
+    `//fieldset[@aria-label='Lantai']//button[starts-with(normalize-space(.),'${next}')]`,
+  );
+  await browser.waitUntil(
+    `return document.querySelector('[data-testid="venue-map"]').dataset.floorId !== arguments[0]`,
+    15_000,
+    first,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  save('05-lantai-lain.png', await browser.screenshot());
+});
+
+const UNTIL_READY = `
+  const [path, done] = arguments;
+  if (!location.href.includes(path)) { done(null); return; }
+  const check = () => {
+    if (document.querySelector('[data-testid="venue-map"]')?.dataset.ready === 'true') done(Math.round(performance.now()));
+    else requestAnimationFrame(check);
+  };
+  check();`;
+
+async function timeToMap(browser: Browser, path: string): Promise<number> {
+  await browser.goto(`${VISITOR}${path}`);
+  for (let i = 0; i < 100; i++) {
+    const time = await browser
+      .runAsync<number | null>(UNTIL_READY, path.split('?')[0])
+      .catch(() => null);
+    if (time !== null) return time;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('Peta tidak siap');
+}
+
+const WATCH_TAP = `
+  window.__rute = null;
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('button')) return;
+    const started = event.timeStamp;
+    const check = () => {
+      if (!document.querySelector('[aria-label="Langkah rute"] li')) { requestAnimationFrame(check); return; }
+      requestAnimationFrame(() => { window.__rute = Math.round(performance.now() - started); });
+    };
+    check();
+  }, { capture: true, once: true });`;
+
+test('Visitor: waktu muat awal, kunjungan ulang, dan rute terjauh', async ({ driver }, info) => {
+  test.setTimeout(20 * 60_000);
+  const { venueId, originCode, targetLocationId, steps } = scenario().load;
+  const plainPath = `/v/${venueId}?lang=id`;
+  const first: number[] = [];
+  const repeat: number[] = [];
+  const route: number[] = [];
+  let version = '';
+  for (let run = 0; run < RUNS; run++) {
+    const browser = await openBrowser(driver);
+    version = `${browser.info.browserName} ${browser.info.browserVersion}`;
+    try {
+      first.push(await timeToMap(browser, plainPath));
+      await skipTour(browser);
+      await browser.waitUntil(`return Boolean(navigator.serviceWorker?.controller)`, 60_000);
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await browser.goto('about:blank');
+      repeat.push(await timeToMap(browser, plainPath));
+      await openMap(
+        browser,
+        `/v/${venueId}?o=${originCode}&loc=${targetLocationId}&lang=id`,
+      );
+      await browser.waitFor(byButton('Rute ke sini'));
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await browser.run(WATCH_TAP);
+      await browser.click(byButton('Rute ke sini'));
+      await browser.waitUntil(`return window.__rute !== null`, 60_000);
+      route.push(await browser.run<number>('return window.__rute'));
+      expect((await browser.run<string[]>(STEPS)).length).toBe(steps);
+      if (run === 0) save('06-rute-venue-besar.png', await browser.screenshot());
+    } finally {
+      await browser.close().catch(() => undefined);
+    }
+  }
+  const result = {
+    perangkat: process.env.DEVICE_LABEL ?? info.project.name,
+    browser: version,
+    jaringan: 'server di mesin yang sama, tanpa pembatasan',
+    muatAwalMs: { runs: first, median: median(first) },
+    kunjunganUlangMs: { runs: repeat, median: median(repeat) },
+    ruteMs: { runs: route, median: median(route) },
+  };
+  save('waktu.json', `${JSON.stringify(result, null, 2)}\n`);
+  expect(result.ruteMs.runs).toHaveLength(RUNS);
+});

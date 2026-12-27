@@ -1,0 +1,123 @@
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export interface Utterance {
+  text: string;
+  languages: string[];
+}
+
+export type ReaderKey = 'tab' | 'back' | 'enter' | 'escape' | 'next';
+
+export interface ScreenReader {
+  readonly name: string;
+  start(): Promise<void>;
+  open(url: string): Promise<void>;
+  press(key: ReaderKey): Promise<void>;
+  type(text: string): Promise<void>;
+  heard(): Utterance[];
+  screenshot(path: string): Promise<void>;
+  stop(): Promise<void>;
+}
+
+export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export const OUTPUT = fileURLToPath(new URL('../test-results/pembaca-layar/', import.meta.url));
+
+const QUIET_MS = 1_200;
+
+export const plain = (text: string) =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}±]+/gu, ' ')
+    .trim();
+
+export const spokenText = (heard: readonly Utterance[]) => heard.map((u) => u.text).join(' | ');
+
+/** Mencatat setiap tindakan pengguna beserta ucapan pembaca layar sesudahnya. */
+export class Session {
+  private seen = 0;
+  private readonly transcript: string;
+
+  constructor(
+    readonly reader: ScreenReader,
+    private readonly label: string,
+  ) {
+    this.transcript = join(OUTPUT, `${label}.txt`);
+    mkdirSync(dirname(this.transcript), { recursive: true });
+    writeFileSync(this.transcript, '');
+  }
+
+  note(line: string) {
+    appendFileSync(this.transcript, `${line}\n`);
+  }
+
+  async settle(timeout = 12_000): Promise<Utterance[]> {
+    const deadline = Date.now() + timeout;
+    let count = this.reader.heard().length;
+    let quietSince = Date.now();
+    while (Date.now() < deadline && Date.now() - quietSince < QUIET_MS) {
+      await pause(100);
+      const now = this.reader.heard().length;
+      if (now !== count) {
+        count = now;
+        quietSince = Date.now();
+      }
+    }
+    const fresh = this.reader.heard().slice(this.seen);
+    this.seen += fresh.length;
+    for (const { text, languages } of fresh) {
+      this.note(`    ${languages.length ? `[${languages.join(',')}] ` : ''}${text}`);
+    }
+    return fresh;
+  }
+
+  async act(description: string, action: () => Promise<void>, timeout?: number) {
+    this.note(`> ${description}`);
+    await action();
+    return this.settle(timeout);
+  }
+
+  press(key: ReaderKey) {
+    return this.act(key, () => this.reader.press(key));
+  }
+
+  async pressUntil(key: ReaderKey, wanted: string, limit: number): Promise<Utterance[]> {
+    const all: Utterance[] = [];
+    for (let i = 0; i < limit; i++) {
+      const heard = await this.press(key);
+      all.push(...heard);
+      if (plain(spokenText(heard)).includes(plain(wanted))) return heard;
+    }
+    throw new Error(
+      `“${wanted}” tidak dibacakan setelah ${limit} kali ${key}. Terdengar: ${spokenText(all)}`,
+    );
+  }
+
+  async collectUntil(key: ReaderKey, end: string, limit: number): Promise<Utterance[]> {
+    const all: Utterance[] = [];
+    for (let i = 0; i < limit; i++) {
+      const heard = await this.press(key);
+      all.push(...heard);
+      if (plain(spokenText(heard)).includes(plain(end))) break;
+    }
+    return all;
+  }
+
+  screenshot(name: string) {
+    return this.reader.screenshot(join(OUTPUT, `${this.label}-${name}.png`));
+  }
+}
+
+/** Potongan pertama yang tidak dibacakan setelah potongan sebelumnya; `null` bila semua berurutan. */
+export function firstMissing(heard: readonly Utterance[], expected: readonly string[]) {
+  const text = plain(spokenText(heard));
+  let from = 0;
+  for (const part of expected) {
+    const at = text.indexOf(plain(part), from);
+    if (at === -1) return part;
+    from = at + plain(part).length;
+  }
+  return null;
+}

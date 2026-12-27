@@ -1,0 +1,168 @@
+name: Uji pembaca layar
+
+# TC-NVX-09 (T-555): NVDA sungguhan di Windows dan VoiceOver sungguhan di macOS membaca mode teks
+# Visitor. Supabase hanya jalan di job "siapkan" (macOS runner tidak punya Docker); job lain memakai
+# build Visitor yang sama dan rekaman jawaban API-nya (tests/perf/src/app-server.ts).
+on:
+  workflow_dispatch:
+  push:
+    branches: [uji/pembaca-layar]
+    paths:
+      - '.github/workflows/uji-pembaca-layar.yml'
+      - 'e2e/screen-reader/**'
+      - 'tests/perf/**'
+      - 'apps/visitor/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-pembaca-layar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Biome
+        run: |
+          pnpm exec biome check . || {
+            pnpm exec biome check --write . >/dev/null 2>&1 || true
+            git diff
+            exit 1
+          }
+      - name: Tipe
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm --filter @indoor/visitor typecheck
+          pnpm --filter @indoor/perf typecheck
+          pnpm --filter @indoor/e2e typecheck
+      - name: Test unit Visitor
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @indoor/visitor --filter @indoor/perf test
+
+  siapkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: bekal
+        with:
+          path: bekal
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/**', 'pnpm-lock.yaml') }}
+      - uses: pnpm/action-setup@v6
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+      - uses: actions/setup-node@v7
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Supabase, venue uji, build, dan rekaman
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @indoor/perf exec playwright install --with-deps chromium
+          bash tests/perf/prepare-recording.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bekal
+          path: bekal
+          retention-days: 3
+
+  nvda:
+    needs: siapkan
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, bahasa: en }
+    env:
+      NVDA_VERSION: 2026.3.3
+      NVDA_SHA256: 30825468ff67afa161c7be0ba28560faa5a93a16a99f7e374a0f966612aeeb8e
+      NVDA_HOME: C:/nvda
+      READER_BROWSER: ${{ matrix.browser }}
+      READER_LANGUAGE: ${{ matrix.bahasa }}
+      READER_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Pasang NVDA portabel
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\nvda.exe"
+          curl.exe -sSfL -o $installer "https://github.com/nvaccess/nvda/releases/download/release-$env:NVDA_VERSION/nvda_$env:NVDA_VERSION.exe"
+          if ((Get-FileHash $installer).Hash -ne $env:NVDA_SHA256) { throw 'Checksum NVDA tidak cocok' }
+          Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$($env:NVDA_HOME -replace '/', '\')" -Wait
+          (Get-Item "$env:NVDA_HOME\nvda.exe").VersionInfo.ProductVersion
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e...
+      - name: Mode teks dengan NVDA
+        shell: pwsh
+        run: |
+          $server = Start-Process node -PassThru -NoNewWindow -ArgumentList 'tests/perf/src/serve.ts', '--dist=bekal/visitor', '--rekaman=bekal/rekaman'
+          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
+          $code = $LASTEXITCODE
+          Stop-Process $server
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nvda-${{ matrix.browser }}-${{ matrix.bahasa }}
+          path: e2e/test-results/pembaca-layar
+          if-no-files-found: ignore
+
+  voiceover:
+    needs: siapkan
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      READER_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      # Izin AppleScript dan aksesibilitas untuk VoiceOver di VM runner sekali pakai.
+      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+      - name: Safari berbahasa Indonesia, Tab ke semua kontrol
+        run: |
+          sw_vers
+          defaults write com.apple.Safari AppleLanguages -array id-ID
+          defaults write -g AppleKeyboardUIMode -int 3
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e...
+      - name: Mode teks dengan VoiceOver
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: voiceover
+          path: |
+            e2e/test-results/pembaca-layar
+            recordings
+          if-no-files-found: ignore
