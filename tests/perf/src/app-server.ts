@@ -223,7 +223,10 @@ export function createAppServer(options: AppServerOptions) {
       return;
     }
     if (page && url.pathname === '/__uji/alur.js') {
-      response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+      response.writeHead(200, {
+        'content-type': 'text/javascript; charset=utf-8',
+        'cache-control': 'no-store',
+      });
       response.end(page.script);
       return;
     }

@@ -78,6 +78,16 @@ export class VoiceOver implements ScreenReader {
     return this.phrases;
   }
 
+  async readAgain() {
+    const item = osascript(
+      'tell application "VoiceOver" to get text under cursor of vo cursor as text',
+    );
+    osascript(
+      'tell application "VoiceOver" to tell commander to perform command "read contents of voiceover cursor"',
+    );
+    return item;
+  }
+
   async screenshot(path: string) {
     execFileSync('/usr/sbin/screencapture', ['-x', path]);
   }

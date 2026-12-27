@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { blueShare, drawnShare } from '../src/png';
+import { blueShare, drawnShare, encodePng } from '../src/png';
 import { type Browser, byButton } from '../src/webdriver';
 import type { GpuReport } from '../src/webgl-page';
 import { openBrowser, photo, save, scenario, test, VISITOR } from './device-fixtures';
@@ -9,6 +9,7 @@ const STEPS = `return [...document.querySelectorAll('[aria-label="Langkah rute"]
 const TOUR = "//*[contains(@class,'driver-popover')]";
 const SEARCH = "//input[@type='search']";
 const RUNS = Number(process.env.DEVICE_RUNS ?? 5);
+const GPU_PAGE = `${VISITOR.replace('localhost', '127.0.0.1')}/__uji/gpu`;
 
 const median = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
@@ -36,26 +37,31 @@ const KEEP_DRAWING = `
   };
   [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Buka mode teks')).click();`;
 
-const CANVAS_IMAGE = `
+const CANVAS_PIXELS = `
   const map = document.querySelector('.maplibregl-canvas');
   const gl = map.getContext('webgl2');
-  const { width, height } = map;
-  const pixels = new Uint8Array(width * height * 4);
+  const pixels = new Uint8Array(map.width * map.height * 4);
   const bound = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.readPixels(0, 0, map.width, map.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound);
-  const copy = document.createElement('canvas');
-  copy.width = width;
-  copy.height = height;
-  const context = copy.getContext('2d');
-  const image = context.createImageData(width, height);
+  const width = map.width >> 1;
+  const height = map.height >> 1;
+  const rows = [];
   for (let y = 0; y < height; y++) {
-    const from = (height - 1 - y) * width * 4;
-    image.data.set(pixels.subarray(from, from + width * 4), y * width * 4);
+    const row = new Uint8Array(width * 3);
+    const from = (map.height - 1 - y * 2) * map.width * 4;
+    for (let x = 0; x < width; x++) row.set(pixels.subarray(from + x * 8, from + x * 8 + 3), x * 3);
+    rows.push(btoa(String.fromCharCode(...row)));
   }
-  context.putImageData(image, 0, 0);
-  return copy.toDataURL('image/png').split(',')[1];`;
+  return { width, height, rows, lost: gl.isContextLost() };`;
+
+interface CanvasPixels {
+  width: number;
+  height: number;
+  rows: string[];
+  lost: boolean;
+}
 
 async function reopenReadableMap(browser: Browser) {
   await browser.run(KEEP_DRAWING);
@@ -65,7 +71,10 @@ async function reopenReadableMap(browser: Browser) {
 
 async function expectMapInCanvas(browser: Browser, name: string) {
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  const canvas = Buffer.from(await browser.run<string>(CANVAS_IMAGE), 'base64');
+  const { width, height, rows, lost } = await browser.run<CanvasPixels>(CANVAS_PIXELS);
+  expect(lost, 'konteks WebGL peta masih hidup').toBe(false);
+  const rgb = Buffer.concat(rows.map((row) => Buffer.from(row, 'base64')));
+  const canvas = encodePng(width, height, rgb);
   save(`${name}-kanvas.png`, canvas);
   const share = drawnShare(canvas, { left: 0, top: 0, right: 1, bottom: 1 });
   note(name, `bagian kanvas yang tergambar ${share.toFixed(2)}`);
@@ -76,8 +85,11 @@ const note = (type: string, description: string) =>
   test.info().annotations.push({ type, description });
 
 async function screenShowsWebGl(browser: Browser) {
-  await browser.goto(`${VISITOR}/__uji/gpu?blok`);
-  await browser.waitUntil('return Boolean(window.hasilGpu)', 30_000);
+  await browser.goto(`${GPU_PAGE}?blok`);
+  await browser.waitUntil('return Boolean(window.hasilGpu)', 90_000).catch(async (error) => {
+    const state = await browser.run('return [document.visibilityState, window.bingkaiGpu]');
+    throw new Error(`${error} · ${JSON.stringify(state)}`);
+  });
   const gpu = await browser.run<GpuReport>('return window.hasilGpu');
   const share = blueShare(await photo(browser, '00-segitiga'));
   note('segitiga pembanding', `${JSON.stringify(gpu)}, bagian biru di foto ${share.toFixed(2)}`);

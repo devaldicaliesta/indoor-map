@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { blueShare, decodePng, drawnShare } from '../src/png';
+import { blueShare, decodePng, drawnShare, encodePng } from '../src/png';
 
 const chunk = (type: string, data: Buffer) => {
   const length = Buffer.alloc(4);
@@ -48,6 +48,13 @@ describe('foto peta', () => {
     ]);
     expect(drawnShare(blank, whole)).toBe(0);
     expect(drawnShare(drawn, whole)).toBe(0.25);
+  });
+
+  it('piksel yang ditulis terbaca kembali, piksel kosong ditolak', () => {
+    const rgb = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const { width, height, pixels } = decodePng(encodePng(2, 2, rgb));
+    expect([width, height, ...pixels]).toEqual([2, 2, ...rgb]);
+    expect(() => encodePng(0, 0, Buffer.alloc(0))).toThrow('Piksel tidak lengkap');
   });
 
   it('bagian biru dihitung dari piksel segitiga pembanding', () => {

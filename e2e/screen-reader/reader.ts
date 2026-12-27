@@ -16,6 +16,7 @@ export interface ScreenReader {
   press(key: ReaderKey): Promise<void>;
   type(text: string): Promise<void>;
   heard(): Utterance[];
+  readAgain?(): Promise<string>;
   screenshot(path: string): Promise<void>;
   stop(): Promise<void>;
 }
@@ -25,6 +26,7 @@ export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export const OUTPUT = fileURLToPath(new URL('../test-results/pembaca-layar/', import.meta.url));
 
 const QUIET_MS = 1_200;
+const NEXT_ITEM_MS = 700;
 const FIRST_WORD_MS = 4_000;
 
 export const plain = (text: string) =>
@@ -49,6 +51,8 @@ export function says(heard: readonly Utterance[], ...anyOf: string[]) {
 
 export class Session {
   private seen = 0;
+  private quietMs = QUIET_MS;
+  readonly repeated: string[] = [];
   private readonly transcript: string;
 
   constructor(
@@ -73,7 +77,7 @@ export class Session {
       !spokenText(this.reader.heard().slice(this.seen)) && Date.now() - started < FIRST_WORD_MS;
     const waiting = () =>
       silent() ||
-      Date.now() - quietSince < QUIET_MS ||
+      Date.now() - quietSince < this.quietMs ||
       !says(this.reader.heard().slice(this.seen), ...wanted);
     while (Date.now() < deadline && waiting()) {
       await pause(100);
@@ -120,12 +124,27 @@ export class Session {
 
   async collectUntil(key: ReaderKey, end: string, limit: number): Promise<Utterance[]> {
     const all: Utterance[] = [];
+    this.quietMs = NEXT_ITEM_MS;
     for (let i = 0; i < limit; i++) {
       const heard = await this.press(key);
+      if (!spokenText(heard)) heard.push(...(await this.readAgain()));
       all.push(...heard);
       if (says(heard, end)) break;
     }
+    this.quietMs = QUIET_MS;
     return all;
+  }
+
+  private async readAgain(): Promise<Utterance[]> {
+    if (!this.reader.readAgain) return [];
+    await this.screenshot(`ulang-baca-${this.repeated.length + 1}`);
+    let item = '';
+    const heard = await this.act('minta VoiceOver membaca elemen ini lagi', async () => {
+      item = (await this.reader.readAgain?.()) ?? '';
+    });
+    this.repeated.push(item);
+    this.note(`    (elemen di kursor VoiceOver: ${item})`);
+    return heard;
   }
 
   screenshot(name: string) {

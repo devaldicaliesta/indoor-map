@@ -65,6 +65,7 @@ export function drawTriangle(withBlock: boolean) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     frames++;
+    Object.assign(window, { bingkaiGpu: frames });
     if (frames < 60) {
       requestAnimationFrame(draw);
       return;

@@ -23,6 +23,8 @@ function photoOf(udid: string, name: string) {
   save(`${name}.png`, readFileSync('/tmp/simulator.png'));
 }
 
+let silent = 0;
+
 async function serveVisitor(udid: string) {
   const reports: PageReport[] = [];
   const { server, listen } = createAppServer({
@@ -43,18 +45,35 @@ async function serveVisitor(udid: string) {
     },
   });
   const requests: string[] = [];
-  server.on('request', (request) => requests.push(`${request.method} ${request.url}`));
+  let opened = 0;
+  server.on('request', ({ method, url = '' }) => {
+    requests.push(`${method} ${url}`);
+    if (/^\/__uji\/(alur\.js|gpu)/.test(url)) opened++;
+  });
   await listen();
-  const visit = async (path: string) => {
+  const open = async (url: string) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const before = opened;
+      simctl('openurl', udid, url);
+      for (let i = 0; i < 120 && opened === before; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      if (opened > before) return;
+      photoOf(udid, `tidak-terbuka-${++silent}`);
+      test.info().annotations.push({ type: 'Safari tidak membuka alamat', description: url });
+    }
+  };
+  const visit = async (path: string, host = 'localhost') => {
     reports.length = 0;
-    simctl('openurl', udid, `http://localhost:${PORT}${path}`);
+    requests.length = 0;
+    await open(`http://${host}:${PORT}${path}`);
     const last = () => reports.find((r) => r.name === 'selesai' || r.name === 'gagal');
     await expect
       .poll(last, { timeout: 180_000, intervals: [500] })
       .toBeTruthy()
       .catch((error) => {
-        photoOf(udid, 'tanpa-laporan');
-        throw error;
+        photoOf(udid, `tanpa-laporan-${++silent}`);
+        throw new Error(`${path}: ${error}\n${requests.slice(-60).join('\n')}`);
       });
     const answer = JSON.stringify(last());
     const trail = last()?.name === 'gagal' ? requests.slice(-60).join('\n') : '';
@@ -112,7 +131,7 @@ test('Pembanding: WebGL2 tanpa dan dengan uniform buffer di Safari simulator', a
   const udid = required('DEVICE_UDID');
   const { visit, close } = await serveVisitor(udid);
   const draw = async (path: string) => {
-    const gpu = await visit(path)
+    const gpu = await visit(path, '127.0.0.1')
       .then((reports) => reports.at(-1)?.gpu)
       .catch(() => undefined);
     test

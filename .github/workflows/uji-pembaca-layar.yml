@@ -78,6 +78,7 @@ jobs:
           retention-days: 3
 
   nvda:
+    if: github.event_name != 'push'
     needs: siapkan
     runs-on: windows-2025
     timeout-minutes: 30

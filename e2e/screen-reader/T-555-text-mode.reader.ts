@@ -79,6 +79,10 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
     await session.screenshot('04-rute');
 
     const panel = await session.collectUntil('next', 'Tutup rute', 90);
+    test.info().annotations.push({
+      type: 'dibaca ulang',
+      description: session.repeated.join(' | ') || 'tidak ada',
+    });
     const reading = [...started, ...panel];
     await session.screenshot('05-akhir-rute');
     expect

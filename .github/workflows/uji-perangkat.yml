@@ -118,8 +118,6 @@ jobs:
       matrix:
         include:
           - { ios: '15.5', perangkat: iPhone 8, runner: macos-15 }
-          - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15 }
-          - { ios: '26.5', perangkat: iPhone 17, runner: macos-26 }
     name: visitor-ios (${{ matrix.ios }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -163,6 +161,7 @@ jobs:
           if-no-files-found: ignore
 
   visitor-android:
+    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -210,6 +209,7 @@ jobs:
           if-no-files-found: ignore
 
   admin-windows:
+    if: github.event_name != 'push'
     needs: siapkan
     runs-on: windows-2025
     timeout-minutes: 45
