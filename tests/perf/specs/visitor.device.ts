@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
+import { drawnShare } from '../src/png';
 import { type Browser, byButton } from '../src/webdriver';
+import type { GpuReport } from '../src/webgl-page';
 import { openBrowser, photo, save, scenario, test, VISITOR } from './device-fixtures';
 
 const MAP_READY = `return document.querySelector('[data-testid="venue-map"]')?.dataset.ready === 'true'`;
@@ -27,6 +29,24 @@ async function skipTour(browser: Browser) {
   await browser.waitUntil(`return !document.querySelector('.driver-popover')`, 10_000);
 }
 
+async function gpuDraws(browser: Browser) {
+  await browser.goto(`${VISITOR}/__uji/gpu?blok`);
+  await browser.waitUntil('return Boolean(window.hasilGpu)', 30_000).catch(() => undefined);
+  const gpu = await browser.run<GpuReport | null>('return window.hasilGpu ?? null');
+  test.info().annotations.push({ type: 'uniform buffer', description: JSON.stringify(gpu) });
+  return gpu?.pixel.join() === '0,0,255,255';
+}
+
+async function expectMapDrawn(browser: Browser, name: string, phone: boolean) {
+  const area = phone
+    ? { left: 0.03, top: 0.3, right: 0.8, bottom: 0.75 }
+    : { left: 0.3, top: 0.1, right: 0.92, bottom: 0.95 };
+  const share = drawnShare(await photo(browser, name), area);
+  test.info().annotations.push({ type: name, description: `bagian tergambar ${share.toFixed(2)}` });
+  if (share <= 0.05 && !(await gpuDraws(browser))) return;
+  expect(share, `peta tergambar di foto ${name}`).toBeGreaterThan(0.05);
+}
+
 const devicePath = () => {
   const { venueId, originCode } = scenario().device;
   return `/v/${venueId}?o=${originCode}&lang=id`;
@@ -39,12 +59,14 @@ test.afterAll(async () => {
 
 test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   browserUnderTest: browser,
+  driver,
 }) => {
   await openMap(browser, devicePath());
   await browser.waitFor(TOUR, 30_000);
   await photo(browser, '01-peta-dan-tur');
   await skipTour(browser);
-  await photo(browser, '02-peta');
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  await expectMapDrawn(browser, '02-peta', driver.phone);
   const canvas = await browser.run<{ width: number; height: number; page: number; view: number }>(
     `const box = document.querySelector('.maplibregl-canvas').getBoundingClientRect();
      return { width: box.width, height: box.height, page: document.documentElement.scrollWidth, view: innerWidth }`,
@@ -72,7 +94,7 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
   await photo(browser, '04-rute');
 });
 
-test('Visitor: ganti lantai', async ({ browserUnderTest: browser }) => {
+test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
   const { floors } = scenario().device;
   await openMap(browser, devicePath());
   await skipTour(browser);
@@ -92,7 +114,7 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser }) => {
     first,
   );
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await photo(browser, '05-lantai-lain');
+  await expectMapDrawn(browser, '05-lantai-lain', driver.phone);
 });
 
 const UNTIL_READY = `

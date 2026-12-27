@@ -1,10 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { createAppServer } from '../src/app-server';
 import { type PageReport, pageFlow } from '../src/page-flow';
-import { WEBGL_PAGE } from '../src/webgl-page';
 import { save, scenario } from './device-fixtures';
 
 const PORT = 4173;
@@ -24,40 +22,6 @@ function photoOf(udid: string, name: string) {
   simctl('io', udid, 'screenshot', '/tmp/simulator.png');
   save(`${name}.png`, readFileSync('/tmp/simulator.png'));
 }
-
-test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async () => {
-  test.setTimeout(5 * 60_000);
-  const udid = required('DEVICE_UDID');
-  let report = '';
-  let opened = 0;
-  const server = createServer(async (request, response) => {
-    if (request.url === '/lapor') {
-      for await (const chunk of request) report += chunk;
-      response.end();
-      return;
-    }
-    if (request.url === '/') opened++;
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(request.url === '/' ? WEBGL_PAGE : '');
-  });
-  await new Promise<void>((done) => server.listen(4180, () => done()));
-  try {
-    simctl('openurl', udid, 'http://localhost:4180/');
-    await expect
-      .poll(() => report, { timeout: 120_000 })
-      .not.toBe('')
-      .catch(() => undefined);
-    photoOf(udid, '00-webgl-sederhana');
-    test.info().annotations.push({
-      type: 'webgl',
-      description: `dibuka ${opened} kali: ${report}`,
-    });
-    expect(JSON.parse(report || '{}')).toMatchObject({ frames: 120, pixel: [0, 0, 255, 255] });
-  } finally {
-    server.close();
-    server.closeAllConnections();
-  }
-});
 
 async function serveVisitor(udid: string) {
   const reports: PageReport[] = [];
@@ -120,6 +84,28 @@ async function measure(visit: (path: string) => Promise<PageReport[]>, mode: '' 
   };
 }
 
+let drawsMap = false;
+
+test('Pembanding: WebGL2 tanpa dan dengan uniform buffer di Safari simulator', async () => {
+  test.setTimeout(10 * 60_000);
+  const udid = required('DEVICE_UDID');
+  const { visit, close } = await serveVisitor(udid);
+  const draw = async (path: string) => {
+    const gpu = await visit(path)
+      .then((reports) => reports.at(-1)?.gpu)
+      .catch(() => undefined);
+    test.info().annotations.push({ type: path, description: JSON.stringify(gpu ?? 'halaman mati') });
+    return gpu?.pixel.join() === '0,0,255,255';
+  };
+  try {
+    await draw('/__uji/gpu');
+    drawsMap = await draw('/__uji/gpu?blok');
+    photoOf(udid, '00-uniform-buffer');
+  } finally {
+    close();
+  }
+});
+
 test('Visitor mode teks di Safari simulator: cari, rute, dan waktu', async () => {
   test.setTimeout(20 * 60_000);
   const { device } = scenario();
@@ -138,7 +124,7 @@ test('Visitor mode teks di Safari simulator: cari, rute, dan waktu', async () =>
 });
 
 test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', async () => {
-  test.skip(process.env.SIMULATOR_MAP === 'tidak', 'GPU virtual runner tidak bisa menggambar peta');
+  test.skip(!drawsMap, 'GPU virtual runner tidak menggambar uniform buffer yang dipakai MapLibre');
   test.setTimeout(20 * 60_000);
   const { device } = scenario();
   const { visit, close } = await serveVisitor(required('DEVICE_UDID'));

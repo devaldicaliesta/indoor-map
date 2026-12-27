@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { gpuPage } from './webgl-page.ts';
 
 export type ServerMode = 'rekam' | 'putar' | 'terus';
 
@@ -214,6 +215,11 @@ export function createAppServer(options: AppServerOptions) {
     if (url.pathname === '/__uji/tak-terekam') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify([...missing]));
+      return;
+    }
+    if (url.pathname === '/__uji/gpu') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.end(gpuPage(url.searchParams.has('blok')));
       return;
     }
     if (page && url.pathname === '/__uji/alur.js') {

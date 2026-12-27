@@ -1,4 +1,5 @@
 import type { Scenario } from './scenario.ts';
+import type { GpuReport } from './webgl-page.ts';
 
 export interface PageReport {
   name: string;
@@ -7,6 +8,7 @@ export interface PageReport {
   steps?: string[];
   time?: number;
   layout?: { page: number; view: number; searchHeight: number };
+  gpu?: GpuReport;
 }
 
 export async function pageFlow({ device, load }: Scenario) {

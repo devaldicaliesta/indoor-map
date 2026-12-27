@@ -29,6 +29,7 @@ export async function photo(browser: Browser, name: string) {
     ? execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 })
     : await browser.screenshot();
   save(`${name}.png`, image);
+  return image;
 }
 
 export const test = base.extend<{ browserUnderTest: Browser }, DeviceOptions>({

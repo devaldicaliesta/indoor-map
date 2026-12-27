@@ -1,8 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { createAppServer } from '../src/app-server.ts';
-import { WEBGL_PAGE } from '../src/webgl-page.ts';
 
 const hook = `(() => {
   const log = [];
@@ -58,23 +56,20 @@ const app = createAppServer({
   page: { script: hook, onReport: async (body) => answer(body) },
 });
 await app.listen();
-createServer((request, response) => {
-  if (request.url === '/lapor') {
-    request.on('data', (chunk) => process.stdout.write(`polos ${chunk}\n`));
-    response.end();
-    return;
-  }
-  response.writeHead(200, { 'content-type': 'text/html' });
-  response.end(request.url === '/' ? WEBGL_PAGE : '');
-}).listen(4180);
-
 const open = (url: string) => execFileSync('open', ['-a', 'Safari', url]);
 const shot = (name: string) => execFileSync('/usr/sbin/screencapture', ['-x', `out/${name}.png`]);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-open('http://localhost:4180/');
-await wait(15_000);
-shot('polos');
+for (const name of ['gpu', 'gpu?blok']) {
+  const body = await new Promise<string>((resolve) => {
+    answer = resolve;
+    open(`http://localhost:4173/__uji/${name}`);
+    setTimeout(() => resolve('tanpa laporan'), 40_000);
+  });
+  process.stdout.write(`${name} ${body}\n`);
+  await wait(1_000);
+  shot(name.replace('?', '-'));
+}
 const { venueId, originCode } = scenario.device;
 for (const name of ['simpan', 'asli']) {
   const body = await new Promise<string>((resolve) => {
