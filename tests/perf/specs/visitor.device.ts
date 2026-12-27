@@ -32,22 +32,33 @@ async function skipTour(browser: Browser) {
 const CANVAS_IMAGE = `
   const done = arguments[arguments.length - 1];
   const map = document.querySelector('.maplibregl-canvas');
+  const box = document.querySelector('.maplibregl-map');
+  const width = box.style.width;
   const copy = document.createElement('canvas');
-  copy.width = map.width;
-  copy.height = map.height;
-  const context = copy.getContext('2d', { willReadFrequently: true });
+  const marker = document.body.appendChild(document.createElement('div'));
+  marker.style.cssText = 'position:fixed;top:0;left:0;height:1px;visibility:hidden';
   let frames = 0;
-  const read = () => {
-    context.clearRect(0, 0, copy.width, copy.height);
+  const next = () => {
+    frames++;
+    if (frames % 20 === 1) box.style.width = frames % 40 === 1 ? 'calc(100% - 1px)' : width;
+    marker.style.width = 1 + (frames % 2) + 'px';
+  };
+  const watcher = new ResizeObserver(() => {
+    copy.width = map.width;
+    copy.height = map.height;
+    const context = copy.getContext('2d', { willReadFrequently: true });
     context.drawImage(map, 0, 0);
     const { data } = context.getImageData(0, 0, copy.width, copy.height);
-    if (data.some((value, i) => value !== data[i % 4]) || ++frames > 120) {
-      done(copy.toDataURL('image/png').split(',')[1]);
+    if (frames < 300 && !data.some((value, i) => value !== data[i % 4])) {
+      requestAnimationFrame(next);
       return;
     }
-    setTimeout(() => requestAnimationFrame(read));
-  };
-  requestAnimationFrame(read);`;
+    watcher.disconnect();
+    marker.remove();
+    box.style.width = width;
+    done(copy.toDataURL('image/png').split(',')[1]);
+  });
+  watcher.observe(marker);`;
 
 const note = (type: string, description: string) =>
   test.info().annotations.push({ type, description });
@@ -65,6 +76,7 @@ async function screenShowsWebGl(browser: Browser) {
 async function expectMapDrawn(browser: Browser, name: string, phone: boolean, visible: boolean) {
   const canvas = Buffer.from(await browser.runAsync<string>(CANVAS_IMAGE), 'base64');
   save(`${name}-kanvas.png`, canvas);
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
   const inCanvas = drawnShare(canvas, { left: 0, top: 0, right: 1, bottom: 1 });
   const area = phone
     ? { left: 0.03, top: 0.3, right: 0.8, bottom: 0.75 }
