@@ -172,7 +172,7 @@ Add-HostName
 Invoke-Step 'Bagian 2. Instalasi PanduArah di VM' {
   $archive = "panduarah-$Version.tar.gz"
   Invoke-VmScript $Technician '03-docker' 'curl -fsSL https://get.docker.com | sudo sh' | Select-Object -Last 5 | Out-Host
-  Copy-ToVm $Technician @("$Paket\$archive", "$Paket\$archive.sha256") '/home/teknisi/'
+  Copy-Ssh @("$Paket\$archive", "$Paket\$archive.sha256") "${Technician}:/home/teknisi/"
   $text = Invoke-VmScript $Technician '03-install' @"
 cd /home/teknisi && sha256sum -c $archive.sha256
 sudo mkdir -p /opt/panduarah
@@ -190,8 +190,8 @@ Invoke-Step 'C. Akses dari jaringan' {
   Invoke-Guide (Get-GuideBlock $HeadingNetwork 'New-NetFirewallRule')
   Wait-OfficeAccess 'Setelah aturan firewall, lewat IP host'
   Invoke-VmScript $Technician '04-sertifikat' 'sudo docker cp indoor-map-web-1:/data/caddy/pki/authorities/local/root.crt /tmp/root.crt && sudo chmod 644 /tmp/root.crt' | Out-Host
-  Invoke-Native 'scp.exe' (@('-q') + @(Get-SshOption) + "${Technician}:/tmp/root.crt" + 'D:\uji\root.crt') | Out-Host
-  Copy-ToVm "staf@$OfficePc" @('D:\uji\root.crt') '/tmp/'
+  Copy-Ssh @("${Technician}:/tmp/root.crt") 'D:\uji\root.crt'
+  Copy-Ssh @('D:\uji\root.crt') "staf@${OfficePc}:/tmp/"
   Wait-OfficeAccess 'Dengan sertifikat root terpasang, tanpa mengabaikan galat TLS' 60 @('--cacert', '/tmp/root.crt')
 }
 

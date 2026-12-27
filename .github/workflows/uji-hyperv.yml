@@ -4,7 +4,6 @@ on:
   push:
     branches: [uji/windows-server]
     paths:
-      - 'deploy/README.md'
       - 'deploy/test/windows/uji-hyperv.ps1'
       - '.github/workflows/uji-hyperv.yml'
 

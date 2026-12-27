@@ -104,31 +104,48 @@ function New-SshKey {
   Invoke-Native 'icacls.exe' @($SshKey, '/inheritance:r', '/grant:r', "$env:USERNAME`:F") | Out-Null
 }
 
-function Get-SshOption {
-  return '-i', $SshKey, '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=NUL', '-o', 'LogLevel=ERROR',
-  '-o', 'ConnectTimeout=8', '-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=15'
+function Invoke-Timed([string] $File, [string] $Arguments, [int] $Seconds) {
+  $start = New-Object Diagnostics.ProcessStartInfo $File, $Arguments
+  $start.UseShellExecute = $false
+  $start.RedirectStandardInput = $true
+  $start.RedirectStandardOutput = $true
+  $start.RedirectStandardError = $true
+  $start.StandardOutputEncoding = [Text.Encoding]::UTF8
+  $process = [Diagnostics.Process]::Start($start)
+  $process.StandardInput.Close()
+  $output = $process.StandardOutput.ReadToEndAsync()
+  $errors = $process.StandardError.ReadToEndAsync()
+  if ($process.WaitForExit($Seconds * 1000)) { $script:ExitCode = $process.ExitCode } else {
+    $process.Kill()
+    $script:ExitCode = 255
+  }
+  return @(($output.Result + $errors.Result) -split "`r?`n" | Where-Object { $_ })
 }
 
-function Invoke-Ssh([string] $Target, [string] $Command) {
-  return Invoke-Native 'ssh.exe' (@(Get-SshOption) + $Target + $Command)
+function Get-SshOption {
+  return "-i $SshKey -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o LogLevel=ERROR -o ConnectTimeout=8 -o BatchMode=yes -o ServerAliveInterval=15"
+}
+
+function Invoke-Ssh([string] $Target, [string] $Command, [int] $Seconds = 1800) {
+  return Invoke-Timed 'ssh.exe' "$(Get-SshOption) $Target `"$($Command.Replace('"', '\"'))`"" $Seconds
 }
 
 function Test-Ssh([string] $Target) {
-  Invoke-Ssh $Target 'true' | Out-Null
-  return $LASTEXITCODE -eq 0
+  Invoke-Ssh $Target 'true' 20 | Out-Null
+  return $ExitCode -eq 0
 }
 
-function Copy-ToVm([string] $Target, [string[]] $Files, [string] $Folder) {
-  Invoke-Native 'scp.exe' (@('-q') + @(Get-SshOption) + $Files + "${Target}:$Folder") | Out-Host
-  if ($LASTEXITCODE -ne 0) { throw "scp ke $Target gagal." }
+function Copy-Ssh([string[]] $From, [string] $To) {
+  Invoke-Timed 'scp.exe' "-q $(Get-SshOption) $($From -join ' ') $To" 1800 | Out-Host
+  if ($ExitCode -ne 0) { throw "scp ke $To gagal." }
 }
 
 function Invoke-VmScript([string] $Target, [string] $Name, [string] $Script, [switch] $AllowFailure) {
   $file = Join-Path $Work "$Name.sh"
   [IO.File]::WriteAllText($file, "set -euo pipefail`n" + $Script.Replace("`r", ''))
-  Copy-ToVm $Target @($file) '/tmp/'
+  Copy-Ssh @($file) "${Target}:/tmp/"
   $output = @(Invoke-Ssh $Target "bash /tmp/$Name.sh </dev/null 2>&1")
-  $code = $LASTEXITCODE
+  $code = $ExitCode
   $output | Set-Content -LiteralPath (Join-Path $Out "$Name.log") -Encoding UTF8
   if ($code -ne 0 -and -not $AllowFailure) {
     $output | Select-Object -Last 40 | Out-Host
@@ -186,7 +203,7 @@ function Get-OfficeStatus([string[]] $Options = @('-k')) {
     if ($url -like 'api.*') { $url += '/auth/v1/health' }
     "printf '%s ' https://$url; curl -s $($Options -join ' ') --max-time 10 -o /dev/null -w '%{http_code}\n' https://$url || true"
   }
-  return @(Invoke-Ssh "staf@$OfficePc" ($checks -join '; '))
+  return @(Invoke-Ssh "staf@$OfficePc" ($checks -join '; ') 60)
 }
 
 function Test-OfficeAccess([string[]] $Options = @('-k')) {

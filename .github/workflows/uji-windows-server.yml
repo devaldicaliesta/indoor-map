@@ -11,6 +11,7 @@ on:
     paths:
       - 'deploy/windows/**'
       - 'deploy/test/windows/uji-wsl.ps1'
+      - 'deploy/test/windows/bersama.ps1'
       - '.github/workflows/uji-windows-server.yml'
 
 permissions:
