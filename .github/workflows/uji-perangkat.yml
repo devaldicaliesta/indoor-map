@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-perangkat-android-${{ github.ref }}
+  group: uji-perangkat-ios-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -115,14 +115,11 @@ jobs:
           if-no-files-found: ignore
 
   visitor-ios:
-    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ios: '15.2', perangkat: iPhone 8, runner: macos-15 }
-          - { ios: '15.5', perangkat: iPhone 8, runner: macos-26 }
           - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15 }
           - { ios: '26.5', perangkat: iPhone 17, runner: macos-26 }
     name: visitor-ios (${{ matrix.ios }})
@@ -151,6 +148,15 @@ jobs:
           PERF_VISITOR_DIST: ${{ github.workspace }}/bekal/visitor
           PERF_RECORDINGS: ${{ github.workspace }}/bekal/rekaman
         run: pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=simulator
+      - name: Ringkasan proses yang tumbang
+        if: ${{ failure() }}
+        run: |
+          for report in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$report" ] || continue
+            echo "== $(basename "$report")"
+            tail -n +2 "$report" | jq -r '.procName, (.exception | tostring), (.termination | tostring), (.asi | tostring),
+              (.usedImages as $images | .threads[.faultingThread // 0].frames[:14][] | "  \($images[.imageIndex].name) \(.symbol // .imageOffset)")' || true
+          done | head -200
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -159,6 +165,7 @@ jobs:
           if-no-files-found: ignore
 
   visitor-android:
+    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false

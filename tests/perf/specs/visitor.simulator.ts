@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { createAppServer } from '../src/app-server';
 import { type PageReport, pageFlow } from '../src/page-flow';
+import { WEBGL_PAGE } from '../src/webgl-page';
 import { save, scenario } from './device-fixtures';
 
 const PORT = 4173;
@@ -18,15 +20,48 @@ const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args])
 const median = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
 
+function photoOf(udid: string, name: string) {
+  simctl('io', udid, 'screenshot', '/tmp/simulator.png');
+  save(`${name}.png`, readFileSync('/tmp/simulator.png'));
+}
+
+test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async ({}, info) => {
+  test.setTimeout(5 * 60_000);
+  const udid = required('DEVICE_UDID');
+  let report = '';
+  let opened = 0;
+  const server = createServer(async (request, response) => {
+    if (request.url === '/lapor') {
+      for await (const chunk of request) report += chunk;
+      response.end();
+      return;
+    }
+    if (request.url === '/') opened++;
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(request.url === '/' ? WEBGL_PAGE : '');
+  });
+  await new Promise<void>((done) => server.listen(4180, () => done()));
+  try {
+    simctl('openurl', udid, 'http://localhost:4180/');
+    await expect
+      .poll(() => report, { timeout: 120_000 })
+      .not.toBe('')
+      .catch(() => undefined);
+    photoOf(udid, '00-webgl-sederhana');
+    info.annotations.push({ type: 'webgl', description: `dibuka ${opened} kali: ${report}` });
+    expect(JSON.parse(report || '{}')).toMatchObject({ frames: 120, pixel: [0, 0, 255, 255] });
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+});
+
 test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', async () => {
   test.setTimeout(30 * 60_000);
   const udid = required('DEVICE_UDID');
   const { device, load } = scenario();
   const reports: PageReport[] = [];
-  const photo = (name: string) => {
-    simctl('io', udid, 'screenshot', '/tmp/simulator.png');
-    save(`${name}.png`, readFileSync('/tmp/simulator.png'));
-  };
+  const photo = (name: string) => photoOf(udid, name);
   const { server, listen } = createAppServer({
     mode: 'putar',
     dist: required('PERF_VISITOR_DIST'),
