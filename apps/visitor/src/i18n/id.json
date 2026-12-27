@@ -74,6 +74,8 @@
     "accessibility": "Mode aksesibilitas",
     "notFoundTitle": "Info Point tidak ditemukan",
     "notFoundDescription": "Layar ini belum terdaftar di peta yang terbit. Hubungi pengelola gedung.",
+    "connectingTitle": "Menyambungkan ke peta…",
+    "connectingDescription": "Peta tampil sendiri begitu server terjangkau.",
     "keyboard": "Keyboard di layar",
     "space": "Spasi",
     "backspace": "Hapus huruf",

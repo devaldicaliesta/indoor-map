@@ -7,10 +7,10 @@ Point (`/ip/:code`); shell ini hanya pembungkus.
 | Kebutuhan | Cara |
 | --- | --- |
 | Auto-start | `--install-autostart` menulis kunci Run pengguna Windows ini → watchdog berjalan saat masuk |
-| Layar penuh terkunci | jendela tanpa bingkai, selalu di atas, Alt+F4 diabaikan, tanpa menu klik kanan, DevTools, zoom halaman, geser-kembali, unduhan, izin kamera/lokasi; navigasi hanya ke origin Info Point |
+| Layar penuh terkunci | jendela tanpa bingkai, selalu di atas, Alt+F4 dan menu jendela (Alt+Spasi) diabaikan, tanpa menu klik kanan, DevTools, zoom halaman, geser-kembali, tombol mundur tetikus, unduhan, izin kamera/lokasi; geser dari tepi layar tidak membuka panel Windows; navigasi hanya ke origin Info Point, dan tautan yang membuka jendela baru hanya diikuti bila menuju Info Point |
 | Watchdog | `--watchdog` menjalankan shell sebagai proses anak; keluar selain pintasan teknisi, atau jendela macet > 1 menit, dinyalakan ulang (2 detik, melambat sampai 60 detik bila crash beruntun). Proses render WebView2 yang crash dimuat ulang di tempat |
 | Konfigurasi URL | `--configure` (atau otomatis saat belum ada) menyimpan alamat ke `%ProgramData%\IndoorMap\InfoPointShell\config.json` |
-| Jaringan putus | sebelum pemuatan pertama: "Menyambungkan ke peta…" dan coba lagi tiap 15 detik; setelahnya service worker Visitor menyajikan peta tanpa jaringan |
+| Jaringan putus | sebelum pemuatan pertama: "Menyambungkan ke peta…" dan coba lagi tiap 15 detik; setelah sekali termuat, service worker Visitor menyajikan peta tanpa jaringan |
 
 Keluar (teknisi, keyboard): **Ctrl+Alt+Shift+Q**. Watchdog ikut berhenti.
 
@@ -96,9 +96,20 @@ dotnet publish src/InfoPointShell -c Release -r win-x64 --self-contained \
   -p:EnableCompressionInSingleFile=true -o out
 ```
 
-Hasilnya `out/InfoPointShell.exe` (±65 MB) dan `out/THIRD-PARTY-NOTICES.txt`, yang wajib ikut disalin ke perangkat. Uji asap di Windows sungguhan:
-`pwsh tests/smoke.ps1 -Exe out/InfoPointShell.exe` (juga dijalankan workflow
-`.github/workflows/windows.yml` di runner Windows setiap shell berubah).
+Hasilnya `out/InfoPointShell.exe` (±65 MB) dan `out/THIRD-PARTY-NOTICES.txt`, yang wajib ikut disalin ke perangkat.
+
+## Uji di Windows sungguhan
+
+| Skrip | Isi | Kapan jalan |
+| --- | --- | --- |
+| `tests/smoke.ps1` | uji asap dengan halaman tiruan: tampil, watchdog, pemulihan | `windows.yml`, setiap shell berubah |
+| `tests/uji-tc-dev-04.ps1` | langkah 1–7 TC-DEV-04 dengan aplikasi Visitor sungguhan, masukan `SendInput` dan sentuhan suntikan | `uji-info-point.yml`, saat `src/` atau ujinya berubah, atau manual |
+| `tests/uji-logon.ps1` | auto-start dan pairing di akun Windows biasa yang keluar lalu masuk lagi | sama |
+
+Dua skrip terakhir butuh server uji dari `tests/server/mulai.ps1` (Supabase lokal dan Caddy di WSL2).
+Keduanya mengubah firewall, kebijakan WebView2, dan resolusi layar, menghapus data shell, dan membuat
+akun lokal: jalankan hanya di mesin uji, jangan di perangkat klien. Port DevTools yang dipakai untuk
+membaca halaman dinyalakan lewat kebijakan mesin oleh skrip uji; shell sendiri tidak membukanya.
 
 Dependency: `Microsoft.Web.WebView2` (BSD-3-Clause, Microsoft). Runtime WebView2 adalah komponen
 Windows milik Microsoft yang dipasang terpisah, tidak didistribusikan bersama shell.

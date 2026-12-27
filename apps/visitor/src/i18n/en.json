@@ -74,6 +74,8 @@
     "accessibility": "Accessibility mode",
     "notFoundTitle": "Info Point not found",
     "notFoundDescription": "This screen is not registered in the published map. Contact the building management.",
+    "connectingTitle": "Connecting to the map…",
+    "connectingDescription": "The map appears by itself once the server can be reached.",
     "keyboard": "On-screen keyboard",
     "space": "Space",
     "backspace": "Delete letter",
