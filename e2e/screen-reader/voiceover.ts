@@ -26,7 +26,7 @@ repeat
       log phrase
     end if
   end try
-  delay 0.05
+  delay 0.02
 end repeat`;
 
 export class VoiceOver implements ScreenReader {

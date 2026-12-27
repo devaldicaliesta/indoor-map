@@ -70,7 +70,7 @@ export class Session {
     let count = this.reader.heard().length;
     let quietSince = Date.now();
     const silent = () =>
-      this.reader.heard().length === this.seen && Date.now() - started < FIRST_WORD_MS;
+      !spokenText(this.reader.heard().slice(this.seen)) && Date.now() - started < FIRST_WORD_MS;
     const waiting = () =>
       silent() ||
       Date.now() - quietSince < QUIET_MS ||
