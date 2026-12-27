@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-perangkat-ios2-${{ github.ref }}
+  group: uji-perangkat-peta-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -113,6 +113,7 @@ jobs:
           if-no-files-found: ignore
 
   visitor-ios:
+    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -262,3 +263,22 @@ jobs:
           name: admin-windows
           path: tests/perf/results/perangkat
           if-no-files-found: ignore
+
+  coba-peta:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: bekal, path: bekal }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: node tests/perf/device/coba-peta.ts
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: 'coba-peta-${{ matrix.runner }}', path: out }
