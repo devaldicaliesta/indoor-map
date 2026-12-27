@@ -733,8 +733,8 @@ Masuk ke server dengan akun layanan, buka **PowerShell sebagai Administrator**:
 
 ```powershell
 cd D:\paket
-# tar.exe bawaan Windows; diekstrak hanya untuk mengambil skrip
-tar -xzf panduarah-<versi>.tar.gz
+# tar.exe bawaan Windows; hanya mengambil folder skrip dari arsip
+tar -xzf panduarah-<versi>.tar.gz panduarah-<versi>/windows
 Set-ExecutionPolicy -Scope Process Bypass
 .\panduarah-<versi>\windows\install.ps1 -Package D:\paket\panduarah-<versi>.tar.gz `
   -UbuntuImage D:\paket\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz

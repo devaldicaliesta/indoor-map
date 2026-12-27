@@ -1,9 +1,17 @@
 name: Uji Windows Server
 
+# Uji TC-INS-05 (T-523) di Windows Server 2022 dan 2025 sungguhan (runner GitHub): paket rilis dibangun
+# dari commit ini, lalu deploy/test/windows/uji-wsl.ps1 memasangnya lewat WSL2 dengan perintah
+# deploy/README.md Bagian 4 dan memeriksa Task Scheduler, jaringan, backup, restore, upgrade, rollback.
+# Host runner tidak bisa di-restart; penggantinya wsl --shutdown lalu tugas Mulai.
 on:
+  workflow_dispatch:
   push:
     branches: [uji/windows-server]
-    paths: ['.github/workflows/uji-windows-server.yml']
+    paths:
+      - 'deploy/windows/**'
+      - 'deploy/test/windows/uji-wsl.ps1'
+      - '.github/workflows/uji-windows-server.yml'
 
 permissions:
   contents: read
@@ -12,126 +20,94 @@ concurrency:
   group: uji-windows-server-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  VERSION_A: 2026.12.0-uji.${{ github.run_number }}
+  VERSION_B: 2026.12.1-uji.${{ github.run_number }}
+
 jobs:
-  probe:
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Kosongkan disk runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker image prune -af >/dev/null
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      # Kunci lisensi hanya untuk paket uji ini; artefaknya dihapus setelah satu hari.
+      - name: Bangun dua paket rilis
+        run: |
+          pnpm --filter @indoor/license-cli license-cli keygen --out "$RUNNER_TEMP/kunci"
+          mkdir -p "$RUNNER_TEMP/paket"
+          for version in "$VERSION_A" "$VERSION_B"; do
+            deploy/build-release.sh "$version" --public-key "$RUNNER_TEMP/kunci/license-public.b64" --save
+            mv "deploy/out/panduarah-$version.tar.gz" "deploy/out/panduarah-$version.tar.gz.sha256" "$RUNNER_TEMP/paket/"
+            rm -rf "deploy/out/panduarah-$version"
+          done
+          cp "$RUNNER_TEMP/kunci/license-private.pkcs8.b64" "$RUNNER_TEMP/paket/"
+          ls -l "$RUNNER_TEMP/paket"
+      - name: Disk PC kantor dari image cloud Ubuntu
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-utils
+          url=https://cloud-images.ubuntu.com/noble/current image=noble-server-cloudimg-amd64.img
+          curl -fsSLO "$url/$image"
+          curl -fsSL "$url/SHA256SUMS" | grep " \*$image\$" | sha256sum -c -
+          qemu-img convert -O vhdx -o subformat=dynamic "$image" "$RUNNER_TEMP/paket/pc-kantor.vhdx"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket/
+          compression-level: 0
+          retention-days: 1
+
+  wsl:
+    needs: paket
+    name: WSL2 di ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        include:
+          # Image runner sudah membawa WSL; dilepas dulu agar jalur pemasangan WSL ikut diuji.
+          - os: windows-2025
+            arguments: -RemoveWsl
+          - os: windows-2022
+            arguments: ''
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: powershell
+    timeout-minutes: 100
     steps:
-      - name: Lingkungan
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e... --filter @indoor/data... --filter @indoor/license-cli...
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: D:\paket
+      - name: Image Ubuntu WSL
+        shell: powershell
         run: |
-          $ErrorActionPreference = 'Continue'
-          Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System | Format-List EnableLUA, ConsentPromptBehaviorAdmin, LocalAccountTokenFilterPolicy
-          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
-          Get-NetConnectionProfile | Format-Table InterfaceAlias, NetworkCategory
-          Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
-          Get-NetTCPConnection -LocalPort 80, 443, 445 -State Listen -ErrorAction SilentlyContinue | Format-Table LocalAddress, LocalPort, OwningProcess
-          Get-NetNat | Format-List *
-          Get-HnsNetwork -ErrorAction SilentlyContinue | Format-Table Name, Type
-          Get-Service iphlpsvc, LanmanServer, W3SVC, docker -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType
-          Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform | Format-List FeatureName, State
-          Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux | Format-List FeatureName, State
-          Get-LocalUser | Format-Table Name, Enabled
-          exit 0
-      - name: WSL apa adanya
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $env:WSL_UTF8 = '1'
-          function Clean($x) { ($x | Out-String) -replace "`0", '' }
-          foreach ($a in '--version', '--status', '--list --quiet') {
-            $out = cmd /c "wsl.exe $a 2>&1"; "== wsl $a -> rc=$LASTEXITCODE"; (Clean $out).Substring(0, [Math]::Min(600, (Clean $out).Length))
-          }
-          exit 0
-      - name: Jalur pasang WSL di Server 2022
-        if: matrix.os == 'windows-2022'
-        timeout-minutes: 10
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $env:WSL_UTF8 = '1'
-          function Clean($x) { ($x | Out-String) -replace "`0", '' }
-          foreach ($a in '--install --no-distribution', '--update --web-download', '--version', '--status') {
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            $out = cmd /c "wsl.exe $a 2>&1 < nul"; $rc = $LASTEXITCODE
-            $t = Clean $out
-            "== wsl $a -> rc=$rc ($([int]$sw.Elapsed.TotalSeconds) detik)"; $t.Substring(0, [Math]::Min(900, $t.Length))
-          }
-          Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-          Get-Service LxssManager, WSLService -ErrorAction SilentlyContinue | Format-Table Name, Status
-          exit 0
-      - name: Unduh Ubuntu
-        run: |
-          New-Item -ItemType Directory -Force D:\paket | Out-Null
-          curl.exe -fsSLo D:\paket\ubuntu.tar.gz https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
-          (Get-Item D:\paket\ubuntu.tar.gz).Length / 1MB
-      - name: Akun layanan di konsol dan di Task Scheduler
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $pw = [Guid]::NewGuid().ToString('N') + 'aA1!'
-          Write-Host "::add-mask::$pw"
-          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
-          New-LocalUser -Name panduarah-svc -Password $sec -PasswordNeverExpires | Out-Null
-          Add-LocalGroupMember -Group Administrators -Member panduarah-svc
-          icacls D:\paket /grant 'panduarah-svc:(OI)(CI)F' | Out-Null
-          Set-Content D:\paket\konsol.ps1 -Encoding ASCII -Value @'
-          $env:WSL_UTF8 = '1'
-          function Run($a) { $o = cmd /c "$a 2>&1"; "== $a -> rc=$LASTEXITCODE"; ($o | Out-String) -replace "`0", '' }
-          whoami; (Get-Process -Id $PID).SessionId
-          ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
-          "PSVersion $($PSVersionTable.PSVersion)"
-          Run 'wsl --version'
-          Run 'wsl --status'
-          Run 'wsl --import Uji C:\ProgramData\uji-distro D:\paket\ubuntu.tar.gz --version 2'
-          & wsl.exe -d Uji -u root -- sh -c "printf '[boot]\nsystemd=true\n[user]\ndefault=root\n[interop]\nappendWindowsPath=false\n' > /etc/wsl.conf"
-          Run 'wsl -d Uji -u root --exec cat /etc/wsl.conf'
-          Run 'wsl --terminate Uji'
-          "-- wslpath lewat shell"
-          & wsl.exe -d Uji -u root -- wslpath -a -u 'D:\paket\ubuntu.tar.gz'
-          "rc=$LASTEXITCODE"
-          "-- wslpath lewat exec"
-          & wsl.exe -d Uji -u root --exec wslpath -a -u 'D:\paket\ubuntu.tar.gz'
-          "rc=$LASTEXITCODE"
-          & wsl.exe -d Uji -u root --exec wslpath -a -u '\\localhost\C$\Windows'
-          "unc rc=$LASTEXITCODE"
-          Run 'wsl -d Uji -u root --exec systemctl is-system-running --wait'
-          Run 'wsl -d Uji -u root --exec hostname -I'
-          "localhost share: $(Test-Path '\\wsl.localhost\Uji\etc\wsl.conf')"
-          "wsl`$ share: $(Test-Path '\\wsl$\Uji\etc\wsl.conf')"
-          Run 'wsl -l -v'
-          '@
-          Set-Content D:\paket\tugas.ps1 -Encoding ASCII -Value @'
-          $env:WSL_UTF8 = '1'
-          function Run($a) { $o = cmd /c "$a 2>&1"; "== $a -> rc=$LASTEXITCODE"; ($o | Out-String) -replace "`0", '' }
-          whoami; (Get-Process -Id $PID).SessionId
-          Run 'wsl -l -v'
-          Run 'wsl -d Uji -u root --exec uname -a'
-          Run 'wsl -d Uji -u root --exec hostname -I'
-          "localhost share: $(Test-Path '\\wsl.localhost\Uji\etc\wsl.conf')"
-          Copy-Item '\\wsl.localhost\Uji\etc\os-release' D:\paket\os-release.txt
-          "salin: $(Test-Path D:\paket\os-release.txt)"
-          '@
-          Set-Content D:\paket\gagal.ps1 -Encoding ASCII -Value "Add-Content D:\paket\gagal.log (Get-Date -Format o); exit 1"
-          $cred = [pscredential]::new("$env:COMPUTERNAME\panduarah-svc", $sec)
-          $p = Start-Process powershell.exe -Credential $cred -WorkingDirectory D:\paket -PassThru -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\paket\konsol.ps1' -RedirectStandardOutput D:\paket\konsol.log -RedirectStandardError D:\paket\konsol.err
-          "konsol rc=$($p.ExitCode)"
-          Get-Content D:\paket\konsol.log, D:\paket\konsol.err
-          $act = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\paket\tugas.ps1 > D:\paket\tugas.log 2>&1'
-          Register-ScheduledTask -TaskPath '\Uji\' -TaskName tugas -Action $act -User "$env:COMPUTERNAME\panduarah-svc" -Password $pw -RunLevel Highest | Out-Null
-          $act2 = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File D:\paket\gagal.ps1'
-          $set2 = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-          Register-ScheduledTask -TaskPath '\Uji\' -TaskName gagal -Action $act2 -Settings $set2 -User "$env:COMPUTERNAME\panduarah-svc" -Password $pw -RunLevel Highest | Out-Null
-          Start-ScheduledTask -TaskPath '\Uji\' -TaskName gagal
-          Start-ScheduledTask -TaskPath '\Uji\' -TaskName tugas
-          Start-Sleep 20
-          while ((Get-ScheduledTask -TaskPath '\Uji\' -TaskName tugas).State -eq 'Running') { Start-Sleep 3 }
-          Get-ScheduledTaskInfo -TaskPath '\Uji\' -TaskName tugas | Format-List LastTaskResult
-          Get-Content D:\paket\tugas.log
-          Start-Sleep 150
-          'Percobaan ulang tugas yang keluar dengan kode 1:'
-          Get-Content D:\paket\gagal.log
-          Get-ScheduledTaskInfo -TaskPath '\Uji\' -TaskName gagal | Format-List LastRunTime, LastTaskResult
+          $url = 'https://cloud-images.ubuntu.com/wsl/releases/24.04/current'
+          $image = 'ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz'
+          curl.exe -fsSLo "D:\paket\$image" "$url/$image"
+          $expected = (curl.exe -fsSL "$url/SHA256SUMS" | Select-String -SimpleMatch $image).Line.Split(' ')[0]
+          if ((Get-FileHash "D:\paket\$image").Hash -ne $expected) { throw 'Checksum image Ubuntu tidak cocok.' }
+      - name: Uji TC-INS-05
+        shell: powershell
+        env:
+          UJI_LICENSE_KEY: D:\paket\license-private.pkcs8.b64
+        run: deploy\test\windows\uji-wsl.ps1 -VersionA $env:VERSION_A -VersionB $env:VERSION_B -OfficeDisk D:\paket\pc-kantor.vhdx ${{ matrix.arguments }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-wsl-${{ matrix.os }}
+          path: deploy/test/windows/out/
+          if-no-files-found: ignore

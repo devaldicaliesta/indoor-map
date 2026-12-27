@@ -16,7 +16,7 @@ Assert-Admin
 Assert-Distro
 $arguments = @(ConvertTo-LinuxPath $Package)
 if ($DbaBackupOk) { $arguments += '--dba-backup-ok' }
-& wsl.exe -d $Distro -u root --cd $LinuxDir -- ./upgrade.sh @arguments
+& wsl.exe -d $Distro -u root --cd $LinuxDir --exec ./upgrade.sh @arguments
 $code = $LASTEXITCODE
 # Berhasil atau dikembalikan otomatis, upgrade.sh memasang ulang cron Linux.
 Remove-LinuxCron

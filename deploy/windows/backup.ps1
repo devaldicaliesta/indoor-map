@@ -18,7 +18,7 @@ Assert-Distro
 $configured = Join-Path $PSScriptRoot 'copy-to.txt'
 if (-not $CopyTo -and (Test-Path $configured)) { $CopyTo = (Get-Content $configured -TotalCount 1).Trim() }
 
-$output = & wsl.exe -d $Distro -u root --cd $LinuxDir -- ./backup.sh
+$output = & wsl.exe -d $Distro -u root --cd $LinuxDir --exec ./backup.sh
 if ($LASTEXITCODE -ne 0) { Fail "backup.sh berhenti dengan kode $LASTEXITCODE." }
 $target = (@($output) | Select-Object -Last 1).Trim()
 Say "Backup: $target"
