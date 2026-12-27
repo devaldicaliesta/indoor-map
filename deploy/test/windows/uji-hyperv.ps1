@@ -11,8 +11,7 @@
 param(
   [Parameter(Mandatory)] [string] $Iso,
   [Parameter(Mandatory)] [string] $Version,
-  [Parameter(Mandatory)] [string] $OfficeDisk,
-  [switch] $Coba
+  [Parameter(Mandatory)] [string] $OfficeDisk
 )
 . (Join-Path $PSScriptRoot 'bersama.ps1')
 
@@ -158,7 +157,6 @@ Invoke-Step 'B. Ubuntu di VM' {
   Add-Result 'OK' 'Jam VM tersinkron NTP'
 }
 
-if ($Coba) { . (Join-Path $PSScriptRoot 'coba.ps1'); return }
 
 Start-OfficePc $OfficeDisk
 Add-HostName
@@ -266,19 +264,22 @@ sudo $copy
 }
 
 Invoke-Step 'E2. Backup VM' {
-  $guide = Get-GuideBlock $HeadingBackup 'cifs-utils'
-  $export = 'D:\VM-Export'
-  Export-VM -Name $VmName -Path $export
-  $config = Get-ChildItem "$export\$VmName\Virtual Machines" -Filter '*.vmcx'
-  Get-ChildItem $export -Recurse -File | ForEach-Object { "$($_.FullName) $([int] ($_.Length / 1MB)) MB" } |
+  $restored = 'PanduArah-pulih'
+  Invoke-Guide (Edit-Guide (Get-GuideBlock $HeadingBackup 'Export-VM') 'E:\' 'D:\')
+  Get-ChildItem 'D:\VM-Export' -Recurse -File | ForEach-Object { "$($_.FullName) $([int] ($_.Length / 1MB)) MB" } |
     Tee-Object -FilePath (Join-Path $Out '08-export.txt') | Out-Host
-  Assert-That ($null -ne $config) 'Export-VM selesai saat VM menyala'
-  Stop-VM $VmName
-  $restored = Import-VM -Path $config.FullName -Copy -GenerateNewId -VirtualMachinePath 'D:\Pulih' -VhdDestinationPath 'D:\Pulih'
-  Start-VM $restored
-  Wait-OfficeAccess 'VM hasil Import-VM dari ekspor' 420
+  Assert-That ((Get-VM $VmName).State -eq 'Running' -and (Test-Path "D:\VM-Export\$VmName\Virtual Machines\*.vmcx")) 'Export-VM selesai dan VM tetap menyala'
+  Invoke-Guide (Edit-Guide (Get-GuideBlock $HeadingBackup 'Import-VM') 'E:\' 'D:\')
+  try { Wait-OfficeAccess 'VM hasil Import-VM dari ekspor' 420 } catch {
+    Save-VmScreen '08-vm-pulih-gagal' $restored
+    throw
+  }
+  Assert-That ((Get-VM $VmName).State -eq 'Off' -and (Get-VM $restored).State -eq 'Running') 'Yang menjawab adalah VM hasil impor; VM lama mati'
+  Invoke-Browser @('visitor', '08-visitor-dari-vm-pulih')
+  Add-Result 'OK' 'Peta venue demo tampil dari VM hasil impor'
   Stop-VM $restored
-  $restored | Remove-VM -Force
+  Remove-VM $restored -Force
+  Set-VM $VmName -AutomaticStartAction Start
   Start-VM $VmName
   Wait-OfficeAccess 'VM asli dinyalakan lagi' 420
 }

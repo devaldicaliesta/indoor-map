@@ -518,7 +518,8 @@ Untuk memasang langsung di Windows Server 2022/2025 tanpa membuat VM sendiri, li
 - Virtualisasi CPU (Intel VT-x/AMD-V) aktif di BIOS/UEFI
 - Sisa sumber daya untuk VM: **4 vCPU, 8 GB RAM, disk 80 GB** (40 GB data ditambah ruang backup;
   spesifikasi minimum di Bagian 2 berlaku untuk VM)
-- ISO Ubuntu Server 24.04 LTS (`ubuntu-24.04-live-server-amd64.iso`)
+- ISO Ubuntu Server 24.04 LTS dari <https://releases.ubuntu.com/24.04/>. Nama berkasnya memuat nomor
+  rilis kecil (mis. `ubuntu-24.04.5-live-server-amd64.iso`); sesuaikan di perintah di bawah
 
 ### A. Membuat VM di Hyper-V
 
@@ -685,10 +686,32 @@ Dua lapis, keduanya perlu:
    Folder backup berisi salinan `.env` (rahasia), jadi share tujuan hanya boleh dibaca TI.
 
 2. **Backup VM** untuk memulihkan seluruh server dengan cepat (OS, Docker, image):
-   - Windows Server Backup: `wbadmin start backup -backupTarget:E: -hyperv:PanduArah -quiet`,
-     dijadwalkan lewat Task Scheduler, atau
-   - `Export-VM -Name PanduArah -Path E:\VM-Export` (bisa saat VM menyala), atau
+   - Windows Server Backup (`Install-WindowsFeature Windows-Server-Backup`):
+     `wbadmin start backup -backupTarget:E: -hyperv:PanduArah -quiet`, dijadwalkan lewat Task
+     Scheduler, atau
+   - ekspor VM dengan perintah di bawah (bisa saat VM menyala), atau
    - fitur backup VM dari perangkat lunak backup kantor (Veeam, vSphere, dan sejenisnya).
+
+   ```powershell
+   Export-VM -Name PanduArah -Path E:\VM-Export -CaptureLiveState CaptureDataConsistentState
+   ```
+
+   Jangan hilangkan `-CaptureLiveState`: tanpa itu isi memori VM ikut disimpan, dan VM hasil
+   impornya tidak tersambung ke jaringan sampai dimatikan (`Stop-VM -TurnOff`) lalu dinyalakan lagi.
+
+   Memulihkan dari ekspor. VM lama dimatikan dan tidak lagi menyala otomatis, karena alamat IP
+   keduanya sama. Di server baru, buat switch dengan nama yang sama lebih dulu dan lewati dua baris
+   pertama:
+
+   ```powershell
+   Stop-VM PanduArah
+   Set-VM PanduArah -AutomaticStartAction Nothing
+   $berkas = Get-ChildItem "E:\VM-Export\PanduArah\Virtual Machines\*.vmcx"
+   $pulih = Import-VM -Path $berkas.FullName -Copy -GenerateNewId `
+     -VirtualMachinePath "D:\Hyper-V\Pulih" -VhdDestinationPath "D:\Hyper-V\Pulih"
+   Rename-VM $pulih -NewName "PanduArah-pulih"
+   Start-VM "PanduArah-pulih"
+   ```
 
    Setelah memulihkan VM dari backup lama, data database ikut kembali ke saat backup VM itu.
    Bila butuh data lebih baru, pulihkan backup aplikasi terbaru dengan `restore.sh`.

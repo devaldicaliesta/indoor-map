@@ -6,30 +6,73 @@ name: Uji Hyper-V
 # Host runner tidak bisa di-restart, dan switch External (bridge) akan memutus runner dari GitHub.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/windows-server]
+  pull_request:
     paths:
-      - 'deploy/test/windows/coba.ps1'
+      - 'deploy/test/windows/uji-hyperv.ps1'
       - '.github/workflows/uji-hyperv.yml'
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: uji-hyperv-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  VERSION: 2026.12.0-uji.5
+  VERSION: 2026.12.0-hyperv.${{ github.run_number }}
 
 jobs:
-  hyperv:
-    name: VM Ubuntu di Hyper-V windows-2025
-    runs-on: windows-2025
-    timeout-minutes: 170
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      # Kunci lisensi hanya untuk paket uji ini; artefaknya dihapus setelah satu hari.
+      - name: Bangun paket rilis
+        run: |
+          pnpm --filter @indoor/license-cli license-cli keygen --out "$RUNNER_TEMP/kunci"
+          mkdir -p "$RUNNER_TEMP/paket"
+          deploy/build-release.sh "$VERSION" --public-key "$RUNNER_TEMP/kunci/license-public.b64" --save
+          mv "deploy/out/panduarah-$VERSION.tar.gz" "deploy/out/panduarah-$VERSION.tar.gz.sha256" "$RUNNER_TEMP/paket/"
+          cp "$RUNNER_TEMP/kunci/license-private.pkcs8.b64" "$RUNNER_TEMP/paket/"
+          ls -l "$RUNNER_TEMP/paket"
+      - name: Disk PC kantor dari image cloud Ubuntu
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-utils
+          url=https://cloud-images.ubuntu.com/noble/current image=noble-server-cloudimg-amd64.img
+          curl -fsSLO "$url/$image"
+          curl -fsSL "$url/SHA256SUMS" | grep " \*$image\$" | sha256sum -c -
+          qemu-img convert -O vhdx -o subformat=dynamic "$image" "$RUNNER_TEMP/paket/pc-kantor.vhdx"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: ${{ runner.temp }}/paket/
+          compression-level: 0
+          retention-days: 1
+
+  hyperv:
+    needs: paket
+    name: VM Ubuntu di Hyper-V windows-2025
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e... --filter @indoor/data... --filter @indoor/license-cli...
+      - uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: D:\paket
       - name: ISO Ubuntu Server
         shell: powershell
         run: |
@@ -44,7 +87,7 @@ jobs:
         shell: powershell
         env:
           UJI_LICENSE_KEY: D:\paket\license-private.pkcs8.b64
-        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -Version $env:VERSION -OfficeDisk D:\paket\pc-kantor.vhdx -Coba
+        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -Version $env:VERSION -OfficeDisk D:\paket\pc-kantor.vhdx
       - uses: actions/upload-artifact@v7
         if: always()
         with:
