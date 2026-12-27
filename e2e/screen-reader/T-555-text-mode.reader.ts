@@ -92,8 +92,12 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
       .toBeNull();
     expect(firstMissing(reading, route.steps), 'setiap langkah berurutan').toBeNull();
 
-    const closed = await session.press('enter', 'Kategori dan fasilitas');
-    expectSpoken(closed, 'Kategori dan fasilitas', 'fokus pindah setelah rute ditutup');
+    const closed = await session.press('enter', 'Rute ditutup');
+    expectSpoken(closed, 'Rute ditutup', 'penutupan rute diumumkan');
+    if (reader instanceof Nvda) {
+      expectSpoken(closed, 'Kategori dan fasilitas', 'nama panel yang difokus');
+    }
+    expectSpoken(await session.press('back'), 'Ganti', 'fokus berada di panel kategori');
     await session.pressUntil('back', 'Tampilkan peta', 10);
     const map = await session.press('enter', venueName);
     expectSpoken(map, venueName, 'fokus pindah ke judul venue setelah mode teks ditutup');

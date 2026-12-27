@@ -10,6 +10,7 @@ import { OriginChooser, OriginRow, OriginTapHint } from '../origin/origin-panels
 import { PlacementBanner } from '../placements/placement-views';
 import { RoutePanel } from '../route/route-panel';
 import { useNearestRequest } from '../route/use-nearest-request';
+import { useRouteEndedAnnouncement } from '../route/use-route-ended';
 import { SafetyList } from '../safety/safety-list';
 import { detailTitle } from './detail-title';
 import { Directory } from './directory';
@@ -78,6 +79,7 @@ export function ExplorePanel({ desktop }: { desktop: boolean }) {
   useNearestRequest();
   const container = usePanelFocus();
   const [announcement, announce] = useState('');
+  useRouteEndedAnnouncement(announce);
   return (
     <div ref={container} className="min-w-0">
       <p aria-live="polite" className="sr-only">

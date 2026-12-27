@@ -54,6 +54,7 @@ test.describe('T-555 Fokus keyboard dan pembaca layar', () => {
 
     await press('Tutup rute');
     await expect(page.getByRole('navigation', { name: 'Kategori dan fasilitas' })).toBeFocused();
+    await expect(page.locator('.sr-only[aria-live="polite"]')).toHaveText('Rute ditutup.');
     await press('Tampilkan peta');
     await expect(visitor.map).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();

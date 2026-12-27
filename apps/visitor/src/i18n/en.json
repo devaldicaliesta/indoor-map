@@ -190,6 +190,7 @@
     "duration_other": "about {{count}} min",
     "ready_one": "Route to {{name}} is ready: about {{count}} min, {{distance}} m, {{steps}} steps.",
     "ready_other": "Route to {{name}} is ready: about {{count}} min, {{distance}} m, {{steps}} steps.",
+    "ended": "Route closed.",
     "floors": "Floors on the route",
     "steps": "Route steps",
     "destinations": "Destinations in order",

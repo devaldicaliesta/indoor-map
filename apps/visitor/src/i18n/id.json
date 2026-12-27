@@ -190,6 +190,7 @@
     "duration_other": "± {{count}} menit",
     "ready_one": "Rute ke {{name}} siap: ± {{count}} menit, {{distance}} m, {{steps}} langkah.",
     "ready_other": "Rute ke {{name}} siap: ± {{count}} menit, {{distance}} m, {{steps}} langkah.",
+    "ended": "Rute ditutup.",
     "floors": "Lantai yang dilewati",
     "steps": "Langkah rute",
     "destinations": "Tujuan berurutan",
