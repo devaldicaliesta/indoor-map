@@ -11,10 +11,15 @@
 | OK | 06: CA internal tidak memicu peringatan |
 | OK | 07: halaman Kesehatan sistem normal |
 | OK | 08: peringatan backup muncul |
-| INFO | 10: SMTP mati saat kejadian → 0 email terkirim dua laporan setelah SMTP kembali |
+| OK | 09: email yang gagal belum sampai saat SMTP baru kembali |
+| OK | 10: email yang gagal dikirim ulang setelah SMTP kembali |
+| OK | 10: hanya satu email untuk kejadian itu |
 | OK | 11: peringatan ditutup |
 | OK | 12: 14 menit tanpa laporan belum ditandai basi |
 | OK | 13: laporan tetap yang lama |
 | OK | 13: halaman menandai laporan basi |
-| INFO | 13: agen berhenti 17 menit → 0 email dikirim |
+| OK | 13: belum ada email sebelum 20 menit |
+| OK | 14: laporan berhenti lebih dari 20 menit mengirim email |
+| OK | 14: pemeriksaan berikutnya tidak mengirim email lagi |
+| OK | 14: peringatan ditutup setelah laporan masuk lagi |
 | OK | 14: halaman normal lagi setelah cron berjalan |

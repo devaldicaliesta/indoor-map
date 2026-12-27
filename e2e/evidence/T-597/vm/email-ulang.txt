@@ -1,0 +1,8 @@
+== SMTP mati saat kejadian, lalu kembali
+functions-1  | [Error] account-notice: 553388b2-00f2-43b3-bd2b-933b3edffc5a tidak terkirim: Server SMTP 10.0.2.2:1025 tidak bisa dihubungi. Periksa host dan port.
+Email sampai 581 detik setelah SMTP kembali
+backup_failed|2026-12-27 12:27:02.94007+00|2026-12-27 12:37:00.139+00
+
+== agen berhenti (layanan cron dimatikan)
+2026-12-27T12:37:00.182Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: backup gagal 2 kali berturut-turut
+2026-12-27T13:07:00.174Z	notifikasi@rs-uji.example	superadmin@rs-uji.example	Peringatan PanduArah: laporan server berhenti
