@@ -340,13 +340,15 @@ export function RoutePanel({ announce }: { announce: (text: string) => void }) {
       {plan?.ok ? <ClosureNotice ids={plan.route.avoidedClosureIds} detour /> : null}
       {plan?.ok ? (
         <>
-          <div className="spoken-parts flex flex-wrap items-center gap-2">
-            <span className="font-bold" data-testid="route-duration">
-              {t('route.duration', { count: minutes ?? 1 })}
-            </span>
-            <span className="text-ink-muted" data-testid="route-distance">
-              {t('route.distance', { distance })}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <p>
+              <span className="font-bold" data-testid="route-duration">
+                {t('route.duration', { count: minutes ?? 1 })}
+              </span>{' '}
+              <span className="ml-1 text-ink-muted" data-testid="route-distance">
+                {t('route.distance', { distance })}
+              </span>
+            </p>
             <ul className="flex flex-wrap gap-1" aria-label={t('route.floors')}>
               {floors.map((floorId, i) => (
                 <li

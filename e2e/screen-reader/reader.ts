@@ -33,7 +33,13 @@ export const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}±]+/gu, ' ')
     .trim();
 
-export const spokenText = (heard: readonly Utterance[]) => heard.map((u) => u.text).join(' | ');
+const HINT = /^You are currently on /;
+
+export const spokenText = (heard: readonly Utterance[]) =>
+  heard
+    .map((u) => u.text)
+    .filter((text) => !HINT.test(text))
+    .join(' | ');
 
 /** Mencatat setiap tindakan pengguna beserta ucapan pembaca layar sesudahnya. */
 export class Session {

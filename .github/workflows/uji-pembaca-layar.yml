@@ -159,6 +159,14 @@ jobs:
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
           pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
+      - name: Suara yang dipakai VoiceOver
+        if: ${{ !cancelled() }}
+        run: |
+          say -v '?' | grep id_ID || true
+          log show --last 8m --info --debug --predicate 'process CONTAINS[c] "voiceover" OR process CONTAINS[c] "speech" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "voiceover"' > /tmp/suara.txt 2>&1 || true
+          wc -l /tmp/suara.txt
+          grep -oiE '(com\.apple\.[a-z.-]*)?id[-_]ID[a-zA-Z.]*|Damayanti' /tmp/suara.txt | sort | uniq -c | sort -rn | head -20
+          grep -iE 'id[-_]ID|Damayanti|language' /tmp/suara.txt | cut -c1-260 | head -20
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
