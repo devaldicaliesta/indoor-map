@@ -43,6 +43,7 @@ settle() {
     last=$pid
     sleep 3
   done
+  adb logcat -d -b crash 2>/dev/null | tail -40
   echo "::error::Sistem Android tidak kunjung stabil"
   return 1
 }

@@ -27,7 +27,11 @@ export async function pageFlow({ device, load }: Scenario) {
   const report = (name: string, data: Omit<PageReport, 'name' | 'errors'> = {}) =>
     fetch('/__uji/lapor', { method: 'POST', body: JSON.stringify({ name, errors, ...data }) });
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-  const until = async <T>(what: string, check: () => T | null | undefined | false, ms = 120_000) => {
+  const until = async <T>(
+    what: string,
+    check: () => T | null | undefined | false,
+    ms = 120_000,
+  ) => {
     const deadline = performance.now() + ms;
     for (;;) {
       const found = check();

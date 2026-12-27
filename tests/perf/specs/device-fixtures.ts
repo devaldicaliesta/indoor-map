@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { test as base } from '@playwright/test';
 import type { Scenario } from '../src/scenario';
@@ -21,6 +22,15 @@ export const save = (name: string, content: Buffer | string) => {
   writeFileSync(`${OUTPUT}/${process.env.DEVICE_LABEL ?? 'perangkat'}-${name}`, content);
 };
 
+/** Layar sebenarnya di Android: foto chromedriver ikut memuat area di balik bilah alamat. */
+export async function photo(browser: Browser, name: string) {
+  const android = /android/i.test(browser.info.platformName);
+  const image = android
+    ? execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 })
+    : await browser.screenshot();
+  save(`${name}.png`, image);
+}
+
 /** Sesi baru per test: profil kosong, seperti pengunjung yang baru pertama kali datang. */
 export const test = base.extend<{ browserUnderTest: Browser }, DeviceOptions>({
   target: ['', { option: true, scope: 'worker' }],
@@ -42,8 +52,8 @@ export const test = base.extend<{ browserUnderTest: Browser }, DeviceOptions>({
     });
     await use(browser);
     if (info.status !== info.expectedStatus) {
-      const shot = await browser.screenshot().catch(() => null);
-      if (shot) save(`gagal-${info.title.replace(/\W+/g, '-').slice(0, 60)}.png`, shot);
+      const name = `gagal-${info.title.replace(/\W+/g, '-').slice(0, 60)}`;
+      await photo(browser, name).catch(() => undefined);
     }
     await browser.close().catch(() => undefined);
   },

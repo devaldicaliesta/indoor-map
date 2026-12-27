@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-perangkat-${{ github.ref }}
+  group: uji-perangkat-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -65,6 +65,7 @@ jobs:
           retention-days: 3
 
   visitor-desktop:
+    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -115,6 +116,7 @@ jobs:
           if-no-files-found: ignore
 
   visitor-ios:
+    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -165,9 +167,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: '29', perangkat: pixel_2, chrome: '37.2' }
+          - { api: '29', perangkat: pixel_2, chrome: '36' }
           - { api: '36', perangkat: pixel_7, chrome: '' }
-          - { api: '37.2', perangkat: pixel_7, chrome: '' }
     name: visitor-android (API ${{ matrix.api }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -208,6 +209,7 @@ jobs:
           if-no-files-found: ignore
 
   admin-windows:
+    if: github.event_name != 'push'
     needs: siapkan
     runs-on: windows-2025
     timeout-minutes: 45

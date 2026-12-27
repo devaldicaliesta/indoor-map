@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { type Browser, byButton } from '../src/webdriver';
-import { openBrowser, save, scenario, test, VISITOR } from './device-fixtures';
+import { openBrowser, photo, save, scenario, test, VISITOR } from './device-fixtures';
 
 const MAP_READY = `return document.querySelector('[data-testid="venue-map"]')?.dataset.ready === 'true'`;
 const STEPS = `return [...document.querySelectorAll('[aria-label="Langkah rute"] li')].map((li) => li.innerText.trim())`;
@@ -42,9 +42,9 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
 }) => {
   await openMap(browser, devicePath());
   await browser.waitFor(TOUR, 30_000);
-  save('01-peta-dan-tur.png', await browser.screenshot());
+  await photo(browser, '01-peta-dan-tur');
   await skipTour(browser);
-  save('02-peta.png', await browser.screenshot());
+  await photo(browser, '02-peta');
   const canvas = await browser.run<{ width: number; height: number; page: number; view: number }>(
     `const box = document.querySelector('.maplibregl-canvas').getBoundingClientRect();
      return { width: box.width, height: box.height, page: document.documentElement.scrollWidth, view: innerWidth }`,
@@ -60,7 +60,7 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
   await skipTour(browser);
   await browser.type(SEARCH, query);
   await browser.waitFor(`//*[@id='search-results']//li`);
-  save('03-hasil-cari.png', await browser.screenshot());
+  await photo(browser, '03-hasil-cari');
   await browser.click(
     `//*[@id='search-results']//button[starts-with(normalize-space(.),'${query}')]`,
   );
@@ -69,7 +69,7 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
   expect(await browser.run<string[]>(STEPS), 'langkah sama dengan rekaman Chromium').toEqual(
     route.steps,
   );
-  save('04-rute.png', await browser.screenshot());
+  await photo(browser, '04-rute');
 });
 
 test('Visitor: ganti lantai', async ({ browserUnderTest: browser }) => {
@@ -92,7 +92,7 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser }) => {
     first,
   );
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  save('05-lantai-lain.png', await browser.screenshot());
+  await photo(browser, '05-lantai-lain');
 });
 
 const UNTIL_READY = `
@@ -155,7 +155,7 @@ test('Visitor: waktu muat awal, kunjungan ulang, dan rute terjauh', async ({ dri
       await browser.waitUntil(`return window.__rute !== null`, 60_000);
       route.push(await browser.run<number>('return window.__rute'));
       expect((await browser.run<string[]>(STEPS)).length).toBe(steps);
-      if (run === 0) save('06-rute-venue-besar.png', await browser.screenshot());
+      if (run === 0) await photo(browser, '06-rute-venue-besar');
     } finally {
       await browser.close().catch(() => undefined);
     }
