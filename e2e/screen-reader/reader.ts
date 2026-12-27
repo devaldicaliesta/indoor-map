@@ -42,6 +42,11 @@ export const spokenText = (heard: readonly Utterance[]) =>
     .filter((text) => !HINT.test(text))
     .join(' | ');
 
+export function says(heard: readonly Utterance[], ...anyOf: string[]) {
+  const text = plain(spokenText(heard));
+  return anyOf.length === 0 || anyOf.some((part) => text.includes(plain(part)));
+}
+
 export class Session {
   private seen = 0;
   private readonly transcript: string;
@@ -59,7 +64,7 @@ export class Session {
     appendFileSync(this.transcript, `${line}\n`);
   }
 
-  async settle(timeout = 12_000, wanted = ''): Promise<Utterance[]> {
+  async settle(timeout = 12_000, ...wanted: string[]): Promise<Utterance[]> {
     const started = Date.now();
     const deadline = started + timeout;
     let count = this.reader.heard().length;
@@ -69,7 +74,7 @@ export class Session {
     const waiting = () =>
       silent() ||
       Date.now() - quietSince < QUIET_MS ||
-      !plain(spokenText(this.reader.heard().slice(this.seen))).includes(plain(wanted));
+      !says(this.reader.heard().slice(this.seen), ...wanted);
     while (Date.now() < deadline && waiting()) {
       await pause(100);
       const now = this.reader.heard().length;
@@ -86,14 +91,19 @@ export class Session {
     return fresh;
   }
 
-  async act(description: string, action: () => Promise<void>, timeout?: number, wanted?: string) {
+  async act(
+    description: string,
+    action: () => Promise<void>,
+    timeout?: number,
+    ...wanted: string[]
+  ) {
     this.note(`> ${description}`);
     await action();
-    return this.settle(timeout, wanted);
+    return this.settle(timeout, ...wanted);
   }
 
-  press(key: ReaderKey, wanted?: string) {
-    return this.act(key, () => this.reader.press(key), undefined, wanted);
+  press(key: ReaderKey, ...wanted: string[]) {
+    return this.act(key, () => this.reader.press(key), undefined, ...wanted);
   }
 
   async pressUntil(key: ReaderKey, wanted: string, limit: number): Promise<Utterance[]> {
@@ -101,7 +111,7 @@ export class Session {
     for (let i = 0; i < limit; i++) {
       const heard = await this.press(key);
       all.push(...heard);
-      if (plain(spokenText(heard)).includes(plain(wanted))) return heard;
+      if (says(heard, wanted)) return heard;
     }
     throw new Error(
       `“${wanted}” tidak dibacakan setelah ${limit} kali ${key}. Terdengar: ${spokenText(all)}`,
@@ -113,7 +123,7 @@ export class Session {
     for (let i = 0; i < limit; i++) {
       const heard = await this.press(key);
       all.push(...heard);
-      if (plain(spokenText(heard)).includes(plain(end))) break;
+      if (says(heard, end)) break;
     }
     return all;
   }
