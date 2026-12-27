@@ -19,7 +19,7 @@ param(
 $VmName = 'PanduArah'
 $VmAddress = '192.168.100.10'
 $Technician = "teknisi@$VmAddress"
-$Installer = "installer@$VmAddress"
+$Installer = "uji@$VmAddress"
 $HeadingVm = '### A. Membuat VM di Hyper-V'
 $HeadingUbuntu = '### B. Memasang Ubuntu di VM'
 $HeadingNetwork = '### C. Jaringan VM'
@@ -42,6 +42,10 @@ function Send-VmText([string] $Text) {
 }
 
 function Save-VmScreen([string] $Name) {
+  try { Save-VmImage $Name } catch { Say "Layar VM tidak tersimpan: $($_.Exception.Message)" }
+}
+
+function Save-VmImage([string] $Name) {
   Add-Type -AssemblyName System.Drawing
   $width = 1024
   $height = 768
@@ -79,7 +83,12 @@ ethernets:
     'network-config' = $network
     'user-data' = @"
 #cloud-config
-ssh_authorized_keys: ['$key']
+users:
+  - default
+  - name: uji
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys: ['$key']
 autoinstall:
   version: 1
   network:
@@ -96,7 +105,14 @@ $(($network -split "`r?`n" | ForEach-Object { "    $_" }) -join "`n")
 
 function Install-Ubuntu {
   $watch = [Diagnostics.Stopwatch]::StartNew()
-  $seconds = Wait-Until 'Installer Ubuntu menyala' 600 { Test-Ssh $Installer }
+  try {
+    $seconds = Wait-Until 'Installer Ubuntu menyala' 600 { Save-VmScreen 'layar-terakhir'; Test-Ssh $Installer }
+  } catch {
+    Get-NetNeighbor -IPAddress $VmAddress -ErrorAction SilentlyContinue | Out-Host
+    Test-NetConnection $VmAddress -Port 22 | Out-Host
+    Invoke-Timed 'ssh.exe' "$((Get-SshOption).Replace('LogLevel=ERROR', 'LogLevel=DEBUG1')) $Installer true" 30 | Select-Object -Last 25 | Out-Host
+    throw
+  }
   Say "Installer Ubuntu menyala ($seconds detik)"
   Save-VmScreen '02-installer-ubuntu'
   [void] (Wait-Until 'Partisi LVM dibuat installer' 900 {
@@ -106,7 +122,7 @@ function Install-Ubuntu {
     })
   Save-VmScreen '02-installer-berjalan'
   Invoke-Ssh $Installer 'cat /proc/sys/kernel/random/boot_id; lsblk' | Out-Host
-  $script:LiveAgain = $false
+
   [void] (Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2700 {
       if (Test-Ssh $Technician) { return $true }
       Invoke-Ssh $Installer 'tail -n 1 /var/log/installer/subiquity-server-info.log' | Out-Host

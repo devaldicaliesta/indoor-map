@@ -32,7 +32,7 @@ function Invoke-AsService([string] $Name, [string] $Script, [int] $Minutes = 20,
     '@echo off',
     "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$file`" > `"$log`" 2>&1 < NUL",
     "(echo %ERRORLEVEL%)> `"$done`"")
-  $elevate = "Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -ArgumentList '/c', '$batch'"
+  $elevate = "Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '/c', '$batch'"
   Start-Process powershell.exe -Credential $script:ServiceCredential -WorkingDirectory $Work `
     -ArgumentList '-NoProfile', '-Command', $elevate
   try {

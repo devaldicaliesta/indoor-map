@@ -9,6 +9,9 @@
   4. Task Scheduler: menyala saat boot, backup harian 02.30, laporan kesehatan tiap 5 menit.
   5. Penerusan port 80/443 dan aturan firewall Windows.
   Menjalankan ulang aman: langkah yang sudah selesai dilewati, .env lama dipakai lagi.
+.PARAMETER WslPackage
+  Berkas wsl.<versi>.x64.msi dari https://github.com/microsoft/WSL/releases, untuk server tanpa
+  internet yang belum punya WSL. Tanpa ini versi terbaru diunduh dari sana.
 .PARAMETER Credential
   Akun dan password untuk Task Scheduler, bagi pemasangan otomatis tanpa pertanyaan. Harus akun
   yang menjalankan skrip ini, karena distro WSL terdaftar per akun. Tanpa ini password ditanyakan.
@@ -19,6 +22,7 @@ param(
   [Parameter(Mandatory)] [string] $Package,
   [string] $UbuntuImage = '',
   [string[]] $InstallArgs = @(),
+  [string] $WslPackage = '',
   [pscredential] $Credential
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -47,7 +51,33 @@ function Test-WslPackage {
   return $LASTEXITCODE -eq 0
 }
 
-function Install-Wsl {
+function Get-WslInstaller {
+  $ProgressPreference = 'SilentlyContinue'
+  $releases = 'https://github.com/microsoft/WSL/releases'
+  try {
+    $version = (Invoke-WebRequest "$releases/latest" -UseBasicParsing).BaseResponse.ResponseUri.Segments[-1]
+    $file = Join-Path $env:TEMP "wsl.$version.0.x64.msi"
+    Say "Mengunduh WSL $version dari $releases"
+    Invoke-WebRequest "$releases/download/$version/wsl.$version.0.x64.msi" -OutFile $file -UseBasicParsing
+  } catch {
+    Fail "WSL tidak bisa diunduh ($($_.Exception.Message)). Unduh wsl.<versi>.x64.msi dari $releases di mesin lain, lalu jalankan lagi dengan -WslPackage <berkas>."
+  }
+  return $file
+}
+
+function Install-WslPackage([string] $File) {
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { Fail "Berkas WSL $File tidak ditemukan." }
+  $signature = Get-AuthenticodeSignature -LiteralPath $File
+  if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') {
+    Fail "Tanda tangan $File bukan milik Microsoft. Unduh ulang."
+  }
+  Say "Memasang $(Split-Path $File -Leaf)"
+  $installer = Start-Process msiexec.exe -ArgumentList '/i', "`"$File`"", '/qn', '/norestart' -Wait -PassThru
+  if ($installer.ExitCode -eq 3010) { Fail 'WSL terpasang. Restart server, lalu jalankan perintah yang sama lagi.' }
+  if ($installer.ExitCode -ne 0 -or -not (Test-WslPackage)) { Fail "WSL gagal dipasang (msiexec kode $($installer.ExitCode))." }
+}
+
+function Install-Wsl([string] $File) {
   $features = @('VirtualMachinePlatform')
   if (-not (Test-WslPackage)) { $features += 'Microsoft-Windows-Subsystem-Linux' }
   $missing = @($features | Where-Object { (Get-WindowsOptionalFeature -Online -FeatureName $_).State -ne 'Enabled' })
@@ -59,12 +89,8 @@ function Install-Wsl {
     }
   }
   if (-not (Test-WslPackage)) {
-    Say 'Memasang WSL dari Microsoft'
-    & wsl.exe --update --web-download | Out-Host
-  }
-  if (-not (Test-WslPackage)) { & wsl.exe --install --no-distribution --web-download | Out-Host }
-  if (-not (Test-WslPackage)) {
-    Fail 'WSL gagal dipasang. Server tanpa internet: unduh wsl.<versi>.x64.msi dari https://github.com/microsoft/WSL/releases di mesin lain, pasang di server ini, lalu jalankan perintah yang sama lagi.'
+    if (-not $File) { $File = Get-WslInstaller }
+    Install-WslPackage $File
   }
   & wsl.exe --set-default-version 2 | Out-Null
 }
@@ -131,7 +157,7 @@ function Expand-Package([string] $Archive) {
 
 Assert-Windows
 Assert-PortFree
-Install-Wsl
+Install-Wsl $WslPackage
 $taskCredential = Get-TaskCredential $Credential
 New-Distro $UbuntuImage
 Install-Docker

@@ -724,8 +724,9 @@ sederhana dirawat.
   `memory=8GB` di `%UserProfile%\.wslconfig` (bagian `[wsl2]`)
 - Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`);
   `install.ps1` berhenti di awal bila port itu masih dipakai
-- WSL diunduh skrip dari Microsoft. Server tanpa internet: unduh `wsl.<versi>.x64.msi` dari
-  <https://github.com/microsoft/WSL/releases> di mesin lain dan pasang lebih dulu
+- WSL dipasang skrip dari rilis resmi Microsoft bila belum ada. Server tanpa internet: unduh
+  `wsl.<versi>.x64.msi` dari <https://github.com/microsoft/WSL/releases> di mesin lain, lalu
+  tambahkan `-WslPackage D:\paket\wsl.<versi>.x64.msi` di perintah instalasi
 - Image Ubuntu 24.04 untuk WSL: `ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz` dari
   <https://cloud-images.ubuntu.com/wsl/releases/24.04/current/> (periksa dengan `SHA256SUMS` di
   folder yang sama; diunduh di mesin lain bila server tanpa internet)
