@@ -39,11 +39,14 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
     );
     await session.screenshot('01-buka');
     if (reader instanceof Nvda) expectSpoken(opening, TOUR, 'judul tur kunjungan pertama');
-    const dismissed = says(opening, TOUR) ? await session.press('escape') : [];
-    if (!says(dismissed.slice(-1), SKIP_LINK) || dismissed.length === 0) {
-      const next = await session.press('tab');
-      if (!says(next, SKIP_LINK)) await session.pressUntil('back', SKIP_LINK, 45);
+    let latest = opening;
+    let onLink = false;
+    for (let i = 0; i < 45 && !onLink; i++) {
+      const tourOpen = says(latest, TOUR, 'Lewati');
+      latest = await session.press(tourOpen ? 'escape' : i < 2 ? 'tab' : 'back');
+      onLink = says(tourOpen ? latest.slice(-1) : latest, SKIP_LINK) && !says(latest, TOUR);
     }
+    expect(onLink, 'tautan mode teks dibacakan').toBe(true);
     await session.screenshot('02-tautan-mode-teks');
     const opened = await session.press('enter', 'Cari lokasi');
     expectSpoken(opened, 'Cari lokasi', 'fokus masuk ke kolom cari mode teks');
@@ -52,8 +55,9 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
       ? opened
       : await session.pressUntil('tab', 'Cari lokasi', 12);
     expect.soft(plain(spokenText(field)), 'peran kolom cari').toMatch(/search|cari|edit/);
-    const typed = await session.act(`ketik "${query}"`, () => reader.type(query), undefined, count);
-    expectSpoken(typed, count, 'jumlah hasil diumumkan');
+    const found = `${count} untuk ${query}`;
+    const typed = await session.act(`ketik "${query}"`, () => reader.type(query), undefined, found);
+    expectSpoken(typed, found, 'jumlah hasil diumumkan');
     await session.screenshot('03-hasil');
 
     for (const [i, result] of results.entries()) {

@@ -10,6 +10,8 @@
     "results": "Hasil pencarian",
     "count_one": "{{count}} hasil",
     "count_other": "{{count}} hasil",
+    "ready_one": "{{count}} hasil untuk {{query}}",
+    "ready_other": "{{count}} hasil untuk {{query}}",
     "emptyTitle": "Tidak ada hasil untuk “{{query}}”",
     "emptyDescription": "Periksa ejaan, coba kode unit, atau telusuri semua lokasi A–Z.",
     "categoryHit_one": "Kategori · {{count}} lokasi",

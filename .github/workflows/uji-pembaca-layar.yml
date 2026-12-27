@@ -163,7 +163,7 @@ jobs:
       - name: Mode teks dengan VoiceOver
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
-          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts --repeat-each=3
+          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts --repeat-each=4
       - name: Suara Indonesia di macOS ini
         if: ${{ !cancelled() }}
         run: |

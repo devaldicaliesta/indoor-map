@@ -2,6 +2,7 @@ import { categoryName, facilityMembers, featurePlace, type SearchHit } from '@in
 import { Button } from '@indoor/ui';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AFTER_TYPING_MS, useAnnouncement } from '../../app/use-announcement';
 import { EntityIcon } from '../../components/entity-icon';
 import { ListRow } from '../../components/list-row';
 import { LocationStatus } from '../location/location-status';
@@ -67,20 +68,25 @@ function HitRow({ hit }: { hit: SearchHit }) {
 }
 
 /** Hasil pencarian yang diperbarui saat mengetik. */
-export function SearchResults() {
+export function SearchResults({ announce }: { announce: (text: string) => void }) {
   const { t } = useTranslation();
   const { search } = useExplore();
   const query = useExploreStore((s) => s.query);
   const openList = useExploreStore((s) => s.openList);
   const hits = useMemo(() => search(query), [search, query]);
+  useAnnouncement(
+    hits.length
+      ? t('search.ready', { count: hits.length, query })
+      : t('search.emptyTitle', { query }),
+    announce,
+    AFTER_TYPING_MS,
+  );
 
   return (
     <section id={SEARCH_RESULTS_ID} aria-label={t('search.results')} className="grid gap-2">
-      <p aria-live="polite" className={hits.length ? 'text-ink-muted text-sm' : 'sr-only'}>
-        {hits.length
-          ? t('search.count', { count: hits.length })
-          : t('search.emptyTitle', { query })}
-      </p>
+      {hits.length ? (
+        <p className="text-ink-muted text-sm">{t('search.count', { count: hits.length })}</p>
+      ) : null}
       {hits.length ? <SearchSponsor /> : null}
       {hits.length ? (
         <ul className="divide-y divide-line">

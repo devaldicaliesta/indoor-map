@@ -3,6 +3,7 @@ import { Button } from '@indoor/ui';
 import { ArrowUpDownIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon, XIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AFTER_FOCUS_MS, useAnnouncement } from '../../app/use-announcement';
 import { intlLocale } from '../../i18n';
 import { ContinueOnPhone } from '../../infopoint/continue-on-phone';
 import { useInfoPointMode } from '../../infopoint/info-point-mode';
@@ -22,7 +23,6 @@ import {
 } from './route-model';
 import { RoutePreferences, StaffRouteToggle } from './route-preferences';
 import { STEP_ICONS } from './step-icons';
-import { useRouteAnnouncement } from './use-route-announcement';
 import { useRoutePlan } from './use-route-plan';
 
 function StepRow({
@@ -253,7 +253,7 @@ export function RoutePanel({ announce }: { announce: (text: string) => void }) {
         }),
       )
     : null;
-  useRouteAnnouncement(
+  useAnnouncement(
     plan?.ok
       ? t('route.ready', {
           name: names.join(', '),
@@ -263,6 +263,7 @@ export function RoutePanel({ announce }: { announce: (text: string) => void }) {
         })
       : '',
     announce,
+    AFTER_FOCUS_MS,
   );
   if (!destination || !origin) return null;
   const swapTarget = targetOfPlace(index, origin);

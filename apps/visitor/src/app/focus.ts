@@ -1,4 +1,4 @@
-const TREE_READY_MS = 150;
+const TREE_READY_MS = 400;
 
 export function focusWhenLost(find: () => HTMLElement | null | undefined) {
   const timer = setTimeout(() => {

@@ -10,6 +10,8 @@
     "results": "Search results",
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
+    "ready_one": "{{count}} result for {{query}}",
+    "ready_other": "{{count}} results for {{query}}",
     "emptyTitle": "No results for “{{query}}”",
     "emptyDescription": "Check the spelling, try a unit code, or browse all places A–Z.",
     "categoryHit_one": "Category · {{count}} place",

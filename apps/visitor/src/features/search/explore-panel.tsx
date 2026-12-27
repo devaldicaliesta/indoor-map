@@ -102,7 +102,7 @@ function PanelContent({
   return (
     <div className="grid gap-3">
       {originMode === 'choose' ? <OriginChooser /> : <OriginRow />}
-      <ExploreContent desktop={desktop} />
+      <ExploreContent desktop={desktop} announce={announce} />
     </div>
   );
 }
@@ -112,7 +112,13 @@ function PanelContent({
  * panel (chip venue bisa lebih dari satu baris); tombol kembali ada di atas detail di desktop dan
  * di header di HP.
  */
-function ExploreContent({ desktop }: { desktop: boolean }) {
+function ExploreContent({
+  desktop,
+  announce,
+}: {
+  desktop: boolean;
+  announce: (text: string) => void;
+}) {
   const detail = useExploreStore((s) => s.detail);
   const query = useExploreStore((s) => s.query);
   const list = useExploreStore((s) => s.list);
@@ -125,7 +131,7 @@ function ExploreContent({ desktop }: { desktop: boolean }) {
       </div>
     );
   }
-  if (query) return <SearchResults />;
+  if (query) return <SearchResults announce={announce} />;
   return (
     <div className="grid gap-4">
       <ExploreChips scroll={!desktop} />
