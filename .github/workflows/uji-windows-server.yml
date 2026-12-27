@@ -6,11 +6,11 @@ name: Uji Windows Server
 # Host runner tidak bisa di-restart; penggantinya wsl --shutdown lalu tugas Mulai.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/windows-server]
+  pull_request:
     paths:
       - 'deploy/windows/**'
       - 'deploy/test/windows/uji-wsl.ps1'
+      - 'deploy/test/windows/bersama.ps1'
       - 'deploy/test/windows/peramban.mjs'
       - '.github/workflows/uji-windows-server.yml'
 
@@ -38,8 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
-      - run: pnpm exec biome check deploy/test/windows
-        continue-on-error: true
+
       # Kunci lisensi hanya untuk paket uji ini; artefaknya dihapus setelah satu hari.
       - name: Bangun dua paket rilis
         run: |

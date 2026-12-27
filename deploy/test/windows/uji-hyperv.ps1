@@ -36,7 +36,7 @@ function Get-VmObject([string] $Class) {
 
 function Send-VmText([string] $Text) {
   $keyboard = Get-VmObject 'Msvm_Keyboard'
-  Invoke-CimMethod -InputObject $keyboard -MethodName TypeText -Arguments @{ asciiText = $Text } | Out-Null
+  if ($Text) { Invoke-CimMethod -InputObject $keyboard -MethodName TypeText -Arguments @{ asciiText = $Text } | Out-Null }
   Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = [uint32] 13 } | Out-Null
 }
 
@@ -109,9 +109,9 @@ $lateNetwork    - echo 'teknisi ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/
 
 function Install-Ubuntu {
   $watch = [Diagnostics.Stopwatch]::StartNew()
-  $seconds = Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2700 {
+  $seconds = Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2100 {
     Save-VmScreen ('02-installer-menit-{0:00}' -f [int] $watch.Elapsed.TotalMinutes)
-    if ($watch.Elapsed.TotalMinutes -lt 12) { Send-VmText 'yes' }
+    if ($watch.Elapsed.TotalSeconds -lt 150) { Send-VmText '' } elseif ($watch.Elapsed.TotalSeconds -lt 300) { Send-VmText 'yes' }
     Start-Sleep -Seconds 20
     Test-Ssh $Technician
   }

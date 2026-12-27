@@ -73,7 +73,7 @@ async function signIn(page) {
 async function activate(page) {
   await page.goto(`${ADMIN}/login`);
   await expect(page).toHaveURL(/\/aktivasi$/, { timeout: 60_000 });
-  const instance = await page.getByText(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).innerText();
+  const instance = await page.getByText(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).textContent();
   await shot(page, 'aktivasi');
   const license = join(out, 'lisensi-uji.json');
   const until = `${new Date().getUTCFullYear() + 1}-12-31`;
@@ -133,7 +133,7 @@ async function health(page, name, backup) {
   await expect(checks).toBeVisible();
   await skipTour(page);
   if (backup) await expect(page.getByRole('table', { name: 'Riwayat backup' })).toBeVisible();
-  const summary = await checks.innerText();
+  const summary = await checks.textContent();
   console.log(summary);
   await shot(page, name);
 }
