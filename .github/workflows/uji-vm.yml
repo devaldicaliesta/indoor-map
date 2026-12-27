@@ -10,9 +10,6 @@ name: Uji VM Ubuntu
 # Hanya manual atau saat uji VM sendiri berubah.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/vm-offline]
-    paths: ['deploy/**', '.github/workflows/uji-vm.yml']
   pull_request:
     paths: ['deploy/test/uji-vm/**', '.github/workflows/uji-vm.yml']
 
@@ -20,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-vm-${{ github.ref }}-${{ github.run_id }}
+  group: uji-vm-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -89,6 +86,50 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  panduan:
+    name: Panduan (online)
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: arsip-lama
+          path: ${{ runner.temp }}/paket
+      - name: Uji di VM Ubuntu
+        run: sudo -E deploy/test/uji-vm/run.sh "$RUNNER_TEMP/paket/panduarah-$VERSI_LAMA.tar.gz"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
+  registry:
+    name: Registry privat
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: registry
+          path: ${{ runner.temp }}/registry
+      - name: Uji registry di VM Ubuntu
+        run: sudo -E deploy/test/uji-vm/registry.sh "$RUNNER_TEMP/registry" "$VERSI_LAMA" "$VERSI_BARU"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm-registry
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
   terputus:
     name: Tanpa jaringan
     needs: paket
@@ -124,5 +165,45 @@ jobs:
         if: always()
         with:
           name: uji-vm-terputus
+          path: deploy/test/uji-vm/out/
+          if-no-files-found: ignore
+
+  pemantauan:
+    name: Pemantauan (${{ matrix.skenario }})
+    needs: paket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        skenario: [insiden, agen-berhenti]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      - name: Siapkan runner
+        run: deploy/test/uji-vm/siapkan-runner.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: arsip-lama
+          path: ${{ runner.temp }}/paket
+      - uses: actions/download-artifact@v8
+        with:
+          name: kunci-uji-sekali-pakai
+          path: ${{ runner.temp }}/kunci
+      - name: Uji pemantauan di VM
+        run: |
+          sudo -E env "PATH=$PATH" deploy/test/uji-vm/pemantauan.sh \
+            "$RUNNER_TEMP/paket/panduarah-$VERSI_LAMA.tar.gz" \
+            "$RUNNER_TEMP/kunci/license-private.pkcs8.b64" ${{ matrix.skenario }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-vm-pemantauan-${{ matrix.skenario }}
           path: deploy/test/uji-vm/out/
           if-no-files-found: ignore

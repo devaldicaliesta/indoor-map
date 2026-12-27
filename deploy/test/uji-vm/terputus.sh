@@ -6,6 +6,9 @@
 # dari host ke VM tetap jalan (seperti PC di jaringan kantor tertutup). Keadaan terputus dibuktikan
 # dari dalam VM sebelum dan sesudah setiap langkah; registry di host menyala sebagai pembanding.
 # Data penanda: tujuh venue demo yang diterbitkan lewat API, dilihat lagi di Visitor setiap tahap.
+# Berkas Storage dibandingkan per nama objek dan isi (sha256), tanpa folder id versi: health_check
+# memanggil license-service yang menulis ulang latest.json dan graf dengan isi sama, dan Storage memberi
+# id versi baru di setiap penulisan.
 # Butuh juga: Node, pnpm install, Chromium Playwright, Docker di host, htpasswd.
 set -euo pipefail
 
@@ -33,7 +36,7 @@ storage_files() {
 
 fingerprint() {
   storage_files 'stat -c "%n %s %y"' >"$OUT/$1-storage-waktu.txt"
-  storage_files sha256sum >"$OUT/$1-storage.txt"
+  storage_files sha256sum | sed "s#/[0-9a-f-]\{36\}$##" >"$OUT/$1-storage.txt"
   { table_rows; echo "storage|$(wc -l <"$OUT/$1-storage.txt")|$(sha256sum <"$OUT/$1-storage.txt" | cut -c1-32)"; } >"$OUT/$1.txt"
 }
 
