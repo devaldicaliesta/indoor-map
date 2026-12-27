@@ -9,6 +9,8 @@ profile=$2
 chrome_from=${3:-}
 work=${RUNNER_TEMP:-/tmp}/android
 mkdir -p "$work"
+export ANDROID_AVD_HOME="$work/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 image() { echo "system-images;android-$1;google_apis;x86_64"; }
@@ -17,6 +19,8 @@ start() {
   echo no | avdmanager create avd --force -n "uji-$1" -k "$(image "$1")" -d "$2" >/dev/null
   emulator -avd "uji-$1" -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu swiftshader_indirect -memory 4096 -cores 4 > "$work/emulator-$1.txt" 2>&1 &
+  sleep 10
+  kill -0 $! || { tail -40 "$work/emulator-$1.txt"; return 1; }
   if ! timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; then
     tail -40 "$work/emulator-$1.txt"
     return 1

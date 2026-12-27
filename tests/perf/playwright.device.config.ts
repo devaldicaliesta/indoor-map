@@ -11,5 +11,8 @@ export default defineConfig<object, DeviceOptions>({
   workers: 1,
   retries: 0,
   reporter: [['list'], ['json', { outputFile: 'results/perangkat/hasil.json' }]],
-  projects: Object.keys(TARGETS).map((name) => ({ name, use: { target: name } })),
+  projects: [
+    ...Object.keys(TARGETS).map((name) => ({ name, use: { target: name } })),
+    { name: 'simulator', testMatch: /\.simulator\.ts/ },
+  ],
 });

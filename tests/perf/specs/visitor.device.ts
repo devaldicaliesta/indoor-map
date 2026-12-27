@@ -120,7 +120,8 @@ const WATCH_TAP = `
   window.__rute = null;
   document.addEventListener('click', (event) => {
     if (!event.target.closest('button')) return;
-    const started = event.timeStamp;
+    const now = performance.now();
+    const started = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
     const check = () => {
       if (!document.querySelector('[aria-label="Langkah rute"] li')) { requestAnimationFrame(check); return; }
       requestAnimationFrame(() => { window.__rute = Math.round(performance.now() - started); });
@@ -169,4 +170,8 @@ test('Visitor: waktu muat awal, kunjungan ulang, dan rute terjauh', async ({ dri
   };
   save('waktu.json', `${JSON.stringify(result, null, 2)}\n`);
   expect(result.ruteMs.runs).toHaveLength(RUNS);
+  for (const time of route) {
+    expect(time).toBeGreaterThan(0);
+    expect(time).toBeLessThan(60_000);
+  }
 });

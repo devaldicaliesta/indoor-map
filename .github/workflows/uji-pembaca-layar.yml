@@ -132,7 +132,12 @@ jobs:
 
   voiceover:
     needs: siapkan
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # VM macOS 26 tidak menggambar isi halaman Safari (fotonya kosong); macOS 15 menggambarnya.
+        runner: [macos-latest, macos-15]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
       READER_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
@@ -170,8 +175,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: voiceover
-          path: |
-            e2e/test-results/pembaca-layar
-            recordings
+          name: voiceover-${{ matrix.runner }}
+          path: e2e/test-results/pembaca-layar
           if-no-files-found: ignore

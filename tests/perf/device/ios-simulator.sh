@@ -21,5 +21,16 @@ test -n "$id" || { echo "::error::Runtime iOS $version tidak bisa dipasang di ru
 udid=$(xcrun simctl create "uji-$version" "$device" "$id")
 xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b | tail -2
+if [ "${version%%.*}" -lt 18 ]; then
+  for key in RemoteInspectorEnabled RemoteAutomationEnabled; do
+    xcrun simctl spawn "$udid" defaults write com.apple.webinspectord "$key" -bool true
+  done
+  xcrun simctl spawn "$udid" defaults write com.apple.mobilesafari AllowRemoteAutomation -bool true
+  xcrun simctl shutdown "$udid"
+  xcrun simctl boot "$udid"
+  xcrun simctl bootstatus "$udid" -b | tail -2
+  xcrun simctl launch "$udid" com.apple.mobilesafari
+  sleep 20
+fi
 sudo safaridriver --enable
 echo "DEVICE_UDID=$udid" >> "$GITHUB_ENV"

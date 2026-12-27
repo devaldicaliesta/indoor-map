@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: perangkat-${{ github.ref }}
+  group: perangkat-2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -72,7 +72,7 @@ jobs:
         include:
           - { target: edge-windows, runner: windows-2025 }
           - { target: firefox-windows, runner: windows-2025 }
-          - { target: safari-macos, runner: macos-latest }
+          - { target: safari-macos, runner: macos-15 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
@@ -120,7 +120,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ios: '15.0', perangkat: iPhone 8, runner: macos-26 }
           - { ios: '15.5', perangkat: iPhone 8, runner: macos-26 }
           - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15 }
           - { ios: '26.5', perangkat: iPhone 17, runner: macos-26 }
@@ -149,6 +148,16 @@ jobs:
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
           pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=safari-ios visitor.device.ts
+      # safaridriver tidak selalu bisa menyambung ke simulator iOS lama; alur yang sama dijalankan dari
+      # dalam halaman, halaman dibuka dan difoto dengan simctl.
+      - name: Alur Visitor dari dalam halaman
+        if: ${{ !cancelled() && startsWith(matrix.ios, '15') }}
+        env:
+          PERF_VISITOR_DIST: ${{ github.workspace }}/bekal/visitor
+          PERF_RECORDINGS: ${{ github.workspace }}/bekal/rekaman
+        run: |
+          pkill -f perf/src/serve.ts || true
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=simulator
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -258,7 +267,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, macos-15]
+        runner: [macos-26]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -300,3 +309,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: 'coba-safari-${{ matrix.runner }}', path: out }
+
+  coba-ios-lama:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - run: |
+          for v in 15.4 15.2; do sudo xcodes runtimes install "iOS $v" 2>&1 | tr '\r' '\n' | grep -v '%' | tail -2; xcrun simctl list runtimes | grep "iOS 15"; df -h / | tail -1; done

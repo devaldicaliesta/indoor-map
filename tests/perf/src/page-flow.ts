@@ -1,0 +1,103 @@
+import type { Scenario } from './scenario.ts';
+
+export interface PageReport {
+  name: string;
+  errors: string[];
+  message?: string;
+  steps?: string[];
+  time?: number;
+}
+
+export async function pageFlow({ device, load }: Scenario) {
+  const errors: string[] = [];
+  addEventListener('error', (event) => errors.push(event.message));
+  addEventListener('unhandledrejection', (event) => errors.push(String(event.reason)));
+
+  const report = (name: string, data: Omit<PageReport, 'name' | 'errors'> = {}) =>
+    fetch('/__uji/lapor', { method: 'POST', body: JSON.stringify({ name, errors, ...data }) });
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const until = async <T>(what: string, check: () => T | null | undefined | false, ms = 60_000) => {
+    const deadline = performance.now() + ms;
+    for (;;) {
+      const found = check();
+      if (found) return found;
+      if (performance.now() > deadline) throw new Error(`Tidak tampil: ${what}`);
+      await frame();
+    }
+  };
+  const map = () => document.querySelector<HTMLElement>('[data-testid="venue-map"]');
+  const button = (name: string) =>
+    [...document.querySelectorAll('button')].find(
+      (b) => b.getAttribute('aria-label') === name || b.innerText.trim() === name,
+    );
+  const steps = () =>
+    [...document.querySelectorAll<HTMLElement>('[aria-label="Langkah rute"] li')].map((li) =>
+      li.innerText.trim(),
+    );
+  const mapReady = () => until('peta', () => map()?.dataset.ready === 'true');
+  const skipTour = async () => {
+    const skip = await until('tur kunjungan pertama', () => button('Lewati'), 30_000);
+    skip.click();
+    await until('tur tertutup', () => !document.querySelector('.driver-popover'), 10_000);
+  };
+
+  const params = new URLSearchParams(location.search);
+  try {
+    if (location.pathname.includes(load.venueId)) {
+      await mapReady();
+      const time = Math.round(performance.now());
+      if (!params.has('loc')) {
+        await until('service worker', () => navigator.serviceWorker?.controller, 60_000);
+        await report('selesai', { time });
+        return;
+      }
+      const open = await until('tombol rute', () => button('Rute ke sini'));
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      const started = performance.now();
+      open.click();
+      await until('langkah rute', () => steps().length);
+      await frame();
+      await report('selesai', { time: Math.round(performance.now() - started), steps: steps() });
+      return;
+    }
+    if (!location.pathname.includes(device.venueId)) return;
+    await mapReady();
+    const time = Math.round(performance.now());
+    await until('tur kunjungan pertama', () => button('Lewati'), 30_000);
+    await report('01-peta-dan-tur', { time });
+    await skipTour();
+    await report('02-peta');
+    const search = await until('kolom cari', () =>
+      document.querySelector<HTMLInputElement>('input[type="search"]'),
+    );
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+      search,
+      device.query,
+    );
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const result = await until('hasil cari', () =>
+      document.querySelector<HTMLElement>('#search-results li button'),
+    );
+    await report('03-hasil-cari');
+    result.click();
+    (await until('tombol rute', () => button('Rute ke sini'))).click();
+    await until('langkah rute', () => steps().length);
+    await report('04-rute', { steps: steps() });
+    (await until('tutup rute', () => button('Tutup rute'))).click();
+    const floors = await until('pemilih lantai', () =>
+      document.querySelector('fieldset[aria-label="Lantai"]'),
+    );
+    const before = map()?.dataset.floorId;
+    const other = await until('lantai lain', () =>
+      floors.querySelector<HTMLElement>('button[aria-pressed="false"]'),
+    );
+    other.click();
+    await until('lantai berganti', () => map()?.dataset.floorId !== before, 15_000);
+    await report('05-lantai-lain');
+    await report('selesai');
+  } catch (error) {
+    await report('gagal', {
+      message: `${String(error)} · isi halaman: ${document.body.innerText.slice(0, 200)}`,
+    });
+  }
+}

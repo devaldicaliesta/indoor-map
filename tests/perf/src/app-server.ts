@@ -12,6 +12,7 @@ export interface AppServerOptions {
   port: number;
   apiUrl?: string | undefined;
   recordings?: string | undefined;
+  page?: { script: string; onReport: (report: string) => Promise<void> };
 }
 
 interface Recording {
@@ -75,7 +76,8 @@ function contentPolicy(dist: string): string | null {
   return /Content-Security-Policy: (.+)/.exec(readFileSync(file, 'utf8'))?.[1]?.trim() ?? null;
 }
 
-export function createAppServer({ mode, dist, port, apiUrl, recordings }: AppServerOptions) {
+export function createAppServer(options: AppServerOptions) {
+  const { mode, dist, port, apiUrl, recordings, page } = options;
   const indexFile = recordings ? join(recordings, 'index.json') : null;
   const index = new Map<string, Recording>(
     indexFile && mode === 'putar'
@@ -196,7 +198,13 @@ export function createAppServer({ mode, dist, port, apiUrl, recordings }: AppSer
       ...(cache ? { 'cache-control': cache } : {}),
       ...(policy ? { 'content-security-policy': policy } : {}),
     };
-    send(request, response, 200, headers, readFileSync(join(dist, path)), path);
+    const file = readFileSync(join(dist, path));
+    if (page && path === '/index.html') {
+      const html = file.toString('utf8').replace('<head>', '<head><script src="/__uji/alur.js"></script>');
+      send(request, response, 200, headers, Buffer.from(html));
+      return;
+    }
+    send(request, response, 200, headers, file, path);
   }
 
   const server = createServer((request, response) => {
@@ -204,6 +212,17 @@ export function createAppServer({ mode, dist, port, apiUrl, recordings }: AppSer
     if (url.pathname === '/__uji/tak-terekam') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify([...missing]));
+      return;
+    }
+    if (page && url.pathname === '/__uji/alur.js') {
+      response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+      response.end(page.script);
+      return;
+    }
+    if (page && url.pathname === '/__uji/lapor') {
+      readBody(request)
+        .then((body) => page.onReport(body.toString('utf8')))
+        .finally(() => response.writeHead(204).end());
       return;
     }
     if (!API_PATH.test(url.pathname)) {

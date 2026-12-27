@@ -1,0 +1,78 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test } from '@playwright/test';
+import { createAppServer } from '../src/app-server';
+import { type PageReport, pageFlow } from '../src/page-flow';
+import { save, scenario } from './device-fixtures';
+
+const PORT = 4173;
+const RUNS = Number(process.env.DEVICE_RUNS ?? 3);
+
+const required = (name: string) => {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} wajib diisi (lihat tests/perf/README.md).`);
+  return value;
+};
+
+const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args]);
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
+
+test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', async () => {
+  test.setTimeout(30 * 60_000);
+  const udid = required('DEVICE_UDID');
+  const { device, load } = scenario();
+  const reports: PageReport[] = [];
+  const { server, listen } = createAppServer({
+    mode: 'putar',
+    dist: required('PERF_VISITOR_DIST'),
+    port: PORT,
+    recordings: required('PERF_RECORDINGS'),
+    page: {
+      script: `(${pageFlow.toString()})(${JSON.stringify(scenario())});`,
+      onReport: async (body) => {
+        const report = JSON.parse(body) as PageReport;
+        if (/^\d\d-|gagal/.test(report.name)) {
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          simctl('io', udid, 'screenshot', '/tmp/simulator.png');
+          save(`${report.name}.png`, execFileSync('cat', ['/tmp/simulator.png']));
+        }
+        reports.push(report);
+      },
+    },
+  });
+  await listen();
+  const visit = async (path: string) => {
+    reports.length = 0;
+    simctl('openurl', udid, `http://localhost:${PORT}${path}`);
+    const last = () => reports.find((r) => r.name === 'selesai' || r.name === 'gagal');
+    await expect.poll(last, { timeout: 300_000, intervals: [500] }).toBeTruthy();
+    expect(last(), JSON.stringify(last())).toMatchObject({ name: 'selesai', errors: [] });
+    return [...reports];
+  };
+
+  try {
+    const flow = await visit(`/v/${device.venueId}?o=${device.originCode}&lang=id`);
+    expect(flow.find((r) => r.name === '04-rute')?.steps).toEqual(device.route.steps);
+    const repeat: number[] = [];
+    const route: number[] = [];
+    for (let run = 0; run < RUNS; run++) {
+      const base = `/v/${load.venueId}?lang=id&run=${run}`;
+      await visit(base);
+      repeat.push((await visit(`${base}b`)).at(-1)?.time ?? Number.NaN);
+      const opened = await visit(`${base}c&o=${load.originCode}&loc=${load.targetLocationId}`);
+      expect(opened.at(-1)?.steps).toHaveLength(load.steps);
+      route.push(opened.at(-1)?.time ?? Number.NaN);
+    }
+    const result = {
+      perangkat: process.env.DEVICE_LABEL ?? 'simulator',
+      jaringan: 'server di mesin yang sama, tanpa pembatasan',
+      muatAwalVenueKecilMs: flow.find((r) => r.name === '01-peta-dan-tur')?.time,
+      kunjunganUlangMs: { runs: repeat, median: median(repeat) },
+      ruteMs: { runs: route, median: median(route) },
+    };
+    save('waktu.json', `${JSON.stringify(result, null, 2)}\n`);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+});
