@@ -1,5 +1,14 @@
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 
+const FIND_VISIBLE = `
+  const found = document.evaluate(arguments[0], document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+  for (let i = 0; i < found.snapshotLength; i++) {
+    const element = found.snapshotItem(i);
+    const box = element.getBoundingClientRect();
+    if (box.width > 1 && box.height > 1 && getComputedStyle(element).visibility !== 'hidden') return element;
+  }
+  return null;`;
+
 export type Capabilities = Record<string, unknown>;
 
 export interface BrowserInfo {
@@ -74,15 +83,8 @@ export class Browser {
   }
 
   private async find(xpath: string): Promise<string | null> {
-    const found = await call<Record<string, string>[]>(`${this.base}/elements`, 'POST', {
-      using: 'xpath',
-      value: xpath,
-    });
-    for (const element of found) {
-      const id = element[ELEMENT];
-      if (id && (await call<boolean>(`${this.base}/element/${id}/displayed`, 'GET'))) return id;
-    }
-    return null;
+    const found = await this.run<Record<string, string> | null>(FIND_VISIBLE, xpath);
+    return found?.[ELEMENT] ?? null;
   }
 
   async exists(xpath: string): Promise<boolean> {

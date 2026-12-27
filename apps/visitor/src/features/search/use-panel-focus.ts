@@ -1,0 +1,33 @@
+import { useEffect, useRef } from 'react';
+import { focusWhenLost } from '../../app/focus';
+import { useExploreStore } from './explore-context';
+import { type PanelView, panelView } from './panel-view';
+import { SEARCH_RESULTS_ID } from './venue-search';
+
+const TARGET: Record<PanelView['kind'], string> = {
+  tap: 'button',
+  choose: 'section',
+  route: 'section',
+  detail: 'article',
+  search: `#${SEARCH_RESULTS_ID}`,
+  list: 'article, section',
+  home: 'nav',
+};
+
+export function usePanelFocus() {
+  const container = useRef<HTMLDivElement>(null);
+  const key = useExploreStore((s) => panelView(s).key);
+  const kind = useExploreStore((s) => panelView(s).kind);
+  const previous = useRef(key);
+
+  useEffect(() => {
+    if (previous.current === key) return;
+    previous.current = key;
+    const panel = container.current;
+    focusWhenLost(
+      panel?.querySelector<HTMLElement>(TARGET[kind]) ?? panel?.querySelector<HTMLElement>('button'),
+    );
+  }, [key, kind]);
+
+  return container;
+}

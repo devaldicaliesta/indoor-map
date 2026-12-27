@@ -22,6 +22,7 @@ import {
 } from './route-model';
 import { RoutePreferences, StaffRouteToggle } from './route-preferences';
 import { STEP_ICONS } from './step-icons';
+import { useRouteAnnouncement } from './use-route-announcement';
 import { useRoutePlan } from './use-route-plan';
 
 function StepRow({
@@ -197,7 +198,7 @@ function StepMode({
  * ringkasan jarak dan lantai yang dilewati, lalu daftar langkah atau mode langkah. Rute dihitung
  * di perangkat.
  */
-export function RoutePanel() {
+export function RoutePanel({ announce }: { announce: (text: string) => void }) {
   const { t, i18n } = useTranslation();
   const { snapshot, index, store, routeStatus, retryRoute } = useExplore();
   const origin = useExploreStore((s) => s.origin);
@@ -239,8 +240,6 @@ export function RoutePanel() {
   const failedStop = plan && !plan.ok && 'failedStop' in plan ? Number(plan.failedStop) : null;
   const floors = plan?.ok ? routeFloors(plan.steps) : [];
   const floorLabel = useFloorLabel(floors);
-  if (!destination || !origin) return null;
-  const swapTarget = targetOfPlace(index, origin);
   const distance = plan?.ok
     ? new Intl.NumberFormat(intlLocale(i18n.resolvedLanguage)).format(
         roundStepDistance(plan.route.distanceM),
@@ -254,6 +253,19 @@ export function RoutePanel() {
         }),
       )
     : null;
+  useRouteAnnouncement(
+    plan?.ok
+      ? t('route.ready', {
+          name: names.join(', '),
+          count: minutes ?? 1,
+          distance,
+          steps: plan.steps.length,
+        })
+      : '',
+    announce,
+  );
+  if (!destination || !origin) return null;
+  const swapTarget = targetOfPlace(index, origin);
 
   return (
     <section className="grid gap-4" aria-label={t('route.title')}>
@@ -328,7 +340,7 @@ export function RoutePanel() {
       {plan?.ok ? <ClosureNotice ids={plan.route.avoidedClosureIds} detour /> : null}
       {plan?.ok ? (
         <>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="spoken-parts flex flex-wrap items-center gap-2">
             <span className="font-bold" data-testid="route-duration">
               {t('route.duration', { count: minutes ?? 1 })}
             </span>

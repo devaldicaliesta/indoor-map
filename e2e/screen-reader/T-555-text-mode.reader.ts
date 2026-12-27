@@ -7,7 +7,7 @@ import { VoiceOver } from './voiceover';
 
 const VISITOR = process.env.READER_VISITOR_URL ?? 'http://localhost:4173';
 const SKIP_LINK = 'Buka mode teks: cari dan rute tanpa peta';
-const HOURS = /buka 24 jam|buka tutup \d\d \d\d|tutup buka|tutup/;
+const HOURS = /(^| )(buka 24 jam|buka tutup \d\d \d\d|tutup buka|tutup)( |$)/;
 
 function readerUnderTest(): ScreenReader {
   if (process.platform === 'darwin') return new VoiceOver();
@@ -55,7 +55,7 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
 
     for (const [i, result] of results.entries()) {
       const heard = await session.pressUntil('tab', result.name, i === 0 ? 4 : 1);
-      says(heard, result.place, `gedung dan lantai ${result.name}`);
+      says(heard, `${result.name} ${result.place}`, `nama, gedung, dan lantai ${result.name}`);
       expect.soft(plain(spokenText(heard)), `jam buka ${result.name}`).toMatch(HOURS);
     }
     for (let i = 1; i < results.length; i++) await session.press('back');
@@ -67,14 +67,15 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
     says(started, target.name, 'tujuan rute diumumkan');
     await session.screenshot('04-rute');
 
-    const reading = [...started, ...(await session.collectUntil('next', 'Tutup rute', 90))];
+    const panel = await session.collectUntil('next', 'Tutup rute', 90);
+    const reading = [...started, ...panel];
     await session.screenshot('05-akhir-rute');
     expect
       .soft(firstMissing(reading, [originName, target.name]), 'asal lalu tujuan dibacakan')
       .toBeNull();
     expect
       .soft(
-        firstMissing(reading, [route.duration, route.distance, ...route.floors]),
+        firstMissing(panel, [`${route.duration} ${route.distance}`, ...route.floors]),
         'ringkasan: waktu, jarak, lantai',
       )
       .toBeNull();

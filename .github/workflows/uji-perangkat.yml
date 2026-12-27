@@ -243,3 +243,51 @@ jobs:
           name: admin-windows
           path: tests/perf/results/perangkat
           if-no-files-found: ignore
+
+  coba-safari:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: bekal, path: bekal }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - name: Gambar halaman di Safari
+        run: |
+          sw_vers; sudo safaridriver --enable; mkdir -p out
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          mkdir -p polos; echo '<!doctype html><style>body{background:#eee;font:40px sans-serif}div{width:300px;height:200px;background:#06c}</style><h1>Halaman polos</h1><div></div>' > polos/index.html
+          (cd polos && python3 -m http.server 8099 >/dev/null 2>&1) &
+          safaridriver -p 4453 &
+          sleep 3
+          cat > coba.mjs <<'JS'
+          import { writeFileSync, readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const D='http://127.0.0.1:4453';
+          const call=async(p,m,b)=>{const r=await fetch(D+p,{method:m,body:b?JSON.stringify(b):undefined});return (await r.json()).value};
+          const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+          const s=await call('/session','POST',{capabilities:{alwaysMatch:{browserName:'Safari'}}});
+          console.log(JSON.stringify(s.capabilities));
+          const base='/session/'+s.sessionId;
+          const sc=JSON.parse(readFileSync('bekal/skenario.json','utf8'));
+          const v='http://localhost:4173/v/'+sc.reader.venueId+'?lang=id';
+          for (const [name,url,js] of [['polos','http://localhost:8099/',''],['visitor',v,''],['visitor-tanpa-css',v,"document.querySelectorAll('link[rel=stylesheet],style').forEach(e=>e.remove())"],['mode-teks',v,"localStorage.setItem('panduarah.textMode','1');location.reload()"],['404','http://localhost:4173/tidak-ada','']]) {
+            await call(base+'/url','POST',{url});await wait(8000);
+            if(js){await call(base+'/execute/sync','POST',{script:js,args:[]});await wait(6000);}
+            console.log(name,JSON.stringify(await call(base+'/execute/sync','POST',{script:"return {w:innerWidth,h:innerHeight,y:scrollY,dpr:devicePixelRatio,text:document.body.innerText.slice(0,80),op:getComputedStyle(document.body).opacity,vis:document.visibilityState}",args:[]})));
+            writeFileSync('out/'+name+'-driver.png',Buffer.from(await call(base+'/screenshot','GET'),'base64'));
+            execFileSync('/usr/sbin/screencapture',['-x','out/'+name+'-layar.png']);
+          }
+          await call(base,'DELETE');
+          process.exit(0);
+          JS
+          node coba.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: 'coba-safari-${{ matrix.runner }}', path: out }

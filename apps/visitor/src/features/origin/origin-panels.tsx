@@ -30,7 +30,11 @@ export function OriginChooser() {
   // Tanpa peta (perangkat atau mode teks), titik asal hanya dari daftar ("Saya di sini") atau QR.
   const mapAvailable = useMapShown();
   return (
-    <section className="grid gap-2 rounded-sm border border-line p-3" aria-live="polite">
+    <section
+      className="grid gap-2 rounded-sm border border-line p-3"
+      aria-label={t('origin.chooseTitle')}
+      aria-live="polite"
+    >
       <h2 className="font-bold">{t('origin.chooseTitle')}</h2>
       <p className="text-ink-muted text-sm">
         {mapAvailable ? t('origin.chooseHint') : t('origin.chooseHintNoMap')}

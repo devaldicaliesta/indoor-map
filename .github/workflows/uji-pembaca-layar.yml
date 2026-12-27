@@ -10,7 +10,6 @@ on:
     paths:
       - '.github/workflows/uji-pembaca-layar.yml'
       - 'e2e/screen-reader/**'
-      - 'tests/perf/**'
       - 'apps/visitor/**'
 
 permissions:
@@ -87,6 +86,8 @@ jobs:
       matrix:
         include:
           - { browser: chrome, bahasa: en }
+          - { browser: chrome, bahasa: id }
+          - { browser: firefox, bahasa: en }
     env:
       NVDA_VERSION: 2026.3.3
       NVDA_SHA256: 30825468ff67afa161c7be0ba28560faa5a93a16a99f7e374a0f966612aeeb8e

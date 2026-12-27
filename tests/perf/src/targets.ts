@@ -36,7 +36,13 @@ export const TARGETS: Record<string, Target> = {
     capabilities: {
       browserName: 'firefox',
       pageLoadStrategy: 'none',
-      'moz:firefoxOptions': { args: ['-width', '1440', '-height', '900'] },
+      'moz:firefoxOptions': {
+        prefs: {
+          'webgl.force-enabled': true,
+          'webgl.forbid-software': false,
+          'webgl.angle.force-warp': true,
+        },
+      },
     },
   },
   'safari-macos': {
