@@ -54,14 +54,24 @@ function Save-VmImage([string] $Name) {
   $image = Invoke-CimMethod -InputObject $service -MethodName GetVirtualSystemThumbnailImage -Arguments @{
     TargetSystem = $settings; WidthPixels = [uint16] $width; HeightPixels = [uint16] $height }
   if (-not $image.ImageData) { Say "Layar VM tidak terbaca ($($image.ReturnValue))"; return }
-  $format = [Drawing.Imaging.PixelFormat]::Format16bppRgb565
-  $bitmap = New-Object Drawing.Bitmap $width, $height, $format
-  $area = New-Object Drawing.Rectangle 0, 0, $width, $height
-  $data = $bitmap.LockBits($area, [Drawing.Imaging.ImageLockMode]::WriteOnly, $format)
-  [Runtime.InteropServices.Marshal]::Copy([byte[]] $image.ImageData, 0, $data.Scan0, $image.ImageData.Length)
-  $bitmap.UnlockBits($data)
   $folder = New-Item -ItemType Directory -Force (Join-Path $Out 'gambar')
-  $bitmap.Save((Join-Path $folder.FullName "$Name.png"), [Drawing.Imaging.ImageFormat]::Png)
+  ConvertTo-Png ([byte[]] $image.ImageData) $width $height (Join-Path $folder.FullName "$Name.png")
+}
+
+function ConvertTo-Png([byte[]] $Pixels, [int] $Width, [int] $Height, [string] $Path) {
+  $size = $Width * $Height * 2
+  if ($Pixels.Length -lt $size) { throw "data gambar $($Pixels.Length) byte, seharusnya $size" }
+  $stream = New-Object IO.MemoryStream
+  $writer = New-Object IO.BinaryWriter $stream
+  $writer.Write([byte[]] (0x42, 0x4D))
+  foreach ($value in ($size + 66), 0, 66, 40, $Width, $Height) { $writer.Write([int] $value) }
+  foreach ($value in 1, 16) { $writer.Write([int16] $value) }
+  foreach ($value in 3, $size, 2835, 2835, 0, 0, 0xF800, 0x07E0, 0x001F) { $writer.Write([int] $value) }
+  $writer.Write($Pixels, $Pixels.Length - $size, $size)
+  $writer.Flush()
+  $bitmap = New-Object Drawing.Bitmap $stream
+  $bitmap.RotateFlip([Drawing.RotateFlipType]::RotateNoneFlipY)
+  $bitmap.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
   $bitmap.Dispose()
 }
 
