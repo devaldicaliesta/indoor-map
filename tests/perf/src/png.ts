@@ -65,3 +65,13 @@ export function drawnShare(png: Buffer, area: Area) {
   }
   return total ? 1 - Math.max(...colors.values()) / total : 0;
 }
+
+export function blueShare(png: Buffer) {
+  const { width, height, channels, pixels } = decodePng(png);
+  let blue = 0;
+  for (let at = 0; at < pixels.length; at += channels) {
+    const [red = 0, green = 0, value = 0] = pixels.subarray(at, at + 3);
+    if (value > 200 && red < 80 && green < 80) blue++;
+  }
+  return blue / (width * height);
+}

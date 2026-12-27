@@ -132,12 +132,22 @@ export async function pageFlow({ device, load }: Scenario) {
     await report('05-lantai-lain');
     await report('selesai');
   } catch (error) {
-    const workers = (await navigator.serviceWorker?.getRegistrations().catch(() => [])) ?? [];
-    const states = workers.map(
-      (w) => `pasang ${w.installing?.state} tunggu ${w.waiting?.state} aktif ${w.active?.state}`,
-    );
+    const states: string[] = [];
+    const worker = await navigator.serviceWorker?.register('/sw.js').catch((reason) => {
+      states.push(String(reason));
+    });
+    for (let i = 0; worker && i < 40; i++) {
+      const { installing, waiting, active } = worker;
+      const state = `${installing?.state} ${waiting?.state} ${active?.state}`;
+      if (states.at(-1) !== state) states.push(state);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     await report('gagal', {
-      message: `${String(error)} · service worker: ${states.join('; ') || 'tidak ada'} · isi halaman: ${document.body.innerText.slice(0, 200)}`,
+      message: [
+        String(error),
+        `service worker: ${states.join(' > ')}`,
+        `isi halaman: ${document.body.innerText.slice(0, 200)}`,
+      ].join(' · '),
     });
   }
 }

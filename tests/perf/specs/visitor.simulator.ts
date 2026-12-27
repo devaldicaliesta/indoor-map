@@ -42,6 +42,8 @@ async function serveVisitor(udid: string) {
       },
     },
   });
+  const requests: string[] = [];
+  server.on('request', (request) => requests.push(`${request.method} ${request.url}`));
   await listen();
   const visit = async (path: string) => {
     reports.length = 0;
@@ -54,7 +56,9 @@ async function serveVisitor(udid: string) {
         photoOf(udid, 'tanpa-laporan');
         throw error;
       });
-    expect(last(), JSON.stringify(last())).toMatchObject({ name: 'selesai', errors: [] });
+    const answer = JSON.stringify(last());
+    const trail = last()?.name === 'gagal' ? requests.slice(-60).join('\n') : '';
+    expect(last(), `${answer}\n${trail}`).toMatchObject({ name: 'selesai', errors: [] });
     return [...reports];
   };
   const close = () => {
@@ -84,6 +88,23 @@ async function measure(visit: (path: string) => Promise<PageReport[]>, mode: '' 
   };
 }
 
+test('Visitor mode teks di Safari simulator: cari, rute, dan waktu', async () => {
+  test.setTimeout(20 * 60_000);
+  const { device } = scenario();
+  const { visit, close } = await serveVisitor(required('DEVICE_UDID'));
+  try {
+    const flow = await visit(`/v/${device.venueId}?o=${device.originCode}&lang=id&teks=1`);
+    const layout = flow.find((r) => r.name === '11-teks-hasil-cari')?.layout;
+    expect(layout?.page, 'tanpa geser horizontal').toBeLessThanOrEqual(layout?.view ?? 0);
+    expect(layout?.searchHeight, 'target sentuh kolom cari').toBeGreaterThanOrEqual(44);
+    expect(flow.find((r) => r.name === '12-teks-rute')?.steps).toEqual(device.route.steps);
+    const result = await measure(visit, '&teks=1');
+    save('waktu-mode-teks.json', `${JSON.stringify(result, null, 2)}\n`);
+  } finally {
+    close();
+  }
+});
+
 let drawsMap = false;
 
 test('Pembanding: WebGL2 tanpa dan dengan uniform buffer di Safari simulator', async () => {
@@ -103,23 +124,6 @@ test('Pembanding: WebGL2 tanpa dan dengan uniform buffer di Safari simulator', a
     await draw('/__uji/gpu');
     drawsMap = await draw('/__uji/gpu?blok');
     photoOf(udid, '00-uniform-buffer');
-  } finally {
-    close();
-  }
-});
-
-test('Visitor mode teks di Safari simulator: cari, rute, dan waktu', async () => {
-  test.setTimeout(20 * 60_000);
-  const { device } = scenario();
-  const { visit, close } = await serveVisitor(required('DEVICE_UDID'));
-  try {
-    const flow = await visit(`/v/${device.venueId}?o=${device.originCode}&lang=id&teks=1`);
-    const layout = flow.find((r) => r.name === '11-teks-hasil-cari')?.layout;
-    expect(layout?.page, 'tanpa geser horizontal').toBeLessThanOrEqual(layout?.view ?? 0);
-    expect(layout?.searchHeight, 'target sentuh kolom cari').toBeGreaterThanOrEqual(44);
-    expect(flow.find((r) => r.name === '12-teks-rute')?.steps).toEqual(device.route.steps);
-    const result = await measure(visit, '&teks=1');
-    save('waktu-mode-teks.json', `${JSON.stringify(result, null, 2)}\n`);
   } finally {
     close();
   }

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { drawnShare } from '../src/png';
+import { blueShare, drawnShare } from '../src/png';
 import { type Browser, byButton } from '../src/webdriver';
 import type { GpuReport } from '../src/webgl-page';
 import { openBrowser, photo, save, scenario, test, VISITOR } from './device-fixtures';
@@ -29,21 +29,50 @@ async function skipTour(browser: Browser) {
   await browser.waitUntil(`return !document.querySelector('.driver-popover')`, 10_000);
 }
 
-async function gpuDraws(browser: Browser) {
+const CANVAS_IMAGE = `
+  const done = arguments[arguments.length - 1];
+  const map = document.querySelector('.maplibregl-canvas');
+  const copy = document.createElement('canvas');
+  copy.width = map.width;
+  copy.height = map.height;
+  const context = copy.getContext('2d', { willReadFrequently: true });
+  let frames = 0;
+  const read = () => {
+    context.clearRect(0, 0, copy.width, copy.height);
+    context.drawImage(map, 0, 0);
+    const { data } = context.getImageData(0, 0, copy.width, copy.height);
+    if (data.some((value, i) => value !== data[i % 4]) || ++frames > 120) {
+      done(copy.toDataURL('image/png').split(',')[1]);
+      return;
+    }
+    setTimeout(() => requestAnimationFrame(read));
+  };
+  requestAnimationFrame(read);`;
+
+const note = (type: string, description: string) =>
+  test.info().annotations.push({ type, description });
+
+async function screenShowsWebGl(browser: Browser) {
   await browser.goto(`${VISITOR}/__uji/gpu?blok`);
-  await browser.waitUntil('return Boolean(window.hasilGpu)', 30_000).catch(() => undefined);
-  const gpu = await browser.run<GpuReport | null>('return window.hasilGpu ?? null');
-  test.info().annotations.push({ type: 'uniform buffer', description: JSON.stringify(gpu) });
-  return gpu?.pixel.join() === '0,0,255,255';
+  await browser.waitUntil('return Boolean(window.hasilGpu)', 30_000);
+  const gpu = await browser.run<GpuReport>('return window.hasilGpu');
+  const share = blueShare(await photo(browser, '00-segitiga'));
+  note('segitiga pembanding', `${JSON.stringify(gpu)}, bagian biru di foto ${share.toFixed(2)}`);
+  expect(gpu.pixel, 'GPU menggambar uniform buffer').toEqual([0, 0, 255, 255]);
+  return share > 0.02;
 }
 
-async function expectMapDrawn(browser: Browser, name: string, phone: boolean, gpu: boolean) {
+async function expectMapDrawn(browser: Browser, name: string, phone: boolean, visible: boolean) {
+  const canvas = Buffer.from(await browser.runAsync<string>(CANVAS_IMAGE), 'base64');
+  save(`${name}-kanvas.png`, canvas);
+  const inCanvas = drawnShare(canvas, { left: 0, top: 0, right: 1, bottom: 1 });
   const area = phone
     ? { left: 0.03, top: 0.3, right: 0.8, bottom: 0.75 }
     : { left: 0.3, top: 0.1, right: 0.92, bottom: 0.95 };
-  const share = drawnShare(await photo(browser, name), area);
-  test.info().annotations.push({ type: name, description: `bagian tergambar ${share.toFixed(2)}` });
-  expect(share > 0.05, 'peta tergambar di foto bila GPU bisa menggambar uniform buffer').toBe(gpu);
+  const inPhoto = drawnShare(await photo(browser, name), area);
+  note(name, `bagian tergambar: kanvas ${inCanvas.toFixed(2)}, foto ${inPhoto.toFixed(2)}`);
+  expect(inCanvas, 'peta tergambar di kanvas').toBeGreaterThan(0.05);
+  expect(inPhoto > 0.05, 'peta tampil di foto bila segitiga WebGL tampil di foto').toBe(visible);
 }
 
 const devicePath = () => {
@@ -60,7 +89,7 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   browserUnderTest: browser,
   driver,
 }) => {
-  const gpu = await gpuDraws(browser);
+  const visible = await screenShowsWebGl(browser);
   await openMap(browser, devicePath());
   await browser.waitFor(TOUR, 30_000);
   await photo(browser, '01-peta-dan-tur');
@@ -73,7 +102,7 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   expect(canvas.height).toBeGreaterThan(200);
   expect(canvas.page, 'tanpa geser horizontal').toBeLessThanOrEqual(canvas.view);
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '02-peta', driver.phone, gpu);
+  await expectMapDrawn(browser, '02-peta', driver.phone, visible);
 });
 
 test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest: browser }) => {
@@ -96,7 +125,7 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
 
 test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
   const { floors } = scenario().device;
-  const gpu = await gpuDraws(browser);
+  const visible = await screenShowsWebGl(browser);
   await openMap(browser, devicePath());
   await skipTour(browser);
   const shown = `return document.querySelector('[data-testid="venue-map"]').dataset.floorId`;
@@ -115,7 +144,7 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
     first,
   );
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '05-lantai-lain', driver.phone, gpu);
+  await expectMapDrawn(browser, '05-lantai-lain', driver.phone, visible);
 });
 
 const UNTIL_READY = `

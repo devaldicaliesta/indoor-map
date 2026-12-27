@@ -22,16 +22,14 @@ test.describe('T-555 Fokus keyboard dan pembaca layar', () => {
     await press('Buka mode teks: cari dan rute tanpa peta');
     await expect(visitor.search).toBeFocused();
 
-    const spoken = await page
-      .locator('.sr-only[aria-live="polite"]')
-      .evaluateHandle((region) => {
-        const texts: string[] = [];
-        const watcher = new MutationObserver(() => {
-          if (region.textContent) texts.push(region.textContent);
-        });
-        watcher.observe(region, { characterData: true, childList: true, subtree: true });
-        return texts;
+    const spoken = await page.locator('.sr-only[aria-live="polite"]').evaluateHandle((region) => {
+      const texts: string[] = [];
+      const watcher = new MutationObserver(() => {
+        if (region.textContent) texts.push(region.textContent);
       });
+      watcher.observe(region, { characterData: true, childList: true, subtree: true });
+      return texts;
+    });
     await page.keyboard.type('L1-B08');
     await expect(visitor.results.first()).toContainText('L1-B08');
     await expect

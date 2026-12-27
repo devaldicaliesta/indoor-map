@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decodePng, drawnShare } from '../src/png';
+import { blueShare, decodePng, drawnShare } from '../src/png';
 
 const chunk = (type: string, data: Buffer) => {
   const length = Buffer.alloc(4);
@@ -48,5 +48,13 @@ describe('foto peta', () => {
     ]);
     expect(drawnShare(blank, whole)).toBe(0);
     expect(drawnShare(drawn, whole)).toBe(0.25);
+  });
+
+  it('bagian biru dihitung dari piksel segitiga pembanding', () => {
+    const png = encode(2, [
+      [0, 0, 0, 255, 255, 255, 255],
+      [0, 40, 20, 240, 0, 0, 120],
+    ]);
+    expect(blueShare(png)).toBe(0.5);
   });
 });
