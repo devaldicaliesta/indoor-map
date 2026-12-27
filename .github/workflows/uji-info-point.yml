@@ -43,6 +43,11 @@ jobs:
           global-json-file: devices/windows-shell/global.json
       - run: pnpm install --frozen-lockfile
       # Penanda yang sama dengan deploy/Dockerfile; diisi web-entrypoint.sh di server uji.
+      - run: pnpm --filter @indoor/visitor typecheck
+      - run: pnpm --filter @indoor/visitor test
+      - run: pnpm --filter @indoor/visitor lint
+      - run: dotnet test --project tests/InfoPointShell.Core.Tests
+        working-directory: devices/windows-shell
       - name: Bangun Visitor
         env:
           VITE_SUPABASE_URL: __PANDUARAH_API_URL__
@@ -83,6 +88,9 @@ jobs:
         run: ./devices/windows-shell/tests/server/mulai.ps1 -Paket paket -Hasil server
       - name: Uji TC-DEV-04
         run: ./devices/windows-shell/tests/uji-tc-dev-04.ps1 -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti
+      - name: Masuk Windows dengan akun kios
+        if: always()
+        run: ./devices/windows-shell/tests/uji-logon.ps1 -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti/logon
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -90,107 +98,3 @@ jobs:
           path: bukti/
           if-no-files-found: ignore
 
-  jajak:
-    needs: paket
-    runs-on: windows-2025
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: paket-uji-info-point
-          path: paket
-      - name: Kartu jaringan, explorer, layar
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Import-Module ./devices/windows-shell/tests/uji/Bantu.psm1
-          Initialize-Uji bukti
-          Get-NetFirewallProfile | Format-Table Name, Enabled
-          Get-NetAdapter | Format-Table Name, InterfaceDescription, Status, Virtual
-          Get-Process explorer, sihost -ErrorAction SilentlyContinue | Format-Table Name, SessionId, StartTime
-          Get-Service TermService | Format-Table Name, Status, StartType
-          (Get-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server').fDenyTSConnections
-          [Uji.Layar]::JendelaTampak()
-          $situs = Join-Path $env:RUNNER_TEMP 'situs/ip/X'
-          New-Item -ItemType Directory -Force $situs | Out-Null
-          Set-Content "$situs/index.html" '<!doctype html><canvas id=c></canvas><script>const g=document.getElementById("c").getContext("webgl2");const e=g&&g.getExtension("WEBGL_debug_renderer_info");document.title=g?g.getParameter(e.UNMASKED_RENDERER_WEBGL):"tanpa webgl"</script>'
-          Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', (Join-Path $env:RUNNER_TEMP 'situs') -WindowStyle Hidden
-          $d = "$env:ProgramData/IndoorMap/InfoPointShell"; New-Item -ItemType Directory -Force $d | Out-Null
-          Set-Content "$d/config.json" '{ "url": "http://127.0.0.1:8765/ip/X/" }'
-          $exe = (Resolve-Path paket/shell/InfoPointShell.exe).Path
-          Start-Process $exe -ArgumentList '--watchdog'
-          Wait-Sampai { Get-Jendela } 30
-          Start-Sleep 5
-          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'
-          "galat: $(Get-GalatHalaman)"
-          Get-ProsesWebView '' | Format-List CommandLine
-          Save-Layar jajak-shell
-      - name: Masuk sebagai akun kios lewat RDP lokal
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Import-Module ./devices/windows-shell/tests/uji/Bantu.psm1
-          Initialize-Uji bukti
-          Stop-Semua
-          $pw = [Guid]::NewGuid().ToString('N') + 'aA1!'
-          Write-Host "::add-mask::$pw"
-          $aman = ConvertTo-SecureString $pw -AsPlainText -Force
-          New-LocalUser kios -Password $aman -PasswordNeverExpires | Out-Null
-          Add-LocalGroupMember 'Users' kios -ErrorAction SilentlyContinue
-          Add-LocalGroupMember 'Remote Desktop Users' kios
-          New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE -Force | Out-Null
-          Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE DisablePrivacyExperience 1
-          $tujuan = 'C:\Program Files\IndoorMap\InfoPointShell'
-          New-Item -ItemType Directory -Force $tujuan | Out-Null
-          Copy-Item paket/shell/* $tujuan
-          $exe = "$tujuan\InfoPointShell.exe"
-          $sandi = [pscredential]::new("$env:COMPUTERNAME\kios", $aman)
-          $p = Start-Process $exe -ArgumentList '--install-autostart' -Credential $sandi -WorkingDirectory C:\ -PassThru
-          "jendela autostart: $(Wait-Sampai { Get-Jendela } 40)"
-          Start-Sleep 1
-          Save-Layar jajak-autostart-kios
-          Send-Ketuk 960 540
-          [Uji.Masukan]::Tombol([uint16[]] @(13))
-          "selesai: $($p.WaitForExit(10000))"
-          New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
-          Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' AuthenticationLevelOverride 0
-          cmdkey.exe "/generic:TERMSRV/127.0.0.2" "/user:$env:COMPUTERNAME\kios" "/pass:$pw" | Out-Null
-          Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1600', '/h:900'
-          Start-Sleep 5
-          Save-Layar jajak-rdp-5
-          "shell di sesi kios: $(Wait-Sampai { Get-Shell } 90)"
-          Start-Sleep 8
-          Save-Layar jajak-rdp-akhir
-          Get-Shell | Format-Table Id, SessionId, StartTime
-          Get-CimInstance Win32_Process -Filter "Name='InfoPointShell.exe'" | ForEach-Object { [pscustomobject]@{ Id = $_.ProcessId; Induk = (Get-Process -Id $_.ParentProcessId -ErrorAction SilentlyContinue).ProcessName; Pemilik = (Invoke-CimMethod $_ GetOwner).User; Perintah = $_.CommandLine } } | Format-Table -AutoSize -Wrap
-          query.exe session
-          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'
-          Get-Process mstsc | Stop-Process
-          Stop-Semua
-          $exe = (Resolve-Path paket/shell/InfoPointShell.exe).Path
-          Start-Process $exe -ArgumentList '--watchdog'
-          Wait-Sampai { Get-Jendela } 30
-          Start-Sleep 4
-          exit 0
-      - name: Matikan kartu jaringan 60 detik
-        run: |
-          Import-Module ./devices/windows-shell/tests/uji/Bantu.psm1
-          $kartu = (Get-NetAdapter | Where-Object Status -EQ Up).Name
-          "Kartu: $($kartu -join ', ')"
-          Disable-NetAdapter -Name $kartu -Confirm:$false
-          Start-Sleep 15
-          "15 detik: $(Invoke-Halaman 'navigator.onLine')"
-          Start-Sleep 45
-          "60 detik: $(Invoke-Halaman 'navigator.onLine')"
-          Enable-NetAdapter -Name $kartu -Confirm:$false
-          "daring lagi: $(Wait-Sampai { Invoke-Halaman 'navigator.onLine' } 60)"
-          Get-NetAdapter | Format-Table Name, Status
-          "github: $(Wait-Sampai { try { Invoke-WebRequest https://github.com -TimeoutSec 5 -Method Head | Out-Null; $true } catch { $false } } 120)"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: bukti-jajak
-          path: bukti/
-          if-no-files-found: ignore

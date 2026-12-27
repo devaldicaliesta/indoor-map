@@ -19,11 +19,6 @@ $konfigurasi = Join-Path $env:ProgramData 'IndoorMap/InfoPointShell/config.json'
 $kunciRun = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $T = $Tombol
 
-function Invoke-Admin([string] $aksi) {
-  (& wsl.exe -d UjiInfoPoint -u root --exec /srv/uji/kelola.sh $aksi | Out-String).Trim()
-}
-function Get-StatusAdmin { Invoke-Admin status | ConvertFrom-Json }
-function Test-Daring { $s = Get-StatusAdmin; $s.dipasangkan -and $s.diam -le 40 }
 function Start-DariRun {
   $perintah = (Get-ItemProperty $kunciRun).IndoorMapInfoPoint
   Start-Process cmd.exe -ArgumentList "/s /c `"$perintah`"" -WindowStyle Hidden
@@ -34,12 +29,12 @@ function Wait-Peta([int] $detik = 60) {
 function Wait-PetaBaru([long] $asal, [int] $detik = 60) {
   Wait-Sampai { $h = Get-Halaman; $h -and $h.peta -and $h.asal -ne $asal } $detik
 }
-function Invoke-Pairing([string] $langkah) {
+function Invoke-Pairing([string] $langkah, [string] $awalan = 'BDR-BERANGKAT', [string] $uji = 'Kode pairing dari Admin diketik di keyboard layar, peta terbuka') {
   Send-KetukElemen '#pairing-code'
-  Send-KeyboardLayar (Invoke-Admin kode)
+  Send-KeyboardLayar (Invoke-Admin kode $awalan)
   Send-KetukElemen 'fieldset button' 'Pasangkan'
-  $detik = Wait-Peta 45
-  Write-Hasil $langkah 'Kode pairing dari Admin diketik di keyboard layar, peta terbuka' ($null -ne $detik) "peta tampil $detik detik setelah Pasangkan"
+  $detik = Wait-Sampai { $h = Get-Halaman; $h -and $h.peta -and $h.kode -like "$awalan-*" } 45
+  Write-Hasil $langkah $uji ($null -ne $detik) "peta tampil $detik detik setelah Pasangkan"
 }
 function Test-Rute([string] $langkah, [string] $keadaan) {
   try {
@@ -75,7 +70,12 @@ function Test-Terkunci([string] $nama, [scriptblock] $aksi, [switch] $Tombol) {
   $beda = @($sebelum.Keys | Where-Object { "$($sebelum[$_])" -ne "$($sesudah[$_])" } | ForEach-Object { "$_`: $($sebelum[$_]) -> $($sesudah[$_])" })
   $masukan = $baru.sentuh -ne $lama.sentuh ? "sampai ke halaman: $($baru.sentuh)" : ($baru.tombol -and $Tombol ? "tombol terakhir di halaman: $($baru.tombol)" : '')
   Write-Hasil '3' $nama ($beda.Count -eq 0) ($beda.Count ? ($beda -join ' | ') : $masukan)
-  if ($beda.Count) { Save-Layar "3-gagal-$($nama -replace '[^A-Za-z0-9]+', '-')" }
+  if ($beda.Count) {
+    Save-Layar "3-gagal-$($nama -replace '[^A-Za-z0-9]+', '-')"
+    if ([Uji.Layar]::JendelaDepan() -ne 'InfoPointShell') { Send-Chord $T.Esc; Start-Sleep -Seconds 1 }
+    Send-Ketuk 1500 1000
+    Start-Sleep -Seconds 1
+  }
 }
 function Send-Chord { [Uji.Masukan]::Tombol([uint16[]] $args) }
 
@@ -122,7 +122,17 @@ try {
   Save-Layar '1c-layar-pairing'
   Write-Hasil '1' 'Jendela shell menutup seluruh layar' ([Uji.Layar]::JendelaTampak() -match '^InfoPointShell:.* 1920x1080$' ? $true : $false) (([Uji.Layar]::JendelaTampak()) -join '; ')
 
+  Invoke-Pairing '2' 'BDR-DATANG' 'Kode milik Info Point lain membuka Info Point itu'
+  Stop-Semua
+  Start-DariRun
+  Wait-Sampai { $h = Get-Halaman; $h -and $h.pairing } 60 | Out-Null
   Invoke-Pairing '2'
+  Start-Sleep -Seconds 3
+  Stop-Semua
+  Start-DariRun
+  $detik = Wait-Peta 45
+  Write-Hasil '2' 'Semua proses dimatikan paksa 3 detik setelah pairing: pairing tetap berlaku' ($null -ne $detik) "peta tampil $detik detik setelah dinyalakan"
+  if ($null -eq $detik) { Invoke-Pairing '2' }
   Start-Sleep -Seconds 4
   Save-Layar '2a-setelah-pairing'
   $h = Get-Halaman
@@ -177,6 +187,15 @@ try {
     Test-Terkunci 'Geser dari tepi kanan' { & $geser 1919 500 1200 500 }
     Test-Terkunci 'Geser dari tepi atas' { & $geser 900 0 900 600 }
     Test-Terkunci 'Geser dari tepi bawah' { & $geser 900 1079 900 500 }
+    foreach ($jari in 3, 4) {
+      foreach ($arah in 'bawah', 'atas', 'kiri') {
+        $awal = @(0..($jari - 1) | ForEach-Object { & $titik (700 + 90 * $_) 540 })
+        $dx = $arah -eq 'kiri' ? -400 : 0
+        $dy = @{ bawah = 400; atas = -400; kiri = 0 }[$arah]
+        $akhir = @($awal | ForEach-Object { & $titik ($_.X + $dx) ($_.Y + $dy) })
+        Test-Terkunci "Geser $jari jari ke $arah" { [Uji.Masukan]::Gestur($awal, $akhir, 300, 0) }
+      }
+    }
     Test-Terkunci 'Geser mendatar di panel (kembali/maju)' { & $geser 1250 1000 1850 1000; & $geser 1850 1000 1250 1000 }
     Test-Terkunci 'Tekan lama di peta' { [Uji.Masukan]::Gestur(@(& $titik 500 500), @(& $titik 500 500), 0, 2000) }
     Test-Terkunci 'Tekan lama di panel' { [Uji.Masukan]::Gestur(@(& $titik 1500 300), @(& $titik 1500 300), 0, 2000) }
@@ -238,11 +257,11 @@ try {
 
   Wait-Sampai { Test-Daring } 45 | Out-Null
   $asal = (Get-Halaman).asal
-  Set-Jaringan $info.ip $true
+  Set-Kabel $info.ip $true
   $jam = [Diagnostics.Stopwatch]::StartNew()
   $terputus = $false
   try { Invoke-WebRequest "https://$($info.visitor)/" -TimeoutSec 5 | Out-Null } catch { $terputus = $true }
-  Write-Hasil '5' 'Lalu lintas ke server diblokir firewall Windows' $terputus
+  Write-Hasil '5' 'Kartu jaringan dimatikan dan server tidak terjangkau' $terputus
   while ($jam.Elapsed.TotalSeconds -lt $PutusDetik) { Start-Sleep -Seconds 1 }
   $h = Get-Halaman
   Write-Hasil '5' "Setelah $PutusDetik detik putus halaman tetap hidup" ($h.peta -and $h.asal -eq $asal) "tanpa muat ulang; navigator.onLine=$($h.daring)"
@@ -251,8 +270,8 @@ try {
   Save-Layar '5a-rute-saat-putus'
   $s = Get-StatusAdmin
   Write-Hasil '5' 'Admin menganggap perangkat Offline selama putus (diam > 120 detik)' ($s.diam -gt 120) "heartbeat terakhir $($s.diam) detik lalu"
-  Set-Jaringan $info.ip $false
-  $detik = Wait-Sampai { Test-Daring } 60
+  Set-Kabel $info.ip $false
+  $detik = Wait-Sampai { Test-Daring } 90
   Write-Hasil '5' 'Jaringan tersambung: Online lagi tanpa disentuh' ($null -ne $detik) "$detik detik setelah tersambung"
 
   Stop-Semua
@@ -319,16 +338,10 @@ catch {
   Save-Layar 'terhenti'
 }
 finally {
+  Set-Kabel $info.ip $false
   Set-Jaringan $info.ip $false
   Stop-Semua
   if (Test-Path $log) { Copy-Item $log (Join-Path $Bukti 'shell.log') }
-  $hasil = Get-Hasil
-  $hasil | ConvertTo-Json | Set-Content (Join-Path $Bukti 'hasil.json')
-  $tabel = @('| Langkah | Uji | Hasil | Rincian |', '| --- | --- | --- | --- |') +
-    ($hasil | ForEach-Object { "| $($_.langkah) | $($_.uji) | $($_.hasil) | $($_.rinci -replace '\|', '/') |" })
-  $tabel | Set-Content (Join-Path $Bukti 'hasil.md')
-  if ($env:GITHUB_STEP_SUMMARY) { $tabel | Add-Content $env:GITHUB_STEP_SUMMARY }
+  $gagal = Export-Hasil 'TC-DEV-04'
 }
-$gagal = @($hasil | Where-Object hasil -EQ 'GAGAL').Count
-Write-Host "$($hasil.Count) pemeriksaan, $gagal gagal"
 exit ([int]($gagal -gt 0))

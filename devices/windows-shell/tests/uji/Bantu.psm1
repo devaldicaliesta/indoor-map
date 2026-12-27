@@ -12,6 +12,7 @@ $script:Hasil = [System.Collections.Generic.List[object]]::new()
 $script:Folder = '.'
 $script:Sentuh = $false
 $script:GalatHalaman = ''
+$script:Kartu = @()
 $Tombol = @{
   Ctrl = 0x11; Alt = 0x12; Shift = 0x10; Win = 0x5B; Esc = 0x1B; Enter = 0x0D; Tab = 0x09; Spasi = 0x20
   Kiri = 0x25; Kanan = 0x27; F1 = 0x70; F3 = 0x72; F4 = 0x73; F5 = 0x74; F6 = 0x75; F7 = 0x76; F11 = 0x7A; F12 = 0x7B
@@ -23,6 +24,7 @@ function Initialize-Uji([string] $folder) {
   New-Item -Path $KebijakanWebView -Force | Out-Null
   Set-ItemProperty -Path $KebijakanWebView -Name 'InfoPointShell.exe' -Value "--remote-debugging-port=$PortDevTools"
   Set-NetFirewallProfile -Profile Domain, Public, Private -Enabled True -DefaultOutboundAction Allow
+  Get-Process wslsettings, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
   Write-Host "Layar 1920x1080: $([Uji.Layar]::Atur(1920, 1080))"
   Start-Sleep -Seconds 2
   try {
@@ -41,7 +43,16 @@ function Write-Catatan([string] $langkah, [string] $uji, [string] $rinci) {
   $script:Hasil.Add([pscustomobject]@{ langkah = $langkah; uji = $uji; hasil = 'catatan'; rinci = $rinci })
   Write-Host "INFO   [$langkah] $uji - $rinci"
 }
-function Get-Hasil { $script:Hasil }
+function Export-Hasil([string] $judul) {
+  $script:Hasil | ConvertTo-Json | Set-Content (Join-Path $script:Folder 'hasil.json')
+  $tabel = @("### $judul", '', '| Langkah | Uji | Hasil | Rincian |', '| --- | --- | --- | --- |') +
+    ($script:Hasil | ForEach-Object { "| $($_.langkah) | $($_.uji) | $($_.hasil) | $($_.rinci -replace '\|', '/') |" })
+  $tabel | Set-Content (Join-Path $script:Folder 'hasil.md')
+  if ($env:GITHUB_STEP_SUMMARY) { $tabel | Add-Content $env:GITHUB_STEP_SUMMARY }
+  $gagal = @($script:Hasil | Where-Object hasil -EQ 'GAGAL').Count
+  Write-Host "$($script:Hasil.Count) baris, $gagal gagal"
+  $gagal
+}
 
 function Wait-Sampai([scriptblock] $syarat, [int] $detik = 60) {
   $jam = [Diagnostics.Stopwatch]::StartNew()
@@ -166,10 +177,29 @@ function Send-KeyboardLayar([string] $teks) {
   foreach ($huruf in $teks.ToCharArray()) { Send-KetukElemen 'fieldset button' ($huruf -eq ' ' ? 'Spasi' : "$huruf") }
 }
 
+function Invoke-Admin {
+  (& wsl.exe -d UjiInfoPoint -u root --exec /srv/uji/kelola.sh @args | Out-String).Trim()
+}
+function Get-StatusAdmin { Invoke-Admin status | ConvertFrom-Json }
+function Test-Daring { $s = Get-StatusAdmin; $s.dipasangkan -and $s.diam -le 40 }
+
 function Set-Jaringan([string] $ip, [bool] $putus) {
   Remove-NetFirewallRule -DisplayName $NamaAturan -ErrorAction SilentlyContinue
   if ($putus) {
     New-NetFirewallRule -DisplayName $NamaAturan -Direction Outbound -RemoteAddress $ip -Action Block | Out-Null
+  }
+}
+
+function Set-Kabel([string] $ip, [bool] $putus) {
+  if ($putus) {
+    $script:Kartu = @(Get-NetAdapter -Physical | Where-Object Status -EQ 'Up' | Select-Object -ExpandProperty Name)
+    Set-Jaringan $ip $true
+    Disable-NetAdapter -Name $script:Kartu -Confirm:$false
+  }
+  elseif ($script:Kartu) {
+    Enable-NetAdapter -Name $script:Kartu -Confirm:$false
+    $script:Kartu = @()
+    Set-Jaringan $ip $false
   }
 }
 
