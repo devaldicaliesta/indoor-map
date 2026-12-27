@@ -14,7 +14,7 @@ langkah() { printf '\n== %s (%s dtk)\n' "$1" "$SECONDS"; }
 
 langkah 'Docker dan Node'
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends docker.io xz-utils curl ca-certificates iproute2 sudo jq >/dev/null
+apt-get install -y -qq --no-install-recommends docker.io xz-utils curl ca-certificates iproute2 sudo jq libatomic1 >/dev/null
 systemctl enable --now docker
 mkdir -p "$repo" /srv/uji/www/visitor /srv/uji/www/admin
 tar -xzf "$paket/repo.tar.gz" -C "$repo"
