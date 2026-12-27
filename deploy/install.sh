@@ -139,7 +139,7 @@ write_env() {
 ADMIN_DOMAIN=$ADMIN_DOMAIN
 VISITOR_DOMAIN=$VISITOR_DOMAIN
 API_DOMAIN=$API_DOMAIN
-TLS_DIRECTIVE=$tls
+TLS_DIRECTIVE='$tls'
 LICENSE_VENDOR_URL=$LICENSE_VENDOR_URL
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 JWT_SECRET=$JWT_SECRET
@@ -179,7 +179,8 @@ assert_database_mode() {
 
 prepare_images() {
   images_present 2>/dev/null && return 0
-  fetch_images "$DEPLOY_DIR"
+  fetch_images "$DEPLOY_DIR" ||
+    die "Image versi $APP_VERSION tidak bisa dimuat. Belum ada layanan yang dijalankan; perbaiki lalu jalankan install.sh lagi."
   images_present || die "Image versi $APP_VERSION tidak lengkap."
 }
 

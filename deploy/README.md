@@ -48,8 +48,11 @@ deploy/build-release.sh 1.2.0 --public-key ~/indoor-license-keys/license-public.
 | `--save`             | Semua image (aplikasi dan Supabase) ikut di arsip sebagai `images.tar`: untuk server tanpa internet |
 | `--push <registry>`  | Image aplikasi didorong ke registry privat vendor (`<registry>/panduarah/*:<versi>`); server klien menariknya saat instalasi |
 
-Keduanya boleh dipakai bersamaan. Di balik proxy, isi `DOCKER_BUILD_FLAGS` (mis.
-`--network host --build-arg HTTPS_PROXY=…`) dan salin CA proxy ke `deploy/ca/*.crt`.
+Keduanya boleh dipakai bersamaan. Untuk `--push`, jalankan `docker login <registry>` lebih dulu di
+mesin vendor, dan beri setiap klien akun registry yang hanya bisa menarik image.
+
+Di balik proxy, isi `DOCKER_BUILD_FLAGS` (mis. `--network host --build-arg HTTPS_PROXY=…`) dan salin
+CA proxy ke `deploy/ca/*.crt`.
 
 Skrip ini:
 
@@ -197,6 +200,18 @@ HTTPS, pilih salah satu saat instalasi:
    sudo mkdir -p /opt/panduarah
    sudo tar -xzf panduarah-<versi>.tar.gz -C /opt/panduarah --strip-components=1
    ```
+
+   Bila arsip tidak berisi `images.tar`, image ditarik dari registry vendor. Masuk dulu dengan akun
+   dari vendor, dengan `sudo` karena installer berjalan sebagai root:
+
+   ```sh
+   sudo docker login <registry vendor>
+   ```
+
+   Alamat registry ada di `release.env` (`IMAGE_PREFIX`, bagian sebelum `/panduarah`). Bila
+   sertifikat registry dari CA privat, salin CA-nya ke `/etc/docker/certs.d/<registry vendor>/ca.crt`.
+   Login yang sama dipakai `upgrade.sh`. Bila login salah atau image tidak ada di registry,
+   installer berhenti sebelum menjalankan layanan apa pun; perbaiki login lalu jalankan lagi.
 
 3. Jalankan installer sebagai root:
 
@@ -376,7 +391,9 @@ sudo /opt/panduarah/backup.sh
 `health-report.sh` berjalan tiap 5 menit lewat `/etc/cron.d/indoor-map-health` dan menulis ke
 database: status setiap layanan, versi aplikasi, beban CPU (load rata-rata 1/5/15 menit dan
 jumlah inti), RAM total dan tersedia, ruang disk (direktori data Docker dan folder instalasi),
-serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin.
+serta tanggal berakhir sertifikat HTTPS yang disajikan untuk domain Admin. Dengan HTTPS `internal`,
+yang dilaporkan adalah sertifikat root CA internal (yang dipasang di perangkat pengguna), karena
+sertifikat situsnya hanya berumur 12 jam dan diperbarui Caddy sendiri.
 `backup.sh` mencatat hasil setiap backup (berhasil, atau langkah yang gagal). Super Admin
 melihat semuanya di Admin → **Kesehatan sistem**, bersama check-in lisensi terakhir.
 

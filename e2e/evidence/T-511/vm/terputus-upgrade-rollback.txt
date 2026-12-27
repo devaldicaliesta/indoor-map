@@ -1,0 +1,20 @@
+==> Memuat image dari images.tar
+==> Backup sebelum pembaruan
+==> Backup database ke /opt/panduarah/backups/20261227-101755
+==> Backup Storage
+==> Backup selesai: /opt/panduarah/backups/20261227-101755
+==> Menyimpan rilis 2026.12.0-vm.10 di releases/ untuk rollback
+==> Menjalankan versi 2026.12.1-vm.10
+==> Health check lulus.
+==> Backup harian pukul 02.30 dan laporan kesehatan tiap 5 menit terjadwal (/etc/cron.d).
+==> Pembaruan 2026.12.0-vm.10 → 2026.12.1-vm.10 selesai. Backup sebelum pembaruan: /opt/panduarah/backups/20261227-101755
+migrasi 29990101000000_9999_uji_vm
+1 migrasi baru diterapkan
+
+==> Menghentikan layanan
+==> Memulihkan database
+==> Memulihkan Storage
+==> Menjalankan layanan
+==> Health check lulus.
+==> Pemulihan dari 20261227-101755 selesai.
+==> Rollback 2026.12.1-vm.10 → 2026.12.0-vm.10 selesai.

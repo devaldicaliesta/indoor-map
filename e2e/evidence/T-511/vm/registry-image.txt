@@ -1,0 +1,19 @@
+auth supabase/gotrue:v2.198.0
+cad registry.panduarah.test:5000/panduarah/cad-converter:2026.12.0-vm.10
+db supabase/postgres:17.12.0.000
+functions registry.panduarah.test:5000/panduarah/functions:2026.12.0-vm.10
+rest postgrest/postgrest:v16.5
+storage supabase/storage-api:v1.96.0
+web registry.panduarah.test:5000/panduarah/web:2026.12.0-vm.10
+
+web registry=sha256:2b581ac68e411507aac1785adfe25f85dcd13f9d5ae247e0eccbb4d357e85d6f vm=sha256:2b581ac68e411507aac1785adfe25f85dcd13f9d5ae247e0eccbb4d357e85d6f
+functions registry=sha256:7525012fca95e5f426ea47d5e9ca334ccaf5e51dff5f346058b9d708b7d6163e vm=sha256:7525012fca95e5f426ea47d5e9ca334ccaf5e51dff5f346058b9d708b7d6163e
+cad-converter registry=sha256:6680382ef0f9902788a9403075d01bf50704b9ef55f7f74ba213e1bc14a37255 vm=sha256:6680382ef0f9902788a9403075d01bf50704b9ef55f7f74ba213e1bc14a37255
+
+auth supabase/gotrue:v2.198.0
+cad registry.panduarah.test:5000/panduarah/cad-converter:2026.12.1-vm.10
+db supabase/postgres:17.12.0.000
+functions registry.panduarah.test:5000/panduarah/functions:2026.12.1-vm.10
+rest postgrest/postgrest:v16.5
+storage supabase/storage-api:v1.96.0
+web registry.panduarah.test:5000/panduarah/web:2026.12.1-vm.10
