@@ -8,6 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Warna manifest sama dengan token --canvas dan --ink (manifest tidak bisa membaca CSS).
 const CANVAS = '#f2f3ef';
 const INK = '#111418';
+const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari15'];
 
 export default defineConfig({
   // .env.local dibaca dari root repo agar satu file dipakai semua app.
@@ -122,6 +123,7 @@ export default defineConfig({
       },
     }),
   ],
+  build: { target: BROWSERS },
   server: { port: 5174, strictPort: true },
   preview: { port: 5174, strictPort: true },
 });
