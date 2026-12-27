@@ -77,7 +77,7 @@ test.describe('T-592b SSO Admin lewat SAML', () => {
     await expect(new AdminShell(sari).accountButton('Sari Wulandari')).toBeVisible();
     await expect(sari).not.toHaveURL(/\/login/);
     await sari.goto('/locations');
-    await expect(sari.getByRole('table', { name: 'Lokasi' })).toBeVisible();
+    await expect(sari.getByRole('button', { name: 'Tambah lokasi' })).toBeVisible();
     await capture(sari, 'sso-05-masuk-sebagai-editor');
     // Editor tidak melihat Pengaturan Sistem/SSO; role datang dari Admin, bukan dari IdP.
     await sari.goto('/settings');
