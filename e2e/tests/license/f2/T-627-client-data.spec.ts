@@ -87,8 +87,9 @@ test.describe('T-627–T-629 Data untuk klien', () => {
     // Kinerja lokasi: Radiologi 6 dibuka + 4 rute = 10, sebelumnya 5.
     await page.getByRole('tab', { name: 'Kinerja lokasi' }).click();
     await expect(page).toHaveURL(/tab=locations/);
-    await pickRange(page, 7);
     const table = page.getByTestId('location-performance');
+    await expect(table).toBeVisible();
+    await pickRange(page, 7);
     await expect(table.getByRole('row', { name: /Radiologi/ })).toHaveText(
       /Radiologi.*6\s*4\s*10\s*5\s*\+100%/,
     );
