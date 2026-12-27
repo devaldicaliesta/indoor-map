@@ -119,7 +119,7 @@ jobs:
       - name: Mode teks dengan NVDA
         shell: pwsh
         run: |
-          $server = Start-Process node -PassThru -NoNewWindow -ArgumentList 'tests/perf/src/serve.ts', '--dist=bekal/visitor', '--rekaman=bekal/rekaman'
+          $server = Start-Process node -PassThru -NoNewWindow -ArgumentList 'tests/perf/src/serve.ts', '--dist=bekal/visitor', '--rekaman=bekal/rekaman', '--bersih'
           pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
           $code = $LASTEXITCODE
           Stop-Process $server
@@ -162,7 +162,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @indoor/e2e...
       - name: Mode teks dengan VoiceOver
         run: |
-          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman --bersih &
           pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts --repeat-each=4
       - name: Suara Indonesia di macOS ini
         if: ${{ !cancelled() }}

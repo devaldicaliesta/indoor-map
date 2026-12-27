@@ -33,7 +33,7 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
   try {
     const opening = await session.act(
       'buka Visitor (kunjungan pertama)',
-      () => reader.open(`${VISITOR}/v/${venueId}?o=${originCode}`),
+      () => reader.open(`${VISITOR}/v/${venueId}?o=${originCode}&bersih=1`),
       60_000,
       ...(reader instanceof Nvda ? [TOUR] : [TOUR, SKIP_LINK]),
     );

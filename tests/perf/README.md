@@ -69,6 +69,9 @@ PERF_SCENARIO=$PWD/bekal/skenario.json DEVICE_LABEL=edge-windows \
   pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=edge-windows
 ```
 
+Dengan `--bersih`, halaman yang dibuka dengan `?bersih` memulai dari penyimpanan browser kosong
+(dipakai uji pembaca layar yang diulang).
+
 Permintaan yang tidak ada di rekaman dijawab 501 dan membuat spec Visitor gagal. Port Visitor harus
 4173 karena alamat itu tertanam di build dan CSP-nya.
 

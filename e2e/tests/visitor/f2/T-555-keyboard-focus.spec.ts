@@ -21,6 +21,8 @@ test.describe('T-555 Fokus keyboard dan pembaca layar', () => {
 
     await press('Buka mode teks: cari dan rute tanpa peta');
     await expect(visitor.search).toBeFocused();
+    await expect(visitor.search).toHaveAttribute('autocorrect', 'off');
+    await expect(visitor.search).toHaveAttribute('spellcheck', 'false');
 
     const spoken = await page.locator('.sr-only[aria-live="polite"]').evaluateHandle((region) => {
       const texts: string[] = [];

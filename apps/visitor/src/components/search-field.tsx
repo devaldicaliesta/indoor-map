@@ -43,6 +43,9 @@ export function SearchField({
         onChange={onValueChange ? (e) => onValueChange(e.target.value) : undefined}
         onKeyDown={onKeyDown}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
         inputMode={virtualKeyboard ? 'none' : undefined}
         onFocus={onFocus}
         enterKeyHint="search"
