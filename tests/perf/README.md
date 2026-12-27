@@ -48,8 +48,8 @@ docker run --rm --network host --ipc=host -v "$PWD/../..:/repo" -w /repo/tests/p
 ## Browser bermerek dan sistem ponsel (T-513)
 
 Workflow `.github/workflows/uji-perangkat.yml` menjalankan alur utama lewat driver WebDriver resmi
-tiap browser, bukan browser bawaan Playwright. Jalankan dari tab Actions, atau otomatis saat PR
-mengubah spec dan skripnya.
+tiap browser, bukan browser bawaan Playwright. Jalankan dari tab Actions (matriks penuh). PR
+yang mengubah spec dan skripnya menjalankannya otomatis dengan satu versi iOS saja.
 
 | Sasaran | Cara |
 | --- | --- |

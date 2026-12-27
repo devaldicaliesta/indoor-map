@@ -2,7 +2,8 @@ name: Uji pembaca layar
 
 # TC-NVX-09 (T-555): NVDA sungguhan di Windows dan VoiceOver sungguhan di macOS membaca mode teks
 # Visitor. Supabase hanya jalan di job "siapkan" (macOS runner tidak punya Docker); job lain memakai
-# build Visitor yang sama dan rekaman jawaban API-nya (tests/perf/src/app-server.ts).
+# build Visitor yang sama dan rekaman jawaban API-nya (tests/perf/src/app-server.ts). PR hanya
+# menjalankan satu versi macOS karena runner-nya terbatas; keduanya lewat Run workflow.
 on:
   workflow_dispatch:
   push:
@@ -78,7 +79,6 @@ jobs:
           retention-days: 3
 
   nvda:
-    if: github.event_name != 'push'
     needs: siapkan
     runs-on: windows-2025
     timeout-minutes: 30
@@ -137,7 +137,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-15]
+        runner: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-latest"]' || '["macos-latest", "macos-15"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
