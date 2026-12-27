@@ -1,0 +1,144 @@
+> buka Visitor (kunjungan pertama)
+    application desktop Desktop empty group
+    Safari is not responding
+    Safari Tanpa Judul window bar alat
+    You are currently on a bar alat. To interact with the items on this toolbar, press Control-Option-Shift-Down Arrow.
+    Buka mode teks: cari dan rute tanpa peta tombol
+    Selamat datang dialog web with 5 items Lanjut tombol
+> escape
+    Buka mode teks: cari dan rute tanpa peta tombol
+> enter
+    Kawasan Demo Industri Prima web content
+    Cari lokasi Cari di Kawasan Demo Industri Prima… bidang teks pencarian cari
+> ketik "gudang"
+    g
+    u
+    d
+    a
+    n
+    g
+    You are currently on a text field. To enter text in this field, type.
+    3 hasil untuk gudang
+> tab
+    Hapus pencarian tombol
+> tab
+    Ganti tombol utama
+> tab
+    Gudang Suku Cadang C , Suku Cadang · Gudang Utama · GF , Buka 24 jam tombol Hasil pencarian wilayah
+> tab
+    Gudang Suku Cadang F , Suku Cadang · Gudang Utama · GF , Buka 24 jam tombol
+> tab
+    Gudang Suku Cadang I , Suku Cadang · Gudang Utama · GF , Buka 24 jam tombol
+> back
+    Gudang Suku Cadang F , Suku Cadang · Gudang Utama · GF , Buka 24 jam tombol
+> back
+    Gudang Suku Cadang C , Suku Cadang · Gudang Utama · GF , Buka 24 jam tombol
+> enter
+    Kawasan Demo Industri Prima web content
+    heading level 2 Gudang Suku Cadang C Gudang Suku Cadang C artikel
+> tab
+    Rute ke sini tombol
+> enter
+    Kawasan Demo Industri Prima web content
+    utama Rute wilayah
+    Rute ke Gudang Suku Cadang C siap: ± 5 menit, 280 m, 15 langkah.
+> next
+    daftar deskripsi 3 items
+> next
+    Dari 1 of 5
+> next
+    Pos Masuk Produksi 2 of 5
+> next
+    Ganti tombol 3 of 5
+> next
+    Ke 4 of 5
+> next
+    Gudang Suku Cadang C 5 of 5
+> next
+    end of daftar deskripsi
+> next
+    Tukar asal dan tujuan dimmed tombol
+> next
+    Rute aksesibel (kursi roda) unchecked kotak centang
+> next
+    Rute aksesibel (kursi roda)
+> next
+    Preferensi konektor grup
+> next
+    Preferensi konektor
+> next
+    Hindari tangga unchecked kotak centang
+> next
+    Hindari tangga
+> next
+    end of Preferensi konektor grup
+> next
+    ± 5 menit 280 m
+> next
+    Lantai yang dilewati grup
+> next
+    Gedung Produksi GF
+> next
+    Area Luar
+> next
+    Gudang Utama GF
+> next
+    end of Lantai yang dilewati grup
+> next
+    Langkah rute grup
+> next
+    Mulai dari Pos Masuk Produksi tombol
+> next
+    Jalan lurus 5 m tombol
+> next
+    Keluar dari Gedung Produksi tombol
+> next
+    Jalan lurus 5 m tombol
+> next
+    Belok kiri tombol
+> next
+    Jalan lurus 130 m tombol
+> next
+    Belok kiri tombol
+> next
+    Jalan lurus 60 m tombol
+> next
+    Agak ke kanan tombol
+> next
+    Jalan lurus 5 m tombol
+> next
+    Masuk ke Gudang Utama tombol
+> next
+    Jalan lurus 35 m tombol
+> next
+    Belok kiri tombol
+> next
+    Jalan lurus 5 m tombol
+> next
+    Tiba di Gudang Suku Cadang C tombol
+> next
+    end of Langkah rute grup
+> next
+    Tambah tujuan tombol
+> next
+    Bagikan tombol
+> next
+    Tutup rute tombol
+> enter
+    Kawasan Demo Industri Prima web content
+    utama Kategori dan fasilitas navigasi
+    Rute ditutup.
+> back
+    Ganti tombol
+> back
+    Cari lokasi Cari di Kawasan Demo Industri Prima… bidang teks pencarian cari
+> back
+    EN English toggle button Bahasa Bahasa grup
+> back
+    ID Bahasa Indonesia selected toggle button Bahasa
+> back
+    Informasi peta dialog pop up button spanduk
+> back
+    Tampilkan peta tombol
+> enter
+    heading level 1 Kawasan Demo Industri Prima pelengkap
