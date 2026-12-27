@@ -27,6 +27,26 @@ start() {
   fi
 }
 
+# Setelah boot pun system_server masih bisa mulai ulang; tunggu sampai tetap sama 30 detik.
+settle() {
+  local pid last='' same=0
+  for _ in $(seq 80); do
+    pid=$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)
+    if [ -n "$pid" ] && [ "$pid" = "$last" ] \
+      && adb shell service check notification 2>/dev/null | grep -q ': found' \
+      && adb shell pm path com.android.chrome 2>/dev/null | grep -q '^package:'; then
+      same=$((same + 1))
+    else
+      same=0
+    fi
+    [ "$same" -ge 10 ] && return 0
+    last=$pid
+    sleep 3
+  done
+  echo "::error::Sistem Android tidak kunjung stabil"
+  return 1
+}
+
 stop() {
   adb emu kill || true
   while adb devices | grep -q '^emulator'; do sleep 2; done
@@ -40,6 +60,7 @@ chrome_version() {
 
 if [ -n "$chrome_from" ]; then
   start "$chrome_from" pixel_5
+  settle
   echo "Chrome di image API $chrome_from: $(chrome_version)"
   adb shell pm list packages -f | tr -d '\r' | grep -iE 'chrome' || true
   i=0
@@ -47,7 +68,7 @@ if [ -n "$chrome_from" ]; then
     adb pull "$path" "$work/chrome-$i.apk" >/dev/null
     i=$((i + 1))
   done
-  for path in $(adb shell 'find /product /system /data/app -iname "*trichromelibrary*.apk*" 2>/dev/null' | tr -d '\r'); do
+  for path in $(adb shell 'find /product /system /data/app -iname "*trichromelibrary*.apk*" ! -iname "*stub*" 2>/dev/null' | tr -d '\r'); do
     adb pull "$path" "$work/library-$i.${path##*.}" >/dev/null
     i=$((i + 1))
   done
@@ -56,6 +77,7 @@ if [ -n "$chrome_from" ]; then
 fi
 
 start "$api" "$profile"
+settle
 echo "Sistem: $(adb shell getprop ro.build.fingerprint | tr -d '\r')"
 echo "Chrome bawaan image: $(chrome_version)"
 if [ -n "$chrome_from" ]; then
@@ -63,6 +85,7 @@ if [ -n "$chrome_from" ]; then
   for library in "$work"/library-*.apk; do [ -e "$library" ] && adb install -r "$library"; done
   adb install-multiple -r "$work"/chrome-*.apk
 fi
+settle
 version=$(chrome_version)
 echo "Chrome yang diuji: $version"
 

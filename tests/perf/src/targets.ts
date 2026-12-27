@@ -52,19 +52,6 @@ export const TARGETS: Record<string, Target> = {
     phone: false,
     capabilities: { browserName: 'Safari', pageLoadStrategy: 'none' },
   },
-  'safari-ios': {
-    driver: '/usr/bin/safaridriver',
-    args: ['-p', '4454'],
-    port: 4454,
-    phone: true,
-    capabilities: {
-      browserName: 'Safari',
-      platformName: 'iOS',
-      pageLoadStrategy: 'none',
-      'safari:useSimulator': true,
-      ...(env.DEVICE_UDID ? { 'safari:deviceUDID': env.DEVICE_UDID } : {}),
-    },
-  },
   'chrome-android': {
     driver: env.ANDROID_CHROMEDRIVER ?? 'chromedriver',
     args: ['--port=4455'],

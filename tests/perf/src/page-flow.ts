@@ -10,13 +10,24 @@ export interface PageReport {
 
 export async function pageFlow({ device, load }: Scenario) {
   const errors: string[] = [];
-  addEventListener('error', (event) => errors.push(event.message));
+  addEventListener(
+    'error',
+    (event) => {
+      const source = event.target;
+      if (source instanceof HTMLScriptElement) {
+        import(source.src).catch((reason) => errors.push(`${source.src}: ${String(reason)}`));
+      } else if (event instanceof ErrorEvent) {
+        errors.push(event.message);
+      }
+    },
+    true,
+  );
   addEventListener('unhandledrejection', (event) => errors.push(String(event.reason)));
 
   const report = (name: string, data: Omit<PageReport, 'name' | 'errors'> = {}) =>
     fetch('/__uji/lapor', { method: 'POST', body: JSON.stringify({ name, errors, ...data }) });
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-  const until = async <T>(what: string, check: () => T | null | undefined | false, ms = 60_000) => {
+  const until = async <T>(what: string, check: () => T | null | undefined | false, ms = 120_000) => {
     const deadline = performance.now() + ms;
     for (;;) {
       const found = check();

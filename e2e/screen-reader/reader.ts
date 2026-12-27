@@ -25,6 +25,7 @@ export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export const OUTPUT = fileURLToPath(new URL('../test-results/pembaca-layar/', import.meta.url));
 
 const QUIET_MS = 1_200;
+const FIRST_WORD_MS = 4_000;
 
 export const plain = (text: string) =>
   text
@@ -60,10 +61,14 @@ export class Session {
   }
 
   async settle(timeout = 12_000, wanted = ''): Promise<Utterance[]> {
-    const deadline = Date.now() + timeout;
+    const started = Date.now();
+    const deadline = started + timeout;
     let count = this.reader.heard().length;
     let quietSince = Date.now();
+    const silent = () =>
+      this.reader.heard().length === this.seen && Date.now() - started < FIRST_WORD_MS;
     const waiting = () =>
+      silent() ||
       Date.now() - quietSince < QUIET_MS ||
       !plain(spokenText(this.reader.heard().slice(this.seen))).includes(plain(wanted));
     while (Date.now() < deadline && waiting()) {
@@ -88,8 +93,8 @@ export class Session {
     return this.settle(timeout, wanted);
   }
 
-  press(key: ReaderKey) {
-    return this.act(key, () => this.reader.press(key));
+  press(key: ReaderKey, wanted?: string) {
+    return this.act(key, () => this.reader.press(key), undefined, wanted);
   }
 
   async pressUntil(key: ReaderKey, wanted: string, limit: number): Promise<Utterance[]> {

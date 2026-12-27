@@ -42,14 +42,19 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
       await session.pressUntil('tab', SKIP_LINK, 12);
     }
     await session.screenshot('02-tautan-mode-teks');
-    const opened = await session.press('enter');
+    const opened = await session.press('enter', 'Cari lokasi');
     says(opened, 'Cari lokasi', 'fokus masuk ke kolom cari mode teks');
 
     const field = plain(spokenText(opened)).includes('cari lokasi')
       ? opened
       : await session.pressUntil('tab', 'Cari lokasi', 12);
     expect.soft(plain(spokenText(field)), 'peran kolom cari').toMatch(/search|cari|edit/);
-    const typed = await session.act(`ketik "${query}"`, () => reader.type(query));
+    const typed = await session.act(
+      `ketik "${query}"`,
+      () => reader.type(query),
+      undefined,
+      count,
+    );
     says(typed, count, 'jumlah hasil diumumkan');
     await session.screenshot('03-hasil');
 
@@ -59,12 +64,12 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
       expect.soft(plain(spokenText(heard)), `jam buka ${result.name}`).toMatch(HOURS);
     }
     for (let i = 1; i < results.length; i++) await session.press('back');
-    const detail = await session.press('enter');
+    const detail = await session.press('enter', target.name);
     says(detail, target.name, 'nama lokasi yang dibuka');
     await session.pressUntil('tab', 'Rute ke sini', 6);
-    const started = await session.press('enter');
-    says(started, 'Rute', 'panel rute diumumkan');
-    says(started, target.name, 'tujuan rute diumumkan');
+    const ready = `Rute ke ${target.name} siap`;
+    const started = await session.press('enter', ready);
+    says(started, ready, 'rute siap dan tujuannya diumumkan');
     await session.screenshot('04-rute');
 
     const panel = await session.collectUntil('next', 'Tutup rute', 90);

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { createAppServer } from '../src/app-server';
 import { type PageReport, pageFlow } from '../src/page-flow';
@@ -22,6 +23,10 @@ test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', a
   const udid = required('DEVICE_UDID');
   const { device, load } = scenario();
   const reports: PageReport[] = [];
+  const photo = (name: string) => {
+    simctl('io', udid, 'screenshot', '/tmp/simulator.png');
+    save(`${name}.png`, readFileSync('/tmp/simulator.png'));
+  };
   const { server, listen } = createAppServer({
     mode: 'putar',
     dist: required('PERF_VISITOR_DIST'),
@@ -33,8 +38,7 @@ test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', a
         const report = JSON.parse(body) as PageReport;
         if (/^\d\d-|gagal/.test(report.name)) {
           await new Promise((resolve) => setTimeout(resolve, 2_000));
-          simctl('io', udid, 'screenshot', '/tmp/simulator.png');
-          save(`${report.name}.png`, execFileSync('cat', ['/tmp/simulator.png']));
+          photo(report.name);
         }
         reports.push(report);
       },
@@ -45,7 +49,13 @@ test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', a
     reports.length = 0;
     simctl('openurl', udid, `http://localhost:${PORT}${path}`);
     const last = () => reports.find((r) => r.name === 'selesai' || r.name === 'gagal');
-    await expect.poll(last, { timeout: 300_000, intervals: [500] }).toBeTruthy();
+    await expect
+      .poll(last, { timeout: 300_000, intervals: [500] })
+      .toBeTruthy()
+      .catch((error) => {
+        photo('tanpa-laporan');
+        throw error;
+      });
     expect(last(), JSON.stringify(last())).toMatchObject({ name: 'selesai', errors: [] });
     return [...reports];
   };

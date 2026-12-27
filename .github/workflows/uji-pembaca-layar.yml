@@ -57,7 +57,7 @@ jobs:
         id: bekal
         with:
           path: bekal
-          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/**', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/app-server.ts', 'tests/perf/src/serve.ts', 'tests/perf/src/scenario.ts', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
       - uses: pnpm/action-setup@v6
         if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
       - uses: actions/setup-node@v7
@@ -164,14 +164,11 @@ jobs:
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
           pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
-      - name: Suara yang dipakai VoiceOver
+      - name: Suara Indonesia di macOS ini
         if: ${{ !cancelled() }}
         run: |
           say -v '?' | grep id_ID || true
-          log show --last 8m --info --debug --predicate 'process CONTAINS[c] "voiceover" OR process CONTAINS[c] "speech" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "voiceover"' > /tmp/suara.txt 2>&1 || true
-          wc -l /tmp/suara.txt
-          grep -oiE '(com\.apple\.[a-z.-]*)?id[-_]ID[a-zA-Z.]*|Damayanti' /tmp/suara.txt | sort | uniq -c | sort -rn | head -20
-          grep -iE 'id[-_]ID|Damayanti|language' /tmp/suara.txt | cut -c1-260 | head -20
+          cat e2e/test-results/pembaca-layar/*-berkas-suara.txt
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

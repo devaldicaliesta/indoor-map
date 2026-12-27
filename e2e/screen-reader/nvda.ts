@@ -151,6 +151,12 @@ export class Nvda implements ScreenReader {
           'user_pref("browser.shell.checkDefaultBrowser", false);',
           'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
           'user_pref("termsofuse.bypassNotification", true);',
+          'user_pref("app.normandy.enabled", false);',
+          'user_pref("messaging-system.rsexperimentloader.enabled", false);',
+          ...['cfr', 'onboarding', 'message-groups', 'messaging-experiments'].map(
+            (provider) =>
+              `user_pref("browser.newtabpage.activity-stream.asrouter.providers.${provider}", "null");`,
+          ),
           '',
         ].join('\n'),
       );

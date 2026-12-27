@@ -1,5 +1,6 @@
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { type ChildProcess, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { OUTPUT, pause, type ReaderKey, type ScreenReader, type Utterance } from './reader';
 
@@ -82,8 +83,22 @@ export class VoiceOver implements ScreenReader {
     execFileSync('/usr/sbin/screencapture', ['-x', path]);
   }
 
+  private saveVoiceFiles() {
+    const { stdout } = spawnSync('/usr/sbin/lsof', ['-nP', '-u', String(process.getuid?.())], {
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    const lines = stdout.split('\n').filter((line) => /damayanti|id[-_]ID|voices?\//i.test(line));
+    const files = lines.map((line) => {
+      const [command = '', ...rest] = line.trim().split(/\s+/);
+      return `${command} ${rest.slice(7).join(' ')}`;
+    });
+    writeFileSync(join(OUTPUT, `${this.name}-berkas-suara.txt`), [...new Set(files)].join('\n'));
+  }
+
   async stop() {
     this.poll?.kill();
+    this.saveVoiceFiles();
     try {
       osascript('tell application "System Events" to key code 96 using {command down}');
     } catch {
