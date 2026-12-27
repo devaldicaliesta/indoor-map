@@ -228,6 +228,7 @@ try {
   $detik = [Math]::Round($jam.Elapsed.TotalSeconds, 1)
   Write-Hasil '4' 'Proses InfoPointShell.exe berjendela dibunuh: tampil lagi' ($null -ne $peta) "jendela baru $jendelaBaru detik, peta siap $detik detik"
   Write-Hasil '4' 'Jendela tampil lagi dalam 5 detik' ($null -ne $jendelaBaru -and $jendelaBaru -le 5) "$jendelaBaru detik"
+  Start-Sleep -Seconds 2
   Save-Layar '4a-setelah-proses-dibunuh'
 
   $asal = (Get-Halaman).asal
@@ -236,6 +237,7 @@ try {
   $render | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   $peta = Wait-PetaBaru $asal 60
   Write-Hasil '4' 'Proses render WebView2 dibunuh: halaman dimuat ulang di shell yang sama' ($null -ne $peta -and (Get-Jendela).Id -eq $anak.Id) "$($render.Count) proses render, peta siap $peta detik"
+  Start-Sleep -Seconds 2
   Save-Layar '4b-setelah-render-dibunuh'
 
   $asal = (Get-Halaman).asal
