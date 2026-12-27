@@ -1,0 +1,137 @@
+name: Uji Windows Server
+
+on:
+  push:
+    branches: [uji/windows-server]
+    paths: ['.github/workflows/uji-windows-server.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-windows-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Lingkungan
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System | Format-List EnableLUA, ConsentPromptBehaviorAdmin, LocalAccountTokenFilterPolicy
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
+          Get-NetConnectionProfile | Format-Table InterfaceAlias, NetworkCategory
+          Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
+          Get-NetTCPConnection -LocalPort 80, 443, 445 -State Listen -ErrorAction SilentlyContinue | Format-Table LocalAddress, LocalPort, OwningProcess
+          Get-NetNat | Format-List *
+          Get-HnsNetwork -ErrorAction SilentlyContinue | Format-Table Name, Type
+          Get-Service iphlpsvc, LanmanServer, W3SVC, docker -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType
+          Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform | Format-List FeatureName, State
+          Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux | Format-List FeatureName, State
+          Get-LocalUser | Format-Table Name, Enabled
+          exit 0
+      - name: WSL apa adanya
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $env:WSL_UTF8 = '1'
+          function Clean($x) { ($x | Out-String) -replace "`0", '' }
+          foreach ($a in '--version', '--status', '--list --quiet') {
+            $out = cmd /c "wsl.exe $a 2>&1"; "== wsl $a -> rc=$LASTEXITCODE"; (Clean $out).Substring(0, [Math]::Min(600, (Clean $out).Length))
+          }
+          exit 0
+      - name: Jalur pasang WSL di Server 2022
+        if: matrix.os == 'windows-2022'
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $env:WSL_UTF8 = '1'
+          function Clean($x) { ($x | Out-String) -replace "`0", '' }
+          foreach ($a in '--install --no-distribution', '--update --web-download', '--version', '--status') {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $out = cmd /c "wsl.exe $a 2>&1 < nul"; $rc = $LASTEXITCODE
+            $t = Clean $out
+            "== wsl $a -> rc=$rc ($([int]$sw.Elapsed.TotalSeconds) detik)"; $t.Substring(0, [Math]::Min(900, $t.Length))
+          }
+          Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
+          Get-Service LxssManager, WSLService -ErrorAction SilentlyContinue | Format-Table Name, Status
+          exit 0
+      - name: Unduh Ubuntu
+        run: |
+          New-Item -ItemType Directory -Force D:\paket | Out-Null
+          curl.exe -fsSLo D:\paket\ubuntu.tar.gz https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
+          (Get-Item D:\paket\ubuntu.tar.gz).Length / 1MB
+      - name: Akun layanan di konsol dan di Task Scheduler
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pw = [Guid]::NewGuid().ToString('N') + 'aA1!'
+          Write-Host "::add-mask::$pw"
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name panduarah-svc -Password $sec -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember -Group Administrators -Member panduarah-svc
+          icacls D:\paket /grant 'panduarah-svc:(OI)(CI)F' | Out-Null
+          Set-Content D:\paket\konsol.ps1 -Encoding ASCII -Value @'
+          $env:WSL_UTF8 = '1'
+          function Run($a) { $o = cmd /c "$a 2>&1"; "== $a -> rc=$LASTEXITCODE"; ($o | Out-String) -replace "`0", '' }
+          whoami; (Get-Process -Id $PID).SessionId
+          ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
+          "PSVersion $($PSVersionTable.PSVersion)"
+          Run 'wsl --version'
+          Run 'wsl --status'
+          Run 'wsl --import Uji C:\ProgramData\uji-distro D:\paket\ubuntu.tar.gz --version 2'
+          & wsl.exe -d Uji -u root -- sh -c "printf '[boot]\nsystemd=true\n[user]\ndefault=root\n[interop]\nappendWindowsPath=false\n' > /etc/wsl.conf"
+          Run 'wsl -d Uji -u root --exec cat /etc/wsl.conf'
+          Run 'wsl --terminate Uji'
+          "-- wslpath lewat shell"
+          & wsl.exe -d Uji -u root -- wslpath -a -u 'D:\paket\ubuntu.tar.gz'
+          "rc=$LASTEXITCODE"
+          "-- wslpath lewat exec"
+          & wsl.exe -d Uji -u root --exec wslpath -a -u 'D:\paket\ubuntu.tar.gz'
+          "rc=$LASTEXITCODE"
+          & wsl.exe -d Uji -u root --exec wslpath -a -u '\\localhost\C$\Windows'
+          "unc rc=$LASTEXITCODE"
+          Run 'wsl -d Uji -u root --exec systemctl is-system-running --wait'
+          Run 'wsl -d Uji -u root --exec hostname -I'
+          "localhost share: $(Test-Path '\\wsl.localhost\Uji\etc\wsl.conf')"
+          "wsl`$ share: $(Test-Path '\\wsl$\Uji\etc\wsl.conf')"
+          Run 'wsl -l -v'
+          '@
+          Set-Content D:\paket\tugas.ps1 -Encoding ASCII -Value @'
+          $env:WSL_UTF8 = '1'
+          function Run($a) { $o = cmd /c "$a 2>&1"; "== $a -> rc=$LASTEXITCODE"; ($o | Out-String) -replace "`0", '' }
+          whoami; (Get-Process -Id $PID).SessionId
+          Run 'wsl -l -v'
+          Run 'wsl -d Uji -u root --exec uname -a'
+          Run 'wsl -d Uji -u root --exec hostname -I'
+          "localhost share: $(Test-Path '\\wsl.localhost\Uji\etc\wsl.conf')"
+          Copy-Item '\\wsl.localhost\Uji\etc\os-release' D:\paket\os-release.txt
+          "salin: $(Test-Path D:\paket\os-release.txt)"
+          '@
+          Set-Content D:\paket\gagal.ps1 -Encoding ASCII -Value "Add-Content D:\paket\gagal.log (Get-Date -Format o); exit 1"
+          $cred = [pscredential]::new("$env:COMPUTERNAME\panduarah-svc", $sec)
+          $p = Start-Process powershell.exe -Credential $cred -WorkingDirectory D:\paket -PassThru -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\paket\konsol.ps1' -RedirectStandardOutput D:\paket\konsol.log -RedirectStandardError D:\paket\konsol.err
+          "konsol rc=$($p.ExitCode)"
+          Get-Content D:\paket\konsol.log, D:\paket\konsol.err
+          $act = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\paket\tugas.ps1 > D:\paket\tugas.log 2>&1'
+          Register-ScheduledTask -TaskPath '\Uji\' -TaskName tugas -Action $act -User "$env:COMPUTERNAME\panduarah-svc" -Password $pw -RunLevel Highest | Out-Null
+          $act2 = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File D:\paket\gagal.ps1'
+          $set2 = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+          Register-ScheduledTask -TaskPath '\Uji\' -TaskName gagal -Action $act2 -Settings $set2 -User "$env:COMPUTERNAME\panduarah-svc" -Password $pw -RunLevel Highest | Out-Null
+          Start-ScheduledTask -TaskPath '\Uji\' -TaskName gagal
+          Start-ScheduledTask -TaskPath '\Uji\' -TaskName tugas
+          Start-Sleep 20
+          while ((Get-ScheduledTask -TaskPath '\Uji\' -TaskName tugas).State -eq 'Running') { Start-Sleep 3 }
+          Get-ScheduledTaskInfo -TaskPath '\Uji\' -TaskName tugas | Format-List LastTaskResult
+          Get-Content D:\paket\tugas.log
+          Start-Sleep 150
+          'Percobaan ulang tugas yang keluar dengan kode 1:'
+          Get-Content D:\paket\gagal.log
+          Get-ScheduledTaskInfo -TaskPath '\Uji\' -TaskName gagal | Format-List LastRunTime, LastTaskResult
