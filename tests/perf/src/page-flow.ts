@@ -132,8 +132,12 @@ export async function pageFlow({ device, load }: Scenario) {
     await report('05-lantai-lain');
     await report('selesai');
   } catch (error) {
+    const workers = (await navigator.serviceWorker?.getRegistrations().catch(() => [])) ?? [];
+    const states = workers.map(
+      (w) => `pasang ${w.installing?.state} tunggu ${w.waiting?.state} aktif ${w.active?.state}`,
+    );
     await report('gagal', {
-      message: `${String(error)} · isi halaman: ${document.body.innerText.slice(0, 200)}`,
+      message: `${String(error)} · service worker: ${states.join('; ') || 'tidak ada'} · isi halaman: ${document.body.innerText.slice(0, 200)}`,
     });
   }
 }
