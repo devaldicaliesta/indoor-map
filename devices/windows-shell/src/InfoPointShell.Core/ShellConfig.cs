@@ -21,8 +21,7 @@ public sealed record ShellConfig(Uri Url)
         if (!string.IsNullOrEmpty(parsed.UserInfo))
             return "Alamat tidak boleh memuat nama pengguna atau password.";
         // Info Point selalu di route /ip/:code; alamat lain berarti salah salin dari Admin.
-        var segments = parsed.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length < 2 || segments[^2] != "ip")
+        if (!HasInfoPointPath(parsed))
             return "Alamat harus menunjuk ke Info Point (…/ip/KODE). Salin dari Admin → Titik Asal → Info Point.";
         url = parsed;
         return null;
@@ -61,4 +60,12 @@ public sealed record ShellConfig(Uri Url)
         target.Scheme == Url.Scheme
         && string.Equals(target.Host, Url.Host, StringComparison.OrdinalIgnoreCase)
         && target.Port == Url.Port;
+
+    public bool IsInfoPoint(Uri target) => Allows(target) && HasInfoPointPath(target);
+
+    private static bool HasInfoPointPath(Uri url)
+    {
+        var segments = url.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return segments.Length >= 2 && segments[^2] == "ip";
+    }
 }
