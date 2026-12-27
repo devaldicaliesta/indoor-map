@@ -21,7 +21,7 @@ export type RouteEnd =
   | { kind: 'point'; lng: number; lat: number; floorId: FloorId };
 
 /**
- * Keadaan Visitor yang bisa dibagikan (FR-VST-12). Hanya id, kode publik, koordinat, dan
+ * Keadaan Visitor yang bisa dibagikan. Hanya id, kode publik, koordinat, dan
  * pilihan tampilan: tidak ada data pribadi pengunjung.
  */
 export interface DeepLink {

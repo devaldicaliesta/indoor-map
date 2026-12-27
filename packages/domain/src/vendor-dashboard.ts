@@ -70,7 +70,7 @@ export function trialDaysLeft(endsAt: string, now: number): number {
   return Math.max(0, Math.ceil((Date.parse(endsAt) - now) / DAY_MS));
 }
 
-/** Total perpanjangan dari vendor per trial (FR-HT-14), sama dengan `vendor_trial_extend`. */
+/** Total perpanjangan dari vendor per trial, sama dengan `vendor_trial_extend`. */
 export const MAX_TRIAL_EXTENSION_DAYS = 17;
 
 /** Hari perpanjangan yang masih boleh diberikan; 0 untuk trial yang terkunci. */

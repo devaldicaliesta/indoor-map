@@ -1,4 +1,4 @@
-// Data contoh ruang kerja trial ter-hosting (F2-K T-614b, FR-HT-06). Dimuat Edge Function
+// Data contoh ruang kerja trial ter-hosting (F2-K T-614b). Dimuat Edge Function
 // `trial-verify` di Deno, jadi hanya mengimpor dengan ekstensi `.ts` dan tanpa dependensi.
 import type { SnapshotSource } from './snapshot-source.ts';
 import type { BuildingType } from './trial-request.ts';

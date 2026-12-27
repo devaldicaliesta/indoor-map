@@ -1,4 +1,4 @@
-/** Info Point memeriksa versi terbit setiap 5 menit (FR-IP-06). */
+/** Info Point memeriksa versi terbit setiap 5 menit. */
 export const UPDATE_CHECK_MS = 5 * 60_000;
 
 export interface UpdateWatcher<T> {

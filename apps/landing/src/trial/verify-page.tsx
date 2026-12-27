@@ -23,7 +23,7 @@ function takeToken(): string {
   return taken;
 }
 
-/** Halaman tujuan tautan di email verifikasi (FR-HT-01/02): membuat ruang kerja trial. */
+/** Halaman tujuan tautan di email verifikasi: membuat ruang kerja trial. */
 export function TrialVerifyPage() {
   const { language, copy } = useLanguage();
   const text = TRIAL_COPY[language].verify;

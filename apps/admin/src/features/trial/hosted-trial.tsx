@@ -22,7 +22,7 @@ export function useHostedTrial(enabled: boolean) {
   });
 }
 
-/** Banner "Trial — sisa N hari" di seluruh Admin selama trial berjalan (FR-HT-08). */
+/** Banner "Trial — sisa N hari" di seluruh Admin selama trial berjalan. */
 export function HostedTrialNotice({ trial }: { trial: HostedTrialStatus }) {
   const days = daysRemaining(trial.endsAt, new Date());
   return (
@@ -40,7 +40,7 @@ export function HostedTrialNotice({ trial }: { trial: HostedTrialStatus }) {
 }
 
 /**
- * Pengganti isi Admin setelah trial terkunci (FR-HT-09). Server sudah menolak semua tulis
+ * Pengganti isi Admin setelah trial terkunci. Server sudah menolak semua tulis
  * (0045); layar ini hanya menjelaskan keadaannya. Menu akun tetap ada untuk keluar.
  */
 export function HostedTrialEnded({ trial }: { trial: HostedTrialStatus }) {

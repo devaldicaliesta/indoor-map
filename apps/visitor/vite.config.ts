@@ -63,7 +63,7 @@ export default defineConfig({
         // (driver.js) baru diunduh saat tur dimulai, lalu di-cache lewat runtimeCaching di bawah.
         globIgnores: ['**/ibm-plex-sans-*', '**/run-tour-*.js'],
         // Bundel utama (MapLibre + app) ±2,1 MB melewati batas bawaan workbox 2 MiB; tanpa
-        // precache Visitor tidak terbuka saat offline (NFR-REL-03), jadi batasnya dinaikkan.
+        // precache Visitor tidak terbuka saat offline, jadi batasnya dinaikkan.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
@@ -112,7 +112,7 @@ export default defineConfig({
           {
             // Ikon fasilitas, logo, dan gambar lain di bucket aset publik: dipakai dari cache
             // lebih dulu dan diperbarui di latar, agar Info Point tetap lengkap saat jaringan
-            // putus (NFR-REL-03).
+            // putus.
             urlPattern: ({ url }) =>
               url.pathname.includes('/storage/v1/object/public/public-assets/'),
             handler: 'StaleWhileRevalidate',
