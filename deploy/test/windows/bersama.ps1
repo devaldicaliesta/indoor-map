@@ -31,7 +31,7 @@ function Assert-That([bool] $Condition, [string] $Text) {
 function Invoke-Step([string] $Name, [scriptblock] $Body) {
   Say "Langkah: $Name"
   $watch = [Diagnostics.Stopwatch]::StartNew()
-  try { . $Body } catch {
+  try { & $Body } catch {
     Add-Result 'GAGAL' "${Name}: $($_.Exception.Message)"
     Write-Host $_.ScriptStackTrace
     throw

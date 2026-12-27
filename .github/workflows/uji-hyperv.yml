@@ -1,0 +1,41 @@
+name: Uji Hyper-V
+
+on:
+  push:
+    branches: [uji/windows-server]
+    paths:
+      - 'deploy/test/windows/uji-hyperv.ps1'
+      - '.github/workflows/uji-hyperv.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-hyperv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ubuntu:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - name: ISO Ubuntu Server
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force D:\iso | Out-Null
+          $url = 'https://releases.ubuntu.com/24.04'
+          $line = curl.exe -fsSL "$url/SHA256SUMS" | Select-String 'live-server-amd64.iso' | Select-Object -Last 1
+          $hash, $name = $line.Line -split ' \*'
+          curl.exe -fsSLo "D:\iso\$name" "$url/$name"
+          if ((Get-FileHash "D:\iso\$name").Hash -ne $hash) { throw 'Checksum ISO Ubuntu tidak cocok.' }
+          "ISO=D:\iso\$name" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Uji TC-INS-01
+        shell: powershell
+        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -OnlyUbuntu
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: uji-hyperv
+          path: deploy/test/windows/out/
+          if-no-files-found: ignore
