@@ -101,8 +101,6 @@ users:
     ssh_authorized_keys: ['$key']
 autoinstall:
   version: 1
-  network:
-$(($network -split "`r?`n" | ForEach-Object { "    $_" }) -join "`n")
   storage:
     layout: {name: lvm, match: {size: largest}}
   identity: {hostname: panduarah, username: teknisi, password: '$hash'}
@@ -125,11 +123,25 @@ function Install-Ubuntu {
   }
   Say "Installer Ubuntu menyala ($seconds detik)"
   Save-VmScreen '02-installer-ubuntu'
-  [void] (Wait-Until 'Partisi LVM dibuat installer' 900 {
-      Send-VmText 'yes'
-      Start-Sleep -Seconds 12
-      [int] (@(Invoke-Ssh $Installer 'lsblk -no TYPE | grep -c lvm || true') | Select-Object -Last 1) -gt 0
-    })
+  try {
+    [void] (Wait-Until 'Partisi LVM dibuat installer' 420 {
+        Send-VmText 'yes'
+        Start-Sleep -Seconds 12
+        [int] (@(Invoke-Ssh $Installer 'lsblk -no TYPE | grep -c lvm || true' 60) | Select-Object -Last 1) -gt 0
+      })
+  } catch {
+    Save-VmScreen 'layar-terakhir'
+    Invoke-VmScript $Installer '02-installer-macet' -AllowFailure -Script @'
+date
+sudo tail -n 60 /var/log/installer/subiquity-server-debug.log
+ps -eo pid,ppid,etimes,args --sort=pid | grep -v '\[' | tail -n 50
+systemctl list-jobs
+networkctl status eth0 --no-pager
+ip -4 addr; ip route; resolvectl dns
+curl -sS -m 10 -o /dev/null -w '%{http_code}\n' http://archive.ubuntu.com/ubuntu/
+'@ | Out-Host
+    throw
+  }
   Save-VmScreen '02-installer-berjalan'
   Invoke-Ssh $Installer 'cat /proc/sys/kernel/random/boot_id; lsblk' | Out-Host
 
