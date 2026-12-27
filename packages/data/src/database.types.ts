@@ -96,6 +96,7 @@ export type Database = {
           details: NonNullable<Json>;
           id: string;
           kind: string;
+          retry_at: string;
           sent_at: string | null;
           user_id: string;
         };
@@ -105,6 +106,7 @@ export type Database = {
           details?: NonNullable<Json>;
           id?: string;
           kind: string;
+          retry_at?: string;
           sent_at?: string | null;
           user_id: string;
         };
@@ -113,6 +115,7 @@ export type Database = {
           details?: NonNullable<Json>;
           id?: string;
           kind?: string;
+          retry_at?: string;
           sent_at?: string | null;
           user_id?: string;
         };
