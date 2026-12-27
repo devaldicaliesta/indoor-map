@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-perangkat-ios-${{ github.ref }}
+  group: uji-perangkat-ios2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -120,7 +120,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15 }
+          - { ios: '15.2', perangkat: iPhone 8, runner: macos-15 }
+          - { ios: '15.5', perangkat: iPhone 8, runner: macos-26 }
+          - { ios: '18.6', perangkat: iPhone SE (3rd generation), runner: macos-15-intel }
           - { ios: '26.5', perangkat: iPhone 17, runner: macos-26 }
     name: visitor-ios (${{ matrix.ios }})
     runs-on: ${{ matrix.runner }}

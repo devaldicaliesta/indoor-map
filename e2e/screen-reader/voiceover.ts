@@ -29,7 +29,6 @@ repeat
   delay 0.05
 end repeat`;
 
-/** VoiceOver macOS lewat AppleScript; ucapan dibaca dari "last phrase" yang dipantau terus. */
 export class VoiceOver implements ScreenReader {
   readonly name = 'voiceover-safari';
   private readonly phrases: Utterance[] = [];

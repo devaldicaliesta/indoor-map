@@ -2,7 +2,10 @@ export function drawTriangles() {
   const canvas = document.querySelector('canvas');
   const gl = canvas?.getContext('webgl2', { antialias: false, depth: true, stencil: true });
   const report = (data: object) =>
-    fetch('/lapor', { method: 'POST', body: JSON.stringify({ agent: navigator.userAgent, ...data }) });
+    fetch('/lapor', {
+      method: 'POST',
+      body: JSON.stringify({ agent: navigator.userAgent, ...data }),
+    });
   if (!gl) {
     report({ frames: 0 });
     return;

@@ -108,7 +108,8 @@ jobs:
           curl.exe -sSfL -o $installer "https://github.com/nvaccess/nvda/releases/download/release-$env:NVDA_VERSION/nvda_$env:NVDA_VERSION.exe"
           if ((Get-FileHash $installer).Hash -ne $env:NVDA_SHA256) { throw 'Checksum NVDA tidak cocok' }
           Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$($env:NVDA_HOME -replace '/', '\')" -Wait
-          (Get-Item "$env:NVDA_HOME\nvda.exe").VersionInfo.ProductVersion
+          (Get-Item "$env:NVDA_HOME\nvda.exe", 'C:\Program Files\Google\Chrome\Application\chrome.exe', 'C:\Program Files\Mozilla Firefox\firefox.exe').VersionInfo |
+            Format-Table ProductName, ProductVersion
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -135,7 +136,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # VM macOS 26 tidak menggambar isi halaman Safari (fotonya kosong); macOS 15 menggambarnya.
         runner: [macos-latest, macos-15]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -147,11 +147,11 @@ jobs:
         with:
           name: bekal
           path: bekal
-      # Izin AppleScript dan aksesibilitas untuk VoiceOver di VM runner sekali pakai.
       - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
       - name: Safari berbahasa Indonesia, Tab ke semua kontrol
         run: |
           sw_vers
+          defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString
           defaults write com.apple.Safari AppleLanguages -array id-ID
           defaults write -g AppleKeyboardUIMode -int 3
       - uses: pnpm/action-setup@v6

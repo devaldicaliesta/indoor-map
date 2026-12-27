@@ -6,6 +6,7 @@ export interface PageReport {
   message?: string;
   steps?: string[];
   time?: number;
+  layout?: { page: number; view: number; searchHeight: number };
 }
 
 export async function pageFlow({ device, load }: Scenario) {
@@ -49,17 +50,22 @@ export async function pageFlow({ device, load }: Scenario) {
     [...document.querySelectorAll<HTMLElement>('[aria-label="Langkah rute"] li')].map((li) =>
       li.innerText.trim(),
     );
-  const mapReady = () => until('peta', () => map()?.dataset.ready === 'true');
+  const field = () => document.querySelector<HTMLInputElement>('input[type="search"]');
+  const params = new URLSearchParams(location.search);
+  const textMode = params.has('teks');
+  if (textMode) localStorage.setItem('panduarah.textMode', '1');
+  else localStorage.removeItem('panduarah.textMode');
+  const ready = () =>
+    textMode ? until('kolom cari', field) : until('peta', () => map()?.dataset.ready === 'true');
   const skipTour = async () => {
     const skip = await until('tur kunjungan pertama', () => button('Lewati'), 30_000);
     skip.click();
     await until('tur tertutup', () => !document.querySelector('.driver-popover'), 10_000);
   };
 
-  const params = new URLSearchParams(location.search);
   try {
     if (location.pathname.includes(load.venueId)) {
-      await mapReady();
+      await ready();
       const time = Math.round(performance.now());
       if (!params.has('loc')) {
         await until('service worker', () => navigator.serviceWorker?.controller, 60_000);
@@ -76,15 +82,18 @@ export async function pageFlow({ device, load }: Scenario) {
       return;
     }
     if (!location.pathname.includes(device.venueId)) return;
-    await mapReady();
+    await ready();
     const time = Math.round(performance.now());
-    await until('tur kunjungan pertama', () => button('Lewati'), 30_000);
-    await report('01-peta-dan-tur', { time });
-    await skipTour();
-    await report('02-peta');
-    const search = await until('kolom cari', () =>
-      document.querySelector<HTMLInputElement>('input[type="search"]'),
-    );
+    if (textMode) {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      if (button('Lewati')) await skipTour();
+    } else {
+      await until('tur kunjungan pertama', () => button('Lewati'), 30_000);
+      await report('01-peta-dan-tur', { time });
+      await skipTour();
+      await report('02-peta');
+    }
+    const search = await until('kolom cari', field);
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
       search,
       device.query,
@@ -93,11 +102,21 @@ export async function pageFlow({ device, load }: Scenario) {
     const result = await until('hasil cari', () =>
       document.querySelector<HTMLElement>('#search-results li button'),
     );
-    await report('03-hasil-cari');
+    await report(textMode ? '11-teks-hasil-cari' : '03-hasil-cari', {
+      layout: {
+        page: document.documentElement.scrollWidth,
+        view: innerWidth,
+        searchHeight: Math.round(search.getBoundingClientRect().height),
+      },
+    });
     result.click();
     (await until('tombol rute', () => button('Rute ke sini'))).click();
     await until('langkah rute', () => steps().length);
-    await report('04-rute', { steps: steps() });
+    await report(textMode ? '12-teks-rute' : '04-rute', { steps: steps() });
+    if (textMode) {
+      await report('selesai', { time });
+      return;
+    }
     (await until('tutup rute', () => button('Tutup rute'))).click();
     const floors = await until('pemilih lantai', () =>
       document.querySelector('fieldset[aria-label="Lantai"]'),

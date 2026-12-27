@@ -24,6 +24,7 @@ export const save = (name: string, content: Buffer | string) => {
 
 export async function photo(browser: Browser, name: string) {
   const android = /android/i.test(browser.info.platformName);
+  if (android) await new Promise((resolve) => setTimeout(resolve, 4_000));
   const image = android
     ? execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 })
     : await browser.screenshot();

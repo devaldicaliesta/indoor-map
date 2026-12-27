@@ -42,7 +42,6 @@ export const spokenText = (heard: readonly Utterance[]) =>
     .filter((text) => !HINT.test(text))
     .join(' | ');
 
-/** Mencatat setiap tindakan pengguna beserta ucapan pembaca layar sesudahnya. */
 export class Session {
   private seen = 0;
   private readonly transcript: string;
@@ -124,7 +123,6 @@ export class Session {
   }
 }
 
-/** Potongan pertama yang tidak dibacakan setelah potongan sebelumnya; `null` bila semua berurutan. */
 export function firstMissing(heard: readonly Utterance[], expected: readonly string[]) {
   const text = plain(spokenText(heard));
   let from = 0;

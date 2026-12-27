@@ -49,12 +49,7 @@ test('TC-NVX-09: mode teks dibacakan benar dan berurutan', async () => {
       ? opened
       : await session.pressUntil('tab', 'Cari lokasi', 12);
     expect.soft(plain(spokenText(field)), 'peran kolom cari').toMatch(/search|cari|edit/);
-    const typed = await session.act(
-      `ketik "${query}"`,
-      () => reader.type(query),
-      undefined,
-      count,
-    );
+    const typed = await session.act(`ketik "${query}"`, () => reader.type(query), undefined, count);
     says(typed, count, 'jumlah hasil diumumkan');
     await session.screenshot('03-hasil');
 

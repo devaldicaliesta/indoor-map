@@ -16,7 +16,6 @@ const fromRepr = (text: string) =>
     .replace(/\\[nrt]/g, ' ')
     .replace(/\\(.)/g, '$1');
 
-/** Ucapan dari log NVDA tingkat input/output: `Speaking [LangChangeCommand ('id'), 'Rute', …]`. */
 export function parseNvdaSpeech(log: string): Utterance[] {
   return [...log.matchAll(/^Speaking (\[.*\])\r?$/gm)].flatMap(([, sequence = '']) => {
     const strings: string[] = [];
@@ -49,7 +48,6 @@ const BROWSERS: Record<string, { path: string; process: string }> = {
   firefox: { path: 'C:/Program Files/Mozilla Firefox/firefox.exe', process: 'firefox' },
 };
 
-/** NVDA portabel resmi, dikendalikan dengan tombol Windows sungguhan. */
 export class Nvda implements ScreenReader {
   readonly name: string;
   private readonly home = process.env.NVDA_HOME ?? 'C:/nvda';

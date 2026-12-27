@@ -25,7 +25,7 @@ function photoOf(udid: string, name: string) {
   save(`${name}.png`, readFileSync('/tmp/simulator.png'));
 }
 
-test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async ({}, info) => {
+test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async () => {
   test.setTimeout(5 * 60_000);
   const udid = required('DEVICE_UDID');
   let report = '';
@@ -48,7 +48,10 @@ test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async ({}, info
       .not.toBe('')
       .catch(() => undefined);
     photoOf(udid, '00-webgl-sederhana');
-    info.annotations.push({ type: 'webgl', description: `dibuka ${opened} kali: ${report}` });
+    test.info().annotations.push({
+      type: 'webgl',
+      description: `dibuka ${opened} kali: ${report}`,
+    });
     expect(JSON.parse(report || '{}')).toMatchObject({ frames: 120, pixel: [0, 0, 255, 255] });
   } finally {
     server.close();
@@ -56,12 +59,8 @@ test('Pembanding: halaman WebGL2 sederhana di Safari simulator', async ({}, info
   }
 });
 
-test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', async () => {
-  test.setTimeout(30 * 60_000);
-  const udid = required('DEVICE_UDID');
-  const { device, load } = scenario();
+async function serveVisitor(udid: string) {
   const reports: PageReport[] = [];
-  const photo = (name: string) => photoOf(udid, name);
   const { server, listen } = createAppServer({
     mode: 'putar',
     dist: required('PERF_VISITOR_DIST'),
@@ -73,7 +72,7 @@ test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', a
         const report = JSON.parse(body) as PageReport;
         if (/^\d\d-|gagal/.test(report.name)) {
           await new Promise((resolve) => setTimeout(resolve, 2_000));
-          photo(report.name);
+          photoOf(udid, report.name);
         }
         reports.push(report);
       },
@@ -85,39 +84,71 @@ test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', a
     simctl('openurl', udid, `http://localhost:${PORT}${path}`);
     const last = () => reports.find((r) => r.name === 'selesai' || r.name === 'gagal');
     await expect
-      .poll(last, { timeout: 300_000, intervals: [500] })
+      .poll(last, { timeout: 180_000, intervals: [500] })
       .toBeTruthy()
       .catch((error) => {
-        photo('tanpa-laporan');
+        photoOf(udid, 'tanpa-laporan');
         throw error;
       });
     expect(last(), JSON.stringify(last())).toMatchObject({ name: 'selesai', errors: [] });
     return [...reports];
   };
+  const close = () => {
+    server.close();
+    server.closeAllConnections();
+  };
+  return { visit, close };
+}
 
+async function measure(visit: (path: string) => Promise<PageReport[]>, mode: '' | '&teks=1') {
+  const { load } = scenario();
+  const repeat: number[] = [];
+  const route: number[] = [];
+  for (let run = 0; run < RUNS; run++) {
+    const base = `/v/${load.venueId}?lang=id${mode}&run=${run}`;
+    await visit(base);
+    repeat.push((await visit(`${base}b`)).at(-1)?.time ?? Number.NaN);
+    const opened = await visit(`${base}c&o=${load.originCode}&loc=${load.targetLocationId}`);
+    expect(opened.at(-1)?.steps).toHaveLength(load.steps);
+    route.push(opened.at(-1)?.time ?? Number.NaN);
+  }
+  return {
+    perangkat: process.env.DEVICE_LABEL ?? 'simulator',
+    jaringan: 'server di mesin yang sama, tanpa pembatasan',
+    kunjunganUlangMs: { runs: repeat, median: median(repeat) },
+    ruteMs: { runs: route, median: median(route) },
+  };
+}
+
+test('Visitor mode teks di Safari simulator: cari, rute, dan waktu', async () => {
+  test.setTimeout(20 * 60_000);
+  const { device } = scenario();
+  const { visit, close } = await serveVisitor(required('DEVICE_UDID'));
+  try {
+    const flow = await visit(`/v/${device.venueId}?o=${device.originCode}&lang=id&teks=1`);
+    const layout = flow.find((r) => r.name === '11-teks-hasil-cari')?.layout;
+    expect(layout?.page, 'tanpa geser horizontal').toBeLessThanOrEqual(layout?.view ?? 0);
+    expect(layout?.searchHeight, 'target sentuh kolom cari').toBeGreaterThanOrEqual(44);
+    expect(flow.find((r) => r.name === '12-teks-rute')?.steps).toEqual(device.route.steps);
+    const result = await measure(visit, '&teks=1');
+    save('waktu-mode-teks.json', `${JSON.stringify(result, null, 2)}\n`);
+  } finally {
+    close();
+  }
+});
+
+test('Visitor di Safari simulator: peta, cari, rute, ganti lantai, dan waktu', async () => {
+  test.skip(process.env.SIMULATOR_MAP === 'tidak', 'GPU virtual runner tidak bisa menggambar peta');
+  test.setTimeout(20 * 60_000);
+  const { device } = scenario();
+  const { visit, close } = await serveVisitor(required('DEVICE_UDID'));
   try {
     const flow = await visit(`/v/${device.venueId}?o=${device.originCode}&lang=id`);
     expect(flow.find((r) => r.name === '04-rute')?.steps).toEqual(device.route.steps);
-    const repeat: number[] = [];
-    const route: number[] = [];
-    for (let run = 0; run < RUNS; run++) {
-      const base = `/v/${load.venueId}?lang=id&run=${run}`;
-      await visit(base);
-      repeat.push((await visit(`${base}b`)).at(-1)?.time ?? Number.NaN);
-      const opened = await visit(`${base}c&o=${load.originCode}&loc=${load.targetLocationId}`);
-      expect(opened.at(-1)?.steps).toHaveLength(load.steps);
-      route.push(opened.at(-1)?.time ?? Number.NaN);
-    }
-    const result = {
-      perangkat: process.env.DEVICE_LABEL ?? 'simulator',
-      jaringan: 'server di mesin yang sama, tanpa pembatasan',
-      muatAwalVenueKecilMs: flow.find((r) => r.name === '01-peta-dan-tur')?.time,
-      kunjunganUlangMs: { runs: repeat, median: median(repeat) },
-      ruteMs: { runs: route, median: median(route) },
-    };
+    const muatAwalVenueKecilMs = flow.find((r) => r.name === '01-peta-dan-tur')?.time;
+    const result = { muatAwalVenueKecilMs, ...(await measure(visit, '')) };
     save('waktu.json', `${JSON.stringify(result, null, 2)}\n`);
   } finally {
-    server.close();
-    server.closeAllConnections();
+    close();
   }
 });
