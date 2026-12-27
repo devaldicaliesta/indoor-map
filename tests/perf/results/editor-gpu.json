@@ -1,0 +1,15 @@
+{
+  "mode": "gpu",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "switchTo1000Ms": [110, 78, 75, 78, 75, 61, 92, 78, 62, 78],
+  "switchTo1000Median": 78,
+  "switchSmallMedian": 44,
+  "editorLoadMs": 1021,
+  "panFps": [60.4, 60, 59.8, 59.8, 60],
+  "moveFps": [60, 60.4, 60.2],
+  "emptyFps": [60.5, 59.8, 59.9, 60.2, 60.2],
+  "panMedian": 60,
+  "moveMedian": 60.2,
+  "emptyMedian": 60.2,
+  "ratio": 1
+}

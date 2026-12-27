@@ -71,6 +71,7 @@ export function MapPreview({
     const instance = createMap(container.current, {
       center: sample.venue.center as [number, number],
       zoom: 18,
+      fadeDuration: 0,
     });
     instance.on('rotate', () => setBearing(instance.getBearing()));
     instance.once('load', () => {
