@@ -822,4 +822,6 @@ Start-ScheduledTask -TaskPath '\PanduArah\' -TaskName 'Mulai'
 | Layanan mati setelah restart | Riwayat tugas **Mulai** di Task Scheduler; password akun layanan berubah (daftarkan ulang dengan `install.ps1`, aman dijalankan ulang) |
 | Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan dijalankan lagi paling lama satu menit setelah berhenti; jangan jalankan `wsl --shutdown` di server produksi selain untuk menyalin `ext4.vhdx` |
 | `restore.ps1` menolak share atau drive jaringan | Akun yang menjalankan skrip harus bisa membaca folder itu: `Get-ChildItem \\nas\backup\panduarah` |
+| Backup terakhir hilang dari Kesehatan sistem setelah `restore.ps1` atau `rollback.ps1` | Wajar: riwayatnya ikut kembali ke saat backup dibuat, dan terisi lagi setelah backup berikutnya. Berkas backup tetap ada di `/opt/panduarah/backups` |
+| `install.ps1`: "Port sudah dipakai program lain" | Matikan program yang disebut (biasanya IIS), lalu jalankan perintah yang sama lagi |
 | Disk penuh | `ext4.vhdx` tumbuh sendiri sampai 1 TB; periksa sisa disk `C:` dan `df -h` di distro |

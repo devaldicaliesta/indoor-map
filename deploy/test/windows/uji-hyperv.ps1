@@ -34,10 +34,12 @@ function Get-VmObject([string] $Class) {
   return Get-CimAssociatedInstance -InputObject $system -ResultClassName $Class
 }
 
-function Send-VmText([string] $Text) {
+function Send-VmLine([string] $Letters) {
   $keyboard = Get-VmObject 'Msvm_Keyboard'
-  if ($Text) { Invoke-CimMethod -InputObject $keyboard -MethodName TypeText -Arguments @{ asciiText = $Text } | Out-Null }
-  Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = [uint32] 13 } | Out-Null
+  foreach ($key in ($Letters.ToUpperInvariant() + "`r").ToCharArray()) {
+    Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = [uint32] $key } | Out-Null
+    Start-Sleep -Milliseconds 100
+  }
 }
 
 function Save-VmScreen([string] $Name) {
@@ -111,7 +113,7 @@ function Install-Ubuntu {
   $watch = [Diagnostics.Stopwatch]::StartNew()
   $seconds = Wait-Until 'Ubuntu terpasang dan SSH teknisi tersambung' 2100 {
     Save-VmScreen ('02-installer-menit-{0:00}' -f [int] $watch.Elapsed.TotalMinutes)
-    if ($watch.Elapsed.TotalSeconds -lt 150) { Send-VmText '' } elseif ($watch.Elapsed.TotalSeconds -lt 300) { Send-VmText 'yes' }
+    if ($watch.Elapsed.TotalSeconds -lt 150) { Send-VmLine '' } elseif ($watch.Elapsed.TotalSeconds -lt 300) { Send-VmLine 'yes' }
     Start-Sleep -Seconds 20
     Test-Ssh $Technician
   }
