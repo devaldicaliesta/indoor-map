@@ -65,7 +65,7 @@ const lifecycle = async () =>
 
 // T-614b + T-615a dalam satu berkas berurutan: verifikasi, kapasitas, dan siklus hidup berbagi
 // slot trial bersama, jadi tidak boleh berjalan paralel. Klik tautan verifikasi → ruang kerja
-// siap pakai (FR-HT-02, NFR-HT-01 ≤ 60 detik) → pengingat → terkunci → antrean → dihapus.
+// siap pakai (≤ 60 detik) → pengingat → terkunci → antrean → dihapus.
 describe.runIf(url && serviceKey && mailpit)(
   'trial ter-hosting: verifikasi dan siklus hidup',
   () => {

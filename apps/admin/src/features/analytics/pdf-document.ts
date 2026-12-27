@@ -2,6 +2,7 @@ import { pdfString } from '../origin-points/qr-print';
 
 const MM = 72 / 25.4;
 const A4 = { width: 210 * MM, height: 297 * MM };
+export const A4_LANDSCAPE = { width: A4.height, height: A4.width };
 const MARGIN = 18 * MM;
 const LINE = 15;
 const SIZE = 10;
@@ -22,6 +23,10 @@ export interface PdfLine {
   cells?: readonly (string | number)[];
   /** Lebar setiap kolom (pt). */
   cellWidth?: number;
+  boldCells?: boolean;
+  columns?: readonly { x: number; text: string }[];
+  keep?: number;
+  head?: readonly PdfLine[];
 }
 
 export const truncate = (text: string, max = MAX_LABEL) =>
@@ -31,40 +36,47 @@ function textOp(font: 'F1' | 'F2', x: number, y: number, text: string): string {
   return `BT /${font} ${SIZE} Tf ${fixed(x)} ${fixed(y)} Td ${pdfString(text)} Tj ET`;
 }
 
-function cellOps(line: PdfLine, y: number): string[] {
+function cellOps(line: PdfLine, y: number, pageWidth: number): string[] {
   const cells = line.cells ?? [];
   const width = line.cellWidth ?? 60;
   return cells.map((cell, i) => {
     const text = String(cell);
-    const right = A4.width - MARGIN - (cells.length - 1 - i) * width;
+    const right = pageWidth - MARGIN - (cells.length - 1 - i) * width;
     const textWidth = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0) * (SIZE / 1000);
-    return textOp('F1', right - textWidth, y, text);
+    return textOp(line.boldCells ? 'F2' : 'F1', right - textWidth, y, text);
   });
 }
 
-function pages(all: readonly PdfLine[]): string[] {
+function pages(all: readonly PdfLine[], page: typeof A4): string[] {
   const streams: string[] = [];
   let ops: string[] = [];
-  let y = A4.height - MARGIN;
+  let y = page.height - MARGIN;
   const flush = () => {
     streams.push(ops.join('\n'));
     ops = [];
-    y = A4.height - MARGIN;
+    y = page.height - MARGIN;
+  };
+  const draw = (line: PdfLine) => {
+    y -= LINE + (line.gap ?? 0);
+    const font = line.bold ? 'F2' : 'F1';
+    if (line.text) ops.push(textOp(font, MARGIN, y, line.text));
+    for (const { x, text } of line.columns ?? []) ops.push(textOp(font, MARGIN + x, y, text));
+    ops.push(...cellOps(line, y, page.width));
   };
   for (const line of all) {
-    const height = LINE + (line.gap ?? 0);
-    if (y - height < MARGIN) flush();
-    y -= height;
-    if (line.text) ops.push(textOp(line.bold ? 'F2' : 'F1', MARGIN, y, line.text));
-    ops.push(...cellOps(line, y));
+    if (y - LINE * (line.keep ?? 1) - (line.gap ?? 0) < MARGIN) {
+      flush();
+      line.head?.forEach(draw);
+    }
+    draw(line);
   }
   if (ops.length) flush();
   return streams;
 }
 
 /** PDF A4 berisi baris teks dengan kolom angka; Helvetica bawaan, tanpa pustaka tambahan. */
-export function pdfDocument(lines: readonly PdfLine[]): string {
-  const streams = pages(lines);
+export function pdfDocument(lines: readonly PdfLine[], page = A4): string {
+  const streams = pages(lines, page);
   const first = 5;
   const kids = streams.map((_, i) => `${first + i * 2} 0 R`).join(' ');
   const objects = [
@@ -73,7 +85,7 @@ export function pdfDocument(lines: readonly PdfLine[]): string {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
     ...streams.flatMap((stream, i) => [
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fixed(A4.width)} ${fixed(A4.height)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${first + i * 2 + 1} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fixed(page.width)} ${fixed(page.height)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${first + i * 2 + 1} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     ]),
   ];

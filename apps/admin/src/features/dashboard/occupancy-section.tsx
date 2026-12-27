@@ -1,5 +1,4 @@
 import {
-  OCCUPANCY_NOTE,
   OCCUPANCY_STATE_LABELS,
   type OccupancyBuilding,
   type OccupancyReport,
@@ -11,39 +10,25 @@ import {
 import { Button, Skeleton, StatusDot } from '@indoor/ui';
 import { DownloadIcon } from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
-import { number, saveCsv } from '../analytics/analytics-shared';
+import { saveCsv, savePdf } from '../analytics/analytics-shared';
 import { useLatestSnapshot } from '../analytics/queries';
-
-const area = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
-const pct = (value: number | null) => (value === null ? '–' : `${area.format(value)}%`);
-const m2 = (value: number) => `${area.format(value)} m²`;
-
-const FLOOR_HEAD = [
-  'Lantai',
-  'Unit',
-  'Terisi',
-  'Segera buka',
-  'Kosong',
-  'Renovasi',
-  'Luas total',
-  'Luas terisi',
-  'Luas kosong',
-  'Okupansi',
-];
+import {
+  BUILDING_TOTAL,
+  buildingText,
+  FLOOR_HEAD,
+  FREE_UNIT_HEAD,
+  freeUnitsText,
+  m2,
+  NO_FREE_UNITS,
+  pct,
+  sourceText,
+  totalsCells,
+  totalText,
+} from './occupancy-format';
+import { occupancyPdf } from './occupancy-pdf';
 
 function TotalsCells({ totals }: { totals: OccupancyTotals }) {
-  const cells = [
-    number.format(totals.units),
-    number.format(totals.occupiedUnits),
-    number.format(totals.comingSoonUnits),
-    number.format(totals.vacantUnits),
-    number.format(totals.renovationUnits),
-    m2(totals.areaM2),
-    m2(totals.occupiedAreaM2),
-    m2(totals.vacantAreaM2),
-    pct(totals.occupancyPct),
-  ];
-  return cells.map((cell, i) => (
+  return totalsCells(totals).map((cell, i) => (
     <td key={FLOOR_HEAD[i + 1]} className="h-10 text-right font-mono tabular-nums">
       {cell}
     </td>
@@ -54,10 +39,7 @@ function BuildingTable({ building }: { building: OccupancyBuilding }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm" data-testid="occupancy-floors">
-        <caption className="pb-1 text-left font-bold">
-          {building.name}: {pct(building.occupancyPct)} luas terisi ·{' '}
-          {number.format(building.occupiedUnits)} dari {number.format(building.units)} unit
-        </caption>
+        <caption className="pb-1 text-left font-bold">{buildingText(building)}</caption>
         <thead>
           <tr className="text-ink-muted">
             {FLOOR_HEAD.map((label, i) => (
@@ -82,7 +64,7 @@ function BuildingTable({ building }: { building: OccupancyBuilding }) {
           ))}
           <tr className="border-line border-t font-bold">
             <th scope="row" className="h-10 text-left">
-              Total gedung
+              {BUILDING_TOTAL}
             </th>
             <TotalsCells totals={building} />
           </tr>
@@ -96,16 +78,14 @@ function FreeUnits({ report }: { report: OccupancyReport }) {
   const units = report.freeUnits;
   return (
     <details className="border-line border-t pt-2">
-      <summary className="cursor-pointer font-bold">
-        Unit tidak terisi ({number.format(units.length)})
-      </summary>
+      <summary className="cursor-pointer font-bold">{freeUnitsText(report)}</summary>
       {units.length ? (
         <div className="mt-2 max-h-80 overflow-auto">
           <table className="w-full text-sm" data-testid="occupancy-free-units">
             <caption className="sr-only">Unit kosong dan unit renovasi</caption>
             <thead className="sticky top-0 bg-surface">
               <tr className="text-ink-muted">
-                {['Kode unit', 'Nama unit', 'Gedung', 'Lantai', 'Status'].map((label) => (
+                {FREE_UNIT_HEAD.map((label) => (
                   <th key={label} scope="col" className="py-1 text-left font-normal">
                     {label}
                   </th>
@@ -136,38 +116,34 @@ function FreeUnits({ report }: { report: OccupancyReport }) {
           </table>
         </div>
       ) : (
-        <p className="mt-2 text-ink-muted text-sm">Semua unit di versi terbit sudah terisi.</p>
+        <p className="mt-2 text-ink-muted text-sm">{NO_FREE_UNITS}</p>
       )}
     </details>
   );
 }
 
 function Body({ report, venueName }: { report: OccupancyReport; venueName: string }) {
+  const file = `okupansi-v${report.version}`;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="text-ink-muted text-sm">
-          Dari versi terbit v{report.version}. {OCCUPANCY_NOTE}
-          {report.unitsWithoutArea
-            ? ` ${number.format(report.unitsWithoutArea)} unit belum punya luas (bukan poligon).`
-            : ''}
-        </p>
-        <Button
-          size="sm"
-          onClick={() =>
-            saveCsv(occupancyCsv(report, venueName), `okupansi-v${report.version}.csv`)
-          }
-        >
-          <DownloadIcon aria-hidden="true" strokeWidth={1.75} />
-          Export CSV
-        </Button>
+        <p className="text-ink-muted text-sm">{sourceText(report)}</p>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => saveCsv(occupancyCsv(report, venueName), `${file}.csv`)}>
+            <DownloadIcon aria-hidden="true" strokeWidth={1.75} />
+            Export CSV
+          </Button>
+          <Button size="sm" onClick={() => savePdf(occupancyPdf(report, venueName), `${file}.pdf`)}>
+            <DownloadIcon aria-hidden="true" strokeWidth={1.75} />
+            Export PDF
+          </Button>
+        </div>
       </div>
       <p className="text-sm" data-testid="occupancy-total">
         <span className="font-bold font-mono text-2xl tabular-nums">
           {pct(report.total.occupancyPct)}
         </span>{' '}
-        luas terisi · {number.format(report.total.occupiedUnits)} dari{' '}
-        {number.format(report.total.units)} unit · {m2(report.total.vacantAreaM2)} kosong
+        {totalText(report.total)}
       </p>
       {report.buildings.map((building) => (
         <BuildingTable key={building.buildingId ?? 'outdoor'} building={building} />

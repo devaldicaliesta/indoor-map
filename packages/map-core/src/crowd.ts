@@ -24,7 +24,7 @@ export interface CrowdOptions {
   /** Batas orang per lantai (bawaan 40). */
   maxPerFloor?: number;
   /**
-   * Ruang tempat orang berdiri di dalamnya (zona festival, toko, ruang tunggu); ruang kecil
+   * Ruang tempat orang berdiri di dalamnya (zona festival, unit, ruang tunggu); ruang kecil
    * kadang kosong, ruang luas berisi beberapa orang.
    */
   areas?: readonly CrowdArea[];
@@ -48,7 +48,7 @@ export interface CrowdPerson {
   from: number;
   to: number;
   along: number;
-  /** Detik berhenti tersisa (melihat-lihat di depan toko, menunggu). */
+  /** Detik berhenti tersisa (melihat-lihat di depan lokasi, menunggu). */
   pause: number;
   /** Sedang di dalam lift atau tangga: tidak digambar sampai `pause` habis. */
   away: boolean;

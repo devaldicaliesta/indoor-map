@@ -32,6 +32,24 @@ Tanggal: 2026-10-05. Cara mengulang: `tests/perf/README.md`. Angka mentah: `test
 | NFR-COMP-01/02 browser dan perangkat | Lihat bagian Matriks browser | Lulus, dengan catatan |
 | NFR-USE-01 axe tanpa pelanggaran serius | 0 pelanggaran di 15 halaman | Lulus setelah perbaikan |
 
+## Perangkat ber-GPU (2026-12-27)
+
+Menutup catatan T-104 dan T-108 yang sebelumnya hanya diukur dengan SwiftShader. Laptop Windows 11,
+Ryzen 7 7735HS, NVIDIA GeForce RTX 3050 6 GB (ANGLE Direct3D 11), Chromium Playwright 1.65.1 mode
+headless baru, 1440 × 900. Data: lantai padat dari `seed.setup.ts`. Angka mentah:
+`tests/perf/results/editor-gpu.json`.
+
+| Ukuran | Hasil | Target |
+| --- | --- | --- |
+| Ganti ke lantai 1.000 fitur (`/_map`, sampai peta diam) | median 78 ms (61–110 ms, 10 kali) | < 100 ms (T-104) |
+| Geser peta di editor, 1.000 fitur | 60 fps, sama dengan lantai kosong (60 fps) | > 35% lantai kosong (T-108) |
+| Geser fitur terpilih | 60 fps | – |
+| Buka editor lantai 1.000 fitur | 1,0 s | – |
+
+60 fps adalah batas layar, jadi kemampuan sebenarnya bisa lebih tinggi. `/_map` kini memakai
+`fadeDuration: 0` seperti editor; tanpa itu setiap ganti lantai tercatat ±300 ms lebih lama karena
+animasi pudar label, berapa pun jumlah fiturnya.
+
 ## Perbaikan di task ini
 
 1. **Index foreign key graf** (migrasi `0033_graph_fk_indexes`). Menghapus venue besar butuh

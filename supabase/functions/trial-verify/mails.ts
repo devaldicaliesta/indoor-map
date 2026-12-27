@@ -83,7 +83,7 @@ export function queuedMail(request: TrialRequest) {
   );
 }
 
-/** Hari ke-14: trial berakhir 3 hari lagi (FR-HT-08). */
+/** Hari ke-14: trial berakhir 3 hari lagi. */
 export function reminderMail(request: TrialRequest, endsAt: string, admin: string) {
   const en = request.language === 'en';
   const until = dateOf(endsAt, en);
@@ -107,7 +107,7 @@ export function reminderMail(request: TrialRequest, endsAt: string, admin: strin
   );
 }
 
-/** Hari ke-17: trial berakhir dan terkunci (FR-HT-09); dihapus `deleteAt` (FR-HT-10). */
+/** Hari ke-17: trial berakhir dan terkunci; dihapus pada `deleteAt`. */
 export function endedMail(request: TrialRequest, deleteAt: string) {
   const en = request.language === 'en';
   const removal = dateOf(deleteAt, en);

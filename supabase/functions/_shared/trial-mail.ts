@@ -1,5 +1,5 @@
 // Email trial ter-hosting (`trial-request`, `trial-verify`): SMTP dari rahasia lingkungan server
-// vendor (mis. App Password Gmail), tidak di repo. NFR-HT-05: ≤ 500 email per hari.
+// vendor (mis. App Password Gmail), tidak di repo. Batasnya ≤ 500 email per hari.
 //   TRIAL_SMTP_HOST, TRIAL_SMTP_PORT, TRIAL_SMTP_USERNAME, TRIAL_SMTP_PASSWORD, TRIAL_SMTP_FROM,
 //   TRIAL_VENDOR_EMAIL (bawaan panduarahid@gmail.com)
 import { escapeHtml, VENDOR_EMAIL } from './email-layout.ts';

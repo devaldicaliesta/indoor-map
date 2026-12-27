@@ -231,7 +231,7 @@ export const OPENAPI = {
               example: {
                 locations: [
                   {
-                    code: 'POLI-01',
+                    code: 'LOK-01',
                     status: 'active',
                     hours: {
                       weekly: {

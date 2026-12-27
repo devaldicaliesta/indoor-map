@@ -3,8 +3,9 @@
 ## Alur gabungan
 
 `tests/license/f2/F2.3-alur-gabungan.spec.ts`, dijalankan 2026-12-22 di Supabase lokal dengan layanan
-`cad-converter`: lulus 3 kali berturut-turut tanpa retry. Di CI spec ini dilewati karena
-`VITE_CAD_CONVERTER_URL` tidak diatur, sama seperti T-548.
+`cad-converter`: lulus 3 kali berturut-turut tanpa retry. Diulang 2026-12-27 setelah
+ketergantungan waktunya diperbaiki (kunci edit dan kiriman analitik): lulus 3 kali berturut-turut.
+Di CI spec ini berjalan di job `license`, sama seperti T-548.
 
 | Berkas | Isi |
 | --- | --- |

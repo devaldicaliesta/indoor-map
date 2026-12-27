@@ -13,6 +13,7 @@ describe('kartu QR A6', () => {
   it('string PDF: kurung dan garis miring di-escape, Latin-1 oktal, selain itu "?"', () => {
     expect(pdfString('a (b) \\ c')).toBe('(a \\(b\\) \\\\ c)');
     expect(pdfString('Lobi · Café')).toBe('(Lobi \\267 Caf\\351)');
+    expect(pdfString('Ruang… – “A”')).toBe('(Ruang\\205 \\226 \\223A\\224)');
     expect(pdfString('塔')).toBe('(?)');
   });
 

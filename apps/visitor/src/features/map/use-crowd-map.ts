@@ -2,7 +2,7 @@ import type { Snapshot } from '@indoor/domain';
 import { type CrowdArea, type MapInstance, setCrowd } from '@indoor/map-core';
 import { useEffect, useMemo } from 'react';
 
-/** Ruang di lantai yang tampil sebagai tempat orang berdiri (toko, zona, ruang tunggu). */
+/** Ruang di lantai yang tampil sebagai tempat orang berdiri (unit, zona, ruang tunggu). */
 function crowdAreas(snapshot: Snapshot, floorIds: readonly string[]): CrowdArea[] {
   const visible = new Set(floorIds);
   return snapshot.features.features.flatMap((feature) => {

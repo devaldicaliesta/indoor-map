@@ -99,8 +99,8 @@ function MinimapSection({
     <div className="grid gap-3">
       <h3 className="font-bold">Minimap lokasi</h3>
       <p className="text-ink-muted text-sm">
-        Gambar peta yang diperbesar pada satu lokasi, untuk halaman website seperti profil poli atau
-        toko. Mengklik minimap membuka lokasi itu di Visitor. Lokasi harus ada di versi published.
+        Gambar peta yang diperbesar pada satu lokasi, misalnya untuk profil lokasi di website.
+        Mengklik minimap membuka lokasi itu di Visitor. Lokasi harus ada di versi published.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="grid gap-1">

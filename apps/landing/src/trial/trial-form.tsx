@@ -57,7 +57,7 @@ function Field({
   );
 }
 
-/** Form "Minta trial" (FR-HT-01): hasilnya email verifikasi, bukan akun langsung. */
+/** Form "Minta trial": hasilnya email verifikasi, bukan akun langsung. */
 export function TrialForm() {
   const { language } = useLanguage();
   const copy = TRIAL_COPY[language];

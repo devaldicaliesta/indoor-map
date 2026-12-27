@@ -33,7 +33,7 @@ export const DASHBOARD_TOUR: AdminTour = {
       target: 'dashboard-occupancy',
       title: 'Okupansi ruang',
       description:
-        'Unit dan luas yang terisi lokasi per gedung dan lantai, dari versi terbit terakhir. Unduh sebagai CSV untuk laporan pengelola gedung.',
+        'Unit dan luas yang terisi lokasi per gedung dan lantai, dari versi terbit terakhir. Unduh sebagai CSV atau PDF untuk laporan pengelola gedung.',
       side: 'top',
     },
     {

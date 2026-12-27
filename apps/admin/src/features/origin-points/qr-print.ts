@@ -19,19 +19,29 @@ const QR_SIDE = 70 * MM;
 const QUIET = 4;
 const MAX_LINE_CHARS = 34;
 
+const WIN_ANSI: Readonly<Record<string, number>> = {
+  '…': 0x85,
+  '‘': 0x91,
+  '’': 0x92,
+  '“': 0x93,
+  '”': 0x94,
+  '–': 0x96,
+  '—': 0x97,
+};
+
 const fixed = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
 
 /**
- * Teks sebagai string PDF WinAnsi: Latin-1 dipakai apa adanya (byte > 127 sebagai escape oktal agar
- * berkas tetap ASCII), karakter di luar itu menjadi "?". Font standar tidak bisa menulisnya, dan
- * menyematkan font hanya untuk kartu ini tidak sepadan.
+ * Teks sebagai string PDF WinAnsi: Latin-1 dan tanda baca `WIN_ANSI` dipakai apa adanya (byte > 127
+ * sebagai escape oktal agar berkas tetap ASCII), karakter di luar itu menjadi "?". Font standar
+ * tidak bisa menulisnya, dan menyematkan font hanya untuk kartu ini tidak sepadan.
  */
 export function pdfString(text: string): string {
   let out = '(';
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 63;
     const byte =
-      ch === '·' ? 0xb7 : code < 0x20 || code > 0xff || (code >= 0x7f && code < 0xa0) ? 63 : code;
+      WIN_ANSI[ch] ?? (code < 0x20 || code > 0xff || (code >= 0x7f && code < 0xa0) ? 63 : code);
     if (byte === 0x28 || byte === 0x29 || byte === 0x5c) out += `\\${String.fromCharCode(byte)}`;
     else if (byte > 0x7e) out += `\\${byte.toString(8).padStart(3, '0')}`;
     else out += String.fromCharCode(byte);
