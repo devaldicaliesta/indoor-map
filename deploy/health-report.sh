@@ -47,12 +47,18 @@ disks_json() {
 }
 
 # Sertifikat yang benar-benar disajikan gateway untuk domain Admin, apa pun sumbernya
-# (Let's Encrypt, sertifikat instansi, atau CA internal).
+# (Let's Encrypt atau sertifikat instansi). CA internal Caddy menerbitkan sertifikat situs berumur 12
+# jam dan memperbaruinya sendiri; selama yang disajikan masih berlaku, yang dilaporkan sertifikat
+# root-nya, karena itu yang dipasang di perangkat pengguna dan harus diganti orang.
 cert_json() {
-  local end expires
+  local pem end expires
   command -v openssl >/dev/null || { printf 'null'; return; }
-  end=$(openssl s_client -connect "127.0.0.1:${HTTPS_PORT:-443}" -servername "$ADMIN_DOMAIN" \
-    </dev/null 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | sed 's/^notAfter=//') || true
+  pem=$(openssl s_client -connect "127.0.0.1:${HTTPS_PORT:-443}" -servername "$ADMIN_DOMAIN" \
+    </dev/null 2>/dev/null | openssl x509 2>/dev/null) || true
+  if [ "${TLS_DIRECTIVE:-}" = internal ] && openssl x509 -noout -checkend 0 <<<"$pem" >/dev/null 2>&1; then
+    pem=$(dc exec -T web cat /data/caddy/pki/authorities/local/root.crt </dev/null 2>/dev/null) || true
+  fi
+  end=$(openssl x509 -noout -enddate <<<"$pem" 2>/dev/null | sed 's/^notAfter=//') || true
   # `date -d ""` berarti hari ini: tanpa sertifikat terbaca, laporkan null, bukan "berakhir hari ini".
   [ -n "$end" ] || { printf 'null'; return; }
   expires=$(date -u -d "$end" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || { printf 'null'; return; }
