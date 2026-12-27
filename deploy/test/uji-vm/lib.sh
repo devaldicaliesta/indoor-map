@@ -6,6 +6,7 @@
 # - Image cloud tidak memakai LVM: partisi root sudah diperbesar otomatis, jadi lvextend di panduan
 #   diganti pemeriksaan ukurannya saja.
 # - IP tetap lewat netplan (langkah B2); di jaringan QEMU gateway dan host 10.0.2.2, DNS 10.0.2.3.
+# - Browser dan pnpm dijalankan sebagai pengguna yang memanggil sudo (as_caller), bukan root.
 # - Setelah perintah reboot, SSH lama masih bisa menjawab sesaat: ditunggu sampai boot_id berganti.
 # shellcheck shell=bash disable=SC2034
 
@@ -35,6 +36,7 @@ absolute() { printf '%s/%s' "$(cd "$(dirname "$1")" && pwd)" "$(basename "$1")";
 
 start_report() {
   mkdir -p "$OUT" "$WORK"
+  [ -z "${SUDO_USER:-}" ] || chown "$SUDO_USER" "$OUT"
   printf '| Hasil | Langkah |\n| --- | --- |\n' >"$OUT/hasil.md"
   {
     printf 'Paket: %s\n' "$*"
@@ -63,6 +65,12 @@ random_password() {
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$value" >&2
   printf '%s' "$value"
 }
+
+as_caller() {
+  if [ -n "${SUDO_USER:-}" ]; then sudo -E -u "$SUDO_USER" env "PATH=$PATH" "$@"; else "$@"; fi
+}
+
+admin() { as_caller node "$here/admin.mjs" "$@"; }
 
 vm() { ssh -p 2222 "${SSH_OPTIONS[@]}" teknisi@127.0.0.1 "$@"; }
 copy_to_vm() { scp -q -P 2222 "${SSH_OPTIONS[@]}" "$@" teknisi@127.0.0.1:/home/teknisi/; }
@@ -269,6 +277,6 @@ activate() {
   node "$repo/tools/license-cli/src/cli.ts" issue --key "$key" --client "RS Uji VM" --plan demo \
     --instance "$instance" --until "$(date -d '+1 year' +%F)" --venues 20 --buildings 40 --floors 120 \
     --info-points 40 --features 3d,info_point,cad_import,events --out "$WORK/lisensi.json" >/dev/null
-  node "$here/admin.mjs" aktivasi "$WORK/lisensi.json" || die "Aktivasi lisensi dan Super Admin pertama gagal"
+  admin aktivasi "$WORK/lisensi.json" || die "Aktivasi lisensi dan Super Admin pertama gagal"
   result OK "Lisensi dipasang dari berkas dan Super Admin pertama masuk (browser di host)"
 }

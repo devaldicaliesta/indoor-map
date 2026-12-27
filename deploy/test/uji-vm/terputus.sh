@@ -37,13 +37,13 @@ fill_demo_data() {
   anon=$(vm "sudo sed -n 's/^ANON_KEY=//p' /opt/panduarah/.env")
   (cd "$repo" && NODE_EXTRA_CA_CERTS="$WORK/ca-caddy.crt" SUPABASE_API_URL=https://api.panduarah.test \
     SUPABASE_ANON_KEY="$anon" SEED_ADMIN_EMAIL="$ADMIN_EMAIL" SEED_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
-    SEED_VISITOR_URL=https://peta.panduarah.test pnpm db:seed-demo:hosted) >"$OUT/$1.log" 2>&1 ||
+    SEED_VISITOR_URL=https://peta.panduarah.test as_caller pnpm db:seed-demo:hosted) >"$OUT/$1.log" 2>&1 ||
     { tail -40 "$OUT/$1.log" >&2; die "$1: data penanda gagal diisi"; }
   result OK "$1: tujuh venue demo diisi dan diterbitkan lewat API HTTPS dari host"
 }
 
 venue_visible() {
-  node "$here/admin.mjs" visitor demo 'RS Demo Harapan' "$1" || die "$1: venue penanda tidak tampil di Visitor"
+  admin visitor demo 'RS Demo Harapan' "$1" || die "$1: venue penanda tidak tampil di Visitor"
   result OK "$1: Visitor menampilkan peta RS Demo Harapan"
 }
 
@@ -57,6 +57,7 @@ manual_matches() {
 start_report "$(basename "$old_archive") → $(basename "$new_archive")"
 "$here/registry-lokal.sh" "$WORK/registry"
 use_domains_on_host
+admin webgl || die "Browser di host tidak mendukung WebGL; peta Visitor tidak bisa diperiksa"
 start_vm
 install_ubuntu_and_docker
 copy_to_vm "$here/cek-jaringan.sh"
@@ -107,7 +108,7 @@ venue_visible 22-visitor-setelah-rollback
 fingerprint >"$OUT/23-data-setelah-rollback.txt"
 check "23: data penanda dan berkas Storage sama setelah rollback; perubahan sesudah pembaruan hilang" \
   same "$(cat "$OUT/10-data-sebelum.txt")" "$(cat "$OUT/23-data-setelah-rollback.txt")"
-node "$here/admin.mjs" kesehatan 24-admin-setelah-rollback || die "24: Admin tidak bisa masuk setelah rollback"
+admin kesehatan 24-admin-setelah-rollback || die "24: Admin tidak bisa masuk setelah rollback"
 result OK "24: Super Admin masuk setelah rollback"
 vm "cd /opt/panduarah && sudo docker compose --env-file .env ps -a" >"$OUT/25-layanan.txt"
 finish_report "Uji VM terputus lulus."

@@ -62,12 +62,7 @@ compare(
   report.cert_domain === 'admin.panduarah.test' &&
     Date.parse(report.cert_expires_at) === certificateEnd,
 );
-compare(
-  'Versi aplikasi',
-  report.app_version,
-  facts.version,
-  report.app_version === facts.version,
-);
+compare('Versi aplikasi', report.app_version, facts.version, report.app_version === facts.version);
 compare(
   'Layanan',
   serviceText(report.services),

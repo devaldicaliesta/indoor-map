@@ -20,8 +20,6 @@ case $scenario in insiden | agen-berhenti) ;; *) echo "Skenario: insiden atau ag
 MAILPIT_IMAGE=axllent/mailpit:v1.35.1
 MAILPIT=http://127.0.0.1:8025
 
-admin() { node "$here/admin.mjs" "$@"; }
-
 start_mailpit() {
   export SMTP_PASSWORD
   SMTP_PASSWORD=$(random_password)
@@ -118,6 +116,12 @@ served_certificate() {
   openssl s_client -connect 127.0.0.1:443 -servername admin.panduarah.test </dev/null 2>/dev/null | openssl x509 -noout -enddate
 }
 
+expected_certificate() {
+  [ "$tls" = internal ] || { served_certificate; return; }
+  vm "cd /opt/panduarah && sudo docker compose --env-file .env exec -T web cat /data/caddy/pki/authorities/local/root.crt </dev/null" |
+    openssl x509 -noout -enddate
+}
+
 compare_report() {
   local name=$1
   away_from_schedule
@@ -126,7 +130,8 @@ compare_report() {
   wait_report "$name"
   wait "$sampler" || die "$name: pengambilan sampel di VM gagal"
   sql 'select to_jsonb(h) from app.server_health h' >"$OUT/$name-laporan.json"
-  served_certificate >"$OUT/$name-sertifikat.txt"
+  expected_certificate >"$OUT/$name-sertifikat.txt"
+  served_certificate >"$OUT/$name-sertifikat-situs.txt"
   check "$name: layanan, disk, sertifikat, load, dan RAM di database sama dengan nilai di VM" \
     node "$here/banding-laporan.mjs" "$OUT/$name-laporan.json" "$OUT/$name-sampel.jsonl" "$OUT/$name-sertifikat.txt" \
     >"$OUT/$name.md"
@@ -150,7 +155,7 @@ reports_follow_cron() {
 }
 
 install_and_configure() {
-  local tls=$1
+  tls=$1
   start_report "$(basename "$archive")" "· skenario $scenario"
   : >"$OUT/laporan-cron.tsv"
   start_mailpit

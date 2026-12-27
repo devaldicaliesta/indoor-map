@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: uji-vm-${{ github.ref }}
+  group: uji-vm-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -28,6 +28,23 @@ env:
   VERSI_BARU: 2026.12.1-vm.${{ github.run_number }}
 
 jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @indoor/e2e exec playwright install --with-deps chromium
+      - run: |
+          node deploy/test/uji-vm/admin.mjs webgl || true
+          sudo -E env "PATH=$PATH" node deploy/test/uji-vm/admin.mjs webgl || true
+          sudo -E env "PATH=$PATH" bash -c 'sudo -E -u "$SUDO_USER" env "PATH=$PATH" node deploy/test/uji-vm/admin.mjs webgl' || true
+
   paket:
     name: Bangun paket
     runs-on: ubuntu-24.04
@@ -37,8 +54,7 @@ jobs:
       # tidak ada langkah sebelum build yang menulis ke berkas yang dilacak git.
       - uses: actions/checkout@v7
       - name: Shellcheck
-        continue-on-error: true
-        run: shellcheck -x -P SCRIPTDIR deploy/*.sh deploy/test/*.sh deploy/test/uji-vm/*.sh
+        run: shellcheck -S warning -x -P SCRIPTDIR deploy/*.sh deploy/test/*.sh deploy/test/uji-vm/*.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -46,7 +62,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Lint skrip uji
-        continue-on-error: true
         run: pnpm exec biome check deploy
       - name: Siapkan runner
         run: deploy/test/uji-vm/siapkan-runner.sh

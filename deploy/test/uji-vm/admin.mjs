@@ -65,7 +65,7 @@ async function systemHealth(page, [name, ...expected]) {
   await page.getByText('Backup terakhir', { exact: true }).waitFor();
   await page.locator('[data-slot="skeleton"]').first().waitFor({ state: 'detached' });
   await shoot(page, name);
-  const text = await page.locator('main').innerText();
+  const text = await page.locator('main').textContent();
   const wrong = expected.filter((item) =>
     item.startsWith('!') ? text.includes(item.slice(1)) : !text.includes(item),
   );
@@ -82,6 +82,16 @@ async function visitor(page, [slug, venueName, name]) {
   await shoot(page, name);
 }
 
+async function requireWebgl(page) {
+  await page.goto('about:blank');
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    return gl ? gl.getParameter(gl.VERSION) : null;
+  });
+  if (!renderer) throw new Error('Browser tidak menyediakan WebGL2.');
+  process.stdout.write(`WebGL2: ${renderer}\n`);
+}
+
 async function mail(page, [url, name]) {
   await page.goto(url);
   await page.waitForTimeout(2_000);
@@ -94,6 +104,7 @@ const COMMANDS = {
   kesehatan: { run: systemHealth, viewport: { width: 1440, height: 1500 } },
   visitor: { run: visitor, viewport: { width: 390, height: 844 } },
   email: { run: mail },
+  webgl: { run: requireWebgl },
 };
 
 const [command, ...args] = process.argv.slice(2);

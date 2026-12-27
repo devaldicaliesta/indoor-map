@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Dijalankan di dalam VM oleh terputus.sh: cek-jaringan.sh tersambung|terputus
 # Mencoba keluar lewat DNS, nama, alamat IP, registry di host, dan docker pull, lalu mencocokkan
-# hasilnya dengan keadaan yang diharapkan. Ping hanya dinilai saat terputus: runner GitHub tidak
-# meneruskan ICMP keluar, jadi ping juga gagal saat VM masih tersambung.
+# hasilnya dengan keadaan yang diharapkan.
 set -uo pipefail
 expected=${1:?tersambung atau terputus}
 dir=$(mktemp -d)
@@ -38,7 +37,7 @@ sudo docker image rm hello-world >/dev/null 2>&1 || true
 if [ "$expected" = terputus ]; then
   wrong=$(awk -F'\t' '$1 != "gagal"' "$dir.tsv")
 else
-  wrong=$(awk -F'\t' '$1 != "berhasil" && $2 !~ /^ping /' "$dir.tsv")
+  wrong=$(awk -F'\t' '$1 != "berhasil"' "$dir.tsv")
 fi
 rm -f "$dir.tsv"
 [ -z "$wrong" ] || { printf 'Tidak sesuai:\n%s\n' "$wrong"; exit 1; }
