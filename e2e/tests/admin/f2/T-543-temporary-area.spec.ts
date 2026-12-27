@@ -62,6 +62,7 @@ test.describe('T-543 Area temporer', () => {
       camera: { center: [...TEST_CENTER], zoom: 19, pitch: 0, bearing: 0 },
     });
     await superAdmin.publications.publish(venueId);
+    await page.goto('about:blank');
 
     const visitor = await browser.newPage({
       baseURL: env.visitorUrl,
