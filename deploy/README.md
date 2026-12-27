@@ -645,6 +645,10 @@ New-NetFirewallRule -DisplayName "PanduArah HTTP/HTTPS" -Direction Inbound `
   -Protocol TCP -LocalPort 80,443 -Action Allow -Profile Domain,Private
 ```
 
+Jangan mengandalkan Firewall Windows untuk membatasi akses ke VM. Pada uji di Windows Server 2025,
+port yang diteruskan NAT Hyper-V tetap terbuka tanpa aturan ini, juga di jaringan berprofil Public.
+Bila akses harus dibatasi, lakukan di router atau firewall jaringan kantor.
+
 Port 80/443 host tidak boleh dipakai program lain, misalnya IIS. Periksa dengan
 `Get-NetTCPConnection -LocalPort 80,443 -State Listen`. Bila IIS terpasang dan tidak dipakai,
 matikan dengan `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`.
