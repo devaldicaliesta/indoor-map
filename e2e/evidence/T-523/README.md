@@ -9,8 +9,8 @@ sungguhan.** Host runner tidak bisa di-restart, jadi langkah 3 memakai pengganti
 
 ## TC-INS-05 · Hasil 2026-12-27
 
-[Run 52093714293](https://github.com/devaldicaliesta/indoor-map/actions/runs/52093714293), commit
-`76f3e120`, workflow `.github/workflows/uji-windows-server.yml`, skrip
+[Run 52125878349](https://github.com/devaldicaliesta/indoor-map/actions/runs/52125878349), PR #217 commit
+`8f7c8774`, workflow `.github/workflows/uji-windows-server.yml`, skrip
 `deploy/test/windows/uji-wsl.ps1`. Perintah instalasi diambil langsung dari blok kode panduan.
 
 | | Windows Server 2022 | Windows Server 2025 |
@@ -21,14 +21,14 @@ sungguhan.** Host runner tidak bisa di-restart, jadi langkah 3 memakai pengganti
 | WSL sebelum instalasi | belum ada | dilepas dulu dari image runner |
 | WSL dipasang `install.ps1` dari | berkas MSI (`-WslPackage`, jalur tanpa internet) | unduhan rilis Microsoft |
 | WSL, kernel | 3.0.5.0, 6.18.58.1-1 | 3.0.5.0, 6.18.58.1-1 |
-| Paket PanduArah | `2026.12.0-uji.8` → `2026.12.1-uji.8` | sama |
+| Paket PanduArah | `2026.12.0-uji.11` → `2026.12.1-uji.11` | sama |
 | Hasil | [46 pemeriksaan OK](hasil-server-2022.md) | [47 pemeriksaan OK](hasil-server-2025.md) |
 
 | # | Langkah | Hasil di kedua versi |
 | --- | --- | --- |
 | 1 | `install.ps1` | **Lulus.** ±6 menit termasuk WSL dan Docker Engine, tanpa restart. "Instalasi versi … selesai", health check lulus, tiga tugas di `\PanduArah\`, **Mulai** Running. Skrip berhenti lebih awal saat IIS masih memakai port 80 |
 | 2 | Dari PC lain; aktivasi dan Super Admin | **Lulus.** Admin, Visitor, dan API menjawab 200 lewat HTTPS dari VM lain di switch terpisah. Port tertutup selama jaringan berprofil Public. Aktivasi, Super Admin, dan venue demo lewat Edge ([Visitor](02-visitor.png)) |
-| 3 | Restart server | **Tidak bisa diuji di runner.** Pengganti: setelah `wsl --shutdown`, tugas **Mulai** menyalakan distro lagi sendiri (26 detik di 2022, 61 detik di 2025). Lalu semua tugas dimatikan, distro mati, dan **Mulai** dijalankan dari Task Scheduler: layanan terbuka lagi |
+| 3 | Restart server | **Tidak bisa diuji di runner.** Pengganti: setelah `wsl --shutdown`, tugas **Mulai** menyalakan distro lagi sendiri (14 detik di 2022, 13 detik di 2025). Lalu semua tugas dimatikan, distro mati, dan **Mulai** dijalankan dari Task Scheduler: layanan terbuka lagi |
 | 4 | **Backup harian** dari Task Scheduler, `copy-to.txt` ke share SMB | **Lulus.** Hasil tugas 0x0, backup lengkap di share, SHA-256 database sama dengan aslinya, tercatat di [Kesehatan sistem](04-backup-di-kesehatan-sistem.png) |
 | 5 | Ubah lokasi, `restore.ps1 <folder di share>` | **Lulus.** "Farmasi GF-10" [diubah](05a-lokasi-diubah.png) lalu [kembali](05b-lokasi-dipulihkan.png). Salinan backup di server dihapus dulu, jadi yang dipakai benar-benar dari share |
 | 6 | `upgrade.ps1` | **Lulus.** "Pembaruan … selesai", skrip di `C:\ProgramData\PanduArah\windows` diganti, `copy-to.txt` tetap ada |
@@ -51,12 +51,9 @@ Gambar diambil dari run Windows Server 2022.
 - Tambahan: `-Credential` untuk pemasangan otomatis, `-WslPackage` untuk server tanpa internet,
   pemeriksaan port di awal, dan peringatan jaringan Public.
 
-## Temuan yang belum diperbaiki
-
-- Dengan `TLS_MODE=internal`, Kesehatan sistem selalu menampilkan "Sertifikat HTTPS … sudah atau
-  hampir berakhir" (terlihat di gambar 04 dan 08). Sertifikat internal Caddy memang hanya berlaku
-  beberapa jam dan diperbarui sendiri, sedangkan batas peringatannya 14 hari. Sumbernya
-  `deploy/health-report.sh`, bukan skrip Windows.
+Uji pertama yang lulus ([run 52093714293](https://github.com/devaldicaliesta/indoor-map/actions/runs/52093714293))
+menampilkan peringatan sertifikat palsu di Kesehatan sistem pada `TLS_MODE=internal`. Peringatan itu
+diperbaiki di PR #215 dan tidak muncul lagi di run ini (gambar 04 dan 08).
 
 ## Yang belum teruji
 
