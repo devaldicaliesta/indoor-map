@@ -43,8 +43,9 @@ async function expectMapDrawn(browser: Browser, name: string, phone: boolean) {
     : { left: 0.3, top: 0.1, right: 0.92, bottom: 0.95 };
   const share = drawnShare(await photo(browser, name), area);
   test.info().annotations.push({ type: name, description: `bagian tergambar ${share.toFixed(2)}` });
-  if (share <= 0.05 && !(await gpuDraws(browser))) return;
-  expect(share, `peta tergambar di foto ${name}`).toBeGreaterThan(0.05);
+  expect(share > 0.05, 'peta tergambar di foto bila GPU bisa menggambar uniform buffer').toBe(
+    await gpuDraws(browser),
+  );
 }
 
 const devicePath = () => {
@@ -65,8 +66,6 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   await browser.waitFor(TOUR, 30_000);
   await photo(browser, '01-peta-dan-tur');
   await skipTour(browser);
-  await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '02-peta', driver.phone);
   const canvas = await browser.run<{ width: number; height: number; page: number; view: number }>(
     `const box = document.querySelector('.maplibregl-canvas').getBoundingClientRect();
      return { width: box.width, height: box.height, page: document.documentElement.scrollWidth, view: innerWidth }`,
@@ -74,6 +73,8 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   expect(canvas.width).toBeGreaterThan(200);
   expect(canvas.height).toBeGreaterThan(200);
   expect(canvas.page, 'tanpa geser horizontal').toBeLessThanOrEqual(canvas.view);
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  await expectMapDrawn(browser, '02-peta', driver.phone);
 });
 
 test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest: browser }) => {

@@ -63,7 +63,6 @@ jobs:
           retention-days: 3
 
   visitor-desktop:
-    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -166,7 +165,6 @@ jobs:
           if-no-files-found: ignore
 
   visitor-android:
-    if: github.event_name != 'push'
     needs: siapkan
     strategy:
       fail-fast: false
@@ -269,7 +267,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26]
+        runner: [macos-15]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
