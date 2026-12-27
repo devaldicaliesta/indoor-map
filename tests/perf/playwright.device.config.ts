@@ -2,7 +2,6 @@ import { defineConfig } from '@playwright/test';
 import type { DeviceOptions } from './specs/device-fixtures';
 import { TARGETS } from './src/targets';
 
-// Browser bermerek dan sistem ponsel lewat WebDriver; browser bawaan Playwright tidak dipakai.
 export default defineConfig<object, DeviceOptions>({
   testDir: './specs',
   testMatch: /\.device\.ts/,

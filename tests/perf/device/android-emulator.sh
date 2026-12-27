@@ -27,7 +27,6 @@ start() {
   fi
 }
 
-# Setelah boot pun system_server masih bisa mulai ulang; tunggu sampai tetap sama 30 detik.
 settle() {
   local pid last='' same=0
   for _ in $(seq 80); do
@@ -102,6 +101,7 @@ else
   echo "::error::Tidak ada chromedriver untuk Chrome $milestone"
   exit 1
 fi
+echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 adb reverse tcp:4173 tcp:4173
 adb shell settings put global window_animation_scale 1
 echo "CHROME_ANDROID=$version" >> "$GITHUB_ENV"

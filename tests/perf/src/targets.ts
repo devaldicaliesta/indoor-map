@@ -13,7 +13,6 @@ export interface Target {
 const driverIn = (folder: string | undefined, name: string) => (folder ? join(folder, name) : name);
 const env = process.env;
 
-/** Browser dan sistem yang diuji, masing-masing lewat driver WebDriver resminya. */
 export const TARGETS: Record<string, Target> = {
   'edge-windows': {
     driver: driverIn(env.EDGEWEBDRIVER, 'msedgedriver.exe'),

@@ -22,7 +22,6 @@ export const save = (name: string, content: Buffer | string) => {
   writeFileSync(`${OUTPUT}/${process.env.DEVICE_LABEL ?? 'perangkat'}-${name}`, content);
 };
 
-/** Layar sebenarnya di Android: foto chromedriver ikut memuat area di balik bilah alamat. */
 export async function photo(browser: Browser, name: string) {
   const android = /android/i.test(browser.info.platformName);
   const image = android
@@ -31,7 +30,6 @@ export async function photo(browser: Browser, name: string) {
   save(`${name}.png`, image);
 }
 
-/** Sesi baru per test: profil kosong, seperti pengunjung yang baru pertama kali datang. */
 export const test = base.extend<{ browserUnderTest: Browser }, DeviceOptions>({
   target: ['', { option: true, scope: 'worker' }],
   driver: [

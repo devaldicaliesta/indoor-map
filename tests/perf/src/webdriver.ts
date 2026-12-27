@@ -38,7 +38,6 @@ async function call<T>(url: string, method: string, body?: unknown): Promise<T> 
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Klien WebDriver W3C: driver resmi tiap browser (msedgedriver, geckodriver, safaridriver, chromedriver). */
 export class Browser {
   private constructor(
     private readonly base: string,

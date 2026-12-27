@@ -99,7 +99,6 @@ jobs:
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
           pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=${{ matrix.target }} visitor.device.ts
-      # Tanpa Docker di macOS arm, login dan data Admin dijawab dari rekaman Supabase job "siapkan".
       - name: Admin dengan jawaban rekaman
         if: ${{ !cancelled() && matrix.target == 'safari-macos' }}
         run: |
@@ -147,8 +146,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter @indoor/perf...
-      # Sesi safaridriver ke simulator terputus di runner ini; alurnya dijalankan dari dalam halaman
-      # (tests/perf/src/page-flow.ts), halaman dibuka dan difoto dengan simctl.
       - name: Alur Visitor dari dalam halaman
         env:
           PERF_VISITOR_DIST: ${{ github.workspace }}/bekal/visitor
