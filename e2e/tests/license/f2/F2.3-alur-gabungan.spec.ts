@@ -139,6 +139,11 @@ async function acceptPrivacyNotice(page: Page) {
   await notice.getByRole('button', { name: 'Oke' }).click();
 }
 
+const routeEvents = (venueId: VenueId) =>
+  sql(
+    `select count(*) from public.analytics_events where venue_id = '${venueId}' and kind = 'route'`,
+  );
+
 async function routeSummary(page: Page) {
   const route = page.getByRole('region', { name: 'Rute' });
   await expect(route.getByTestId('route-duration')).toHaveText(/^± \d+ menit$/);
@@ -345,6 +350,7 @@ test.describe('F2.3 alur gabungan', () => {
         await expect(visitor.map).toHaveAttribute('data-models', '1', { timeout: 30_000 });
         await expect(visitor.map).toHaveAttribute('data-camera', 'idle');
         await capture(visitor.page, '04-visitor-rute-3d');
+        await expect.poll(() => routeEvents(venue.id), { timeout: 30_000 }).toBe('1');
         await visitor.page.context().close();
       });
 
@@ -392,6 +398,7 @@ test.describe('F2.3 alur gabungan', () => {
             { timeout: 30_000 },
           )
           .toBe('route,search');
+        await expect.poll(() => routeEvents(venue.id), { timeout: 30_000 }).toBe('2');
         await visitor.page.context().close();
       });
 
