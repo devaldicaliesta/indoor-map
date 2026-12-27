@@ -98,6 +98,15 @@ jobs:
         run: |
           node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
           pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=${{ matrix.target }} visitor.device.ts
+      # Tanpa Docker di macOS arm, login dan data Admin dijawab dari rekaman Supabase job "siapkan".
+      - name: Admin dengan jawaban rekaman
+        if: ${{ !cancelled() && matrix.target == 'safari-macos' }}
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/admin --port=4174 --rekaman=bekal/rekaman-admin &
+          code=0
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=safari-macos admin.device.ts || code=1
+          curl -s http://localhost:4174/__uji/tak-terekam
+          exit $code
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

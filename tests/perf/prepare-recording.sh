@@ -23,7 +23,7 @@ VITE_SUPABASE_URL=http://localhost:4174 VITE_TOUR_AUTOSTART=off pnpm --filter @i
 export PERF_API_URL=http://127.0.0.1:54321 PERF_ANON_KEY="$anon"
 export PERF_ADMIN_URL=http://localhost:4174 PERF_VISITOR_URL=http://localhost:4173
 export PERF_EMAIL=admin@local.test PERF_PASSWORD="$password"
-export PERF_VISITOR_DIST="$PWD/apps/visitor/dist"
+export PERF_VISITOR_DIST="$PWD/apps/visitor/dist" PERF_ADMIN_DIST="$PWD/apps/admin/dist"
 pnpm --filter @indoor/perf exec playwright test --project=seed
 pnpm --filter @indoor/perf exec playwright test --project=recording
 
@@ -31,5 +31,5 @@ rm -rf bekal
 mkdir -p bekal
 cp -r apps/visitor/dist bekal/visitor
 cp -r apps/admin/dist bekal/admin
-cp -r tests/perf/results/rekaman tests/perf/results/skenario.json bekal/
+cp -r tests/perf/results/rekaman tests/perf/results/rekaman-admin tests/perf/results/skenario.json bekal/
 du -sh bekal/*

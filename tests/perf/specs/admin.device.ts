@@ -1,7 +1,9 @@
 import { createFullVenue, signedInDb } from '@indoor/data/testing/full-venue';
 import { expect } from '@playwright/test';
 import { byButton, byLabel } from '../src/webdriver';
-import { ADMIN, save, test } from './device-fixtures';
+import { ADMIN, save, scenario, test } from './device-fixtures';
+
+const RECORDED = !process.env.PERF_API_URL;
 
 const required = (name: string) => {
   const value = process.env[name];
@@ -9,14 +11,18 @@ const required = (name: string) => {
   return value;
 };
 
-const credentials = () => ({
-  email: required('PERF_EMAIL'),
-  password: required('PERF_PASSWORD'),
-});
+const credentials = () =>
+  RECORDED
+    ? { email: 'admin@local.test', password: 'jawaban-dari-rekaman' }
+    : { email: required('PERF_EMAIL'), password: required('PERF_PASSWORD') };
 
 let venueName = '';
 
 test.beforeAll(async () => {
+  if (RECORDED) {
+    venueName = scenario().device.venueName;
+    return;
+  }
   const db = await signedInDb(required('PERF_API_URL'), required('PERF_ANON_KEY'), credentials());
   venueName = (await createFullVenue(db, `Uji perangkat ${Date.now().toString(36)}`)).name;
 });

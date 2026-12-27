@@ -49,8 +49,18 @@ export function recordingKey(method: string, url: URL, body: string): string {
     .map(([name, value]) => `${name}=${value.replace(TIMESTAMP, '<waktu>')}`)
     .sort()
     .join('&');
-  const rpc = url.pathname.startsWith('/rest/v1/rpc/') ? ` ${body}` : '';
+  const rpc = url.pathname.startsWith('/rest/v1/rpc/')
+    ? ` ${body.replace(TIMESTAMP, '<waktu>')}`
+    : '';
   return `${method} ${url.pathname}${query ? `?${query}` : ''}${rpc}`;
+}
+
+function renewSession(stored: Buffer): Buffer {
+  const session = JSON.parse(stored.toString('utf8')) as Record<string, unknown>;
+  if (!session.access_token) return stored;
+  const expires_in = 24 * 3600;
+  const expires_at = Math.floor(Date.now() / 1000) + expires_in;
+  return Buffer.from(JSON.stringify({ ...session, expires_in, expires_at }));
 }
 
 async function readBody(request: IncomingMessage): Promise<Buffer> {
@@ -159,6 +169,10 @@ export function createAppServer({ mode, dist, port, apiUrl, recordings }: AppSer
         return;
       }
       const stored = readFileSync(join(recordings, found.file));
+      if (url.pathname === '/auth/v1/token') {
+        send(request, response, found.status, found.headers, renewSession(stored));
+        return;
+      }
       send(request, response, found.status, found.headers, stored, found.file);
       return;
     }

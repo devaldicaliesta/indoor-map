@@ -18,7 +18,7 @@ export default defineConfig({
     { name: 'info-points-check', testMatch: /info-points\.setup\.ts/, grep: /check:/ },
     {
       name: 'recording',
-      testMatch: /recording\.setup\.ts/,
+      testMatch: /recording(-admin)?\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: {
