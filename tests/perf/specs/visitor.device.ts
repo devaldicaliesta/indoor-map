@@ -37,15 +37,13 @@ async function gpuDraws(browser: Browser) {
   return gpu?.pixel.join() === '0,0,255,255';
 }
 
-async function expectMapDrawn(browser: Browser, name: string, phone: boolean) {
+async function expectMapDrawn(browser: Browser, name: string, phone: boolean, gpu: boolean) {
   const area = phone
     ? { left: 0.03, top: 0.3, right: 0.8, bottom: 0.75 }
     : { left: 0.3, top: 0.1, right: 0.92, bottom: 0.95 };
   const share = drawnShare(await photo(browser, name), area);
   test.info().annotations.push({ type: name, description: `bagian tergambar ${share.toFixed(2)}` });
-  expect(share > 0.05, 'peta tergambar di foto bila GPU bisa menggambar uniform buffer').toBe(
-    await gpuDraws(browser),
-  );
+  expect(share > 0.05, 'peta tergambar di foto bila GPU bisa menggambar uniform buffer').toBe(gpu);
 }
 
 const devicePath = () => {
@@ -62,6 +60,7 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   browserUnderTest: browser,
   driver,
 }) => {
+  const gpu = await gpuDraws(browser);
   await openMap(browser, devicePath());
   await browser.waitFor(TOUR, 30_000);
   await photo(browser, '01-peta-dan-tur');
@@ -74,7 +73,7 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   expect(canvas.height).toBeGreaterThan(200);
   expect(canvas.page, 'tanpa geser horizontal').toBeLessThanOrEqual(canvas.view);
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '02-peta', driver.phone);
+  await expectMapDrawn(browser, '02-peta', driver.phone, gpu);
 });
 
 test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest: browser }) => {
@@ -97,6 +96,7 @@ test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest
 
 test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
   const { floors } = scenario().device;
+  const gpu = await gpuDraws(browser);
   await openMap(browser, devicePath());
   await skipTour(browser);
   const shown = `return document.querySelector('[data-testid="venue-map"]').dataset.floorId`;
@@ -115,7 +115,7 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
     first,
   );
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '05-lantai-lain', driver.phone);
+  await expectMapDrawn(browser, '05-lantai-lain', driver.phone, gpu);
 });
 
 const UNTIL_READY = `

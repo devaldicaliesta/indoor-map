@@ -94,7 +94,9 @@ test('Pembanding: WebGL2 tanpa dan dengan uniform buffer di Safari simulator', a
     const gpu = await visit(path)
       .then((reports) => reports.at(-1)?.gpu)
       .catch(() => undefined);
-    test.info().annotations.push({ type: path, description: JSON.stringify(gpu ?? 'halaman mati') });
+    test
+      .info()
+      .annotations.push({ type: path, description: JSON.stringify(gpu ?? 'halaman mati') });
     return gpu?.pixel.join() === '0,0,255,255';
   };
   try {
