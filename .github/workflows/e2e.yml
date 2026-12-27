@@ -110,6 +110,22 @@ jobs:
         if: ${{ matrix.name == 'license' }}
         run: bash e2e/support/sso-idp/start.sh
 
+      - name: Layanan cad-converter (denah CAD T-313, T-547, T-548, F2.3)
+        if: ${{ matrix.name == 'license' }}
+        run: |
+          docker build -t panduarah-e2e-cad services/cad-converter
+          docker run -d --name panduarah-e2e-cad --network host \
+            -e SUPABASE_URL=http://127.0.0.1:54321 \
+            -e SUPABASE_ANON_KEY="$(sed -n 's/^VITE_SUPABASE_ANON_KEY=//p' .env.local)" \
+            -e ALLOWED_ORIGINS=http://localhost:5173 \
+            panduarah-e2e-cad
+          if ! curl -sf --max-time 5 --retry 60 --retry-delay 1 --retry-max-time 60 --retry-all-errors \
+            http://127.0.0.1:8090/health; then
+            echo "::error::cad-converter tidak sehat dalam 60 detik (lihat langkah Log kontainer saat gagal)"
+            exit 1
+          fi
+          echo "VITE_CAD_CONVERTER_URL=http://127.0.0.1:8090" >> .env.local
+
       - name: Data demo (batas trial T-504 butuh minimal 300 lokasi)
         if: ${{ matrix.name == 'license-trial' }}
         run: pnpm db:seed-demo
@@ -131,6 +147,14 @@ jobs:
 
       - name: Test E2E
         run: pnpm test:e2e -- ${{ matrix.args }}
+
+      - name: Tidak ada spec lisensi yang dilewati
+        if: ${{ matrix.name == 'license' }}
+        run: |
+          if ! grep -q '<testsuites [^>]*skipped="0"' e2e/test-results/junit.xml; then
+            echo "::error::Ada spec lisensi yang dilewati; pastikan cad-converter menyala dan VITE_CAD_CONVERTER_URL terisi"
+            exit 1
+          fi
 
       - name: Ringkasan hasil
         if: ${{ !cancelled() }}
@@ -156,9 +180,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Log Supabase saat gagal
+      - name: Log kontainer saat gagal
         if: ${{ failure() }}
-        run: docker ps -a --format '{{.Names}} {{.Status}}'
+        run: |
+          docker ps -a --format '{{.Names}} {{.Status}}'
+          if [ "${{ matrix.name }}" = license ]; then docker logs --tail 200 panduarah-e2e-cad; fi
 
   # Satu check untuk branch protection, menggantikan sembilan nama job matriks.
   result:

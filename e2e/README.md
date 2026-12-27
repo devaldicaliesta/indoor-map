@@ -30,7 +30,7 @@ Workflow `.github/workflows/e2e.yml` menjalankan semua spec di GitHub Actions pa
 | visitor-1, visitor-2 | `visitor`, `visitor-nowebgl`, dibagi 2 shard |
 | vendor | `vendor` |
 | admin-1, admin-2, admin-3 | `admin`, dibagi 3 shard |
-| license | `license` kecuali T-504 (`--no-deps`, serial), seed dasar, IdP SAML uji (`sso-idp/start.sh`) |
+| license | `license` kecuali T-504 (`--no-deps`, serial), seed dasar, IdP SAML uji (`sso-idp/start.sh`), layanan `services/cad-converter` |
 | license-trial | `license` hanya T-504; ditambah `pnpm db:seed-demo` karena batas trial butuh ≥ 300 lokasi, sedangkan data demo melebihi kuota lisensi test lain |
 
 Hasil:
@@ -38,7 +38,7 @@ Hasil:
 - Ringkasan jumlah test, gagal, dan dilewati ada di halaman ringkasan tiap job.
 - Laporan HTML, screenshot, video, dan trace kegagalan diunggah sebagai artefak `e2e-<job>` (14 hari). Unduh lalu jalankan `pnpm --filter @indoor/e2e exec playwright show-report <folder>`, atau `playwright show-trace <trace.zip>`.
 - Satu percobaan ulang di CI: test yang lulus pada percobaan kedua tercatat "flaky" di laporan.
-- `cad-floor-plan.spec.ts` dilewati di CI karena layanan `cad-converter` tidak dijalankan (`VITE_CAD_CONVERTER_URL` kosong).
+- Spec denah CAD (`cad-floor-plan.spec.ts`, T-547, T-548, F2.3) berjalan di job `license`, yang menyalakan `cad-converter` dan mengisi `VITE_CAD_CONVERTER_URL`. Job itu gagal bila ada spec yang dilewati.
 
 Agar E2E menahan merge, jadikan check `E2E` (job ringkasan yang gagal bila salah satu job matriks gagal) required status check di branch protection `develop` dan `main`, bersama `check` dan `Database (pgTAP, tipe, integrasi)` dari workflow CI.
 

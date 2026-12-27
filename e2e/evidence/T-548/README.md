@@ -1,9 +1,8 @@
 # T-548 · Scan otomatis denah gambar (tahap 1) — bukti E2E
 
 Spec: `e2e/tests/license/T-548-floor-plan-scan.spec.ts`, proyek `license` (serial). Hasil: **2 lulus
-di Supabase lokal** dengan `cad-converter` berjalan (PR #109). Di CI spec ini **dilewati** karena
-`VITE_CAD_CONVERTER_URL` tidak diatur, sama seperti `cad-floor-plan.spec.ts`. Test case: TC-MPX-08
-s.d. 11, 13.
+di Supabase lokal** dengan `cad-converter` berjalan (PR #109). Di CI spec ini berjalan di job
+`license`, sama seperti `cad-floor-plan.spec.ts`. Test case: TC-MPX-08 s.d. 11, 13.
 
 | Gambar | Langkah |
 | --- | --- |
