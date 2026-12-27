@@ -17,17 +17,28 @@ old=$(archive_version "$old_archive") new=$(archive_version "$new_archive")
 
 disconnected() { step "$1" "/home/teknisi/cek-jaringan.sh terputus"; }
 
-fingerprint() {
+table_rows() {
   local table
   for table in venues buildings floors features locations nav_nodes nav_edges connectors closures \
     origin_points info_points publications licenses eula_acceptances; do
     sql "select '$table', count(*), md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from public.$table t"
   done
   sql "select 'auth.users', count(*), md5(coalesce(string_agg(id::text || email || encrypted_password, '|' order by id), '')) from auth.users"
+}
+
+storage_files() {
   vm "cd /opt/panduarah && sudo docker compose --env-file .env exec -T storage sh -c \
-    'cd /var/lib/storage && find . -type f | sort | xargs -r sha256sum' </dev/null" >"$OUT/storage.tmp"
-  printf 'storage|%s|%s\n' "$(wc -l <"$OUT/storage.tmp")" "$(sha256sum <"$OUT/storage.tmp" | cut -c1-32)"
-  rm -f "$OUT/storage.tmp"
+    'cd /var/lib/storage && find . -type f -exec $1 {} +' </dev/null" | LC_ALL=C sort
+}
+
+fingerprint() {
+  storage_files 'stat -c "%n %s %y"' >"$OUT/$1-storage-waktu.txt"
+  storage_files sha256sum >"$OUT/$1-storage.txt"
+  { table_rows; echo "storage|$(wc -l <"$OUT/$1-storage.txt")|$(sha256sum <"$OUT/$1-storage.txt" | cut -c1-32)"; } >"$OUT/$1.txt"
+}
+
+data_unchanged() {
+  same "$(cat "$OUT/10-data-sebelum.txt" "$OUT/10-data-sebelum-storage.txt")" "$(cat "$OUT/$1.txt" "$OUT/$1-storage.txt")"
 }
 
 fill_demo_data() {
@@ -77,7 +88,7 @@ check "07: image berjalan versi $old" runs_version panduarah "$old"
 activate "$license_key"
 fill_demo_data 08-data-penanda
 venue_visible 09-visitor-setelah-pasang
-fingerprint >"$OUT/10-data-sebelum.txt"
+fingerprint 10-data-sebelum
 
 copy_to_vm "$new_archive" "$new_archive.sha256"
 disconnected 11-terputus-sebelum-pembaruan
@@ -88,9 +99,9 @@ check "14: image berjalan versi $new" runs_version panduarah "$new"
 check "14: migrasi tambahan versi baru diterapkan" same 1 "$(sql 'select count(*) from app.uji_vm')"
 check "14: manual PDF di folder instalasi milik versi $new" manual_matches "$new_archive" "$new"
 venue_visible 15-visitor-setelah-pembaruan
-fingerprint >"$OUT/16-data-setelah-pembaruan.txt"
+fingerprint 16-data-setelah-pembaruan
 check "16: data penanda dan berkas Storage sama setelah pembaruan" \
-  same "$(cat "$OUT/10-data-sebelum.txt")" "$(cat "$OUT/16-data-setelah-pembaruan.txt")"
+  data_unchanged 16-data-setelah-pembaruan
 sql "update public.venues set name = name || ' (diubah setelah pembaruan)' where name = 'Mal Demo Sentosa'"
 
 say "Reboot VM selagi terputus"
@@ -105,9 +116,9 @@ check "21: image berjalan versi $old" runs_version panduarah "$old"
 check "21: tabel migrasi versi baru tidak ada lagi" same '' "$(sql "select to_regclass('app.uji_vm')")"
 check "21: manual PDF di folder instalasi milik versi $old" manual_matches "$old_archive" "$old"
 venue_visible 22-visitor-setelah-rollback
-fingerprint >"$OUT/23-data-setelah-rollback.txt"
+fingerprint 23-data-setelah-rollback
 check "23: data penanda dan berkas Storage sama setelah rollback; perubahan sesudah pembaruan hilang" \
-  same "$(cat "$OUT/10-data-sebelum.txt")" "$(cat "$OUT/23-data-setelah-rollback.txt")"
+  data_unchanged 23-data-setelah-rollback
 admin kesehatan 24-admin-setelah-rollback || die "24: Admin tidak bisa masuk setelah rollback"
 result OK "24: Super Admin masuk setelah rollback"
 vm "cd /opt/panduarah && sudo docker compose --env-file .env ps -a" >"$OUT/25-layanan.txt"
