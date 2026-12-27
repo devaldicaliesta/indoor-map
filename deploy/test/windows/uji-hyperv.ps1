@@ -231,7 +231,8 @@ cd /opt/panduarah && sudo docker compose --env-file .env ps --format '{{.Service
 '@ | Out-Host
   Add-Result 'OK' 'Layanan Hyper-V di Ubuntu (hv-kvp-daemon, hv-vss-daemon) aktif'
   Get-VMIntegrationService $VmName | Format-Table Name, Enabled, PrimaryStatusDescription | Out-Host
-  Assert-That (@((Get-VMNetworkAdapter -VMName $VmName).IPAddresses) -contains $VmAddress) 'Hyper-V membaca alamat IP VM lewat linux-cloud-tools'
+  [void] (Wait-Until 'Alamat IP VM di Hyper-V' 180 { @((Get-VMNetworkAdapter -VMName $VmName).IPAddresses) -contains $VmAddress })
+  Add-Result 'OK' 'Hyper-V membaca alamat IP VM lewat linux-cloud-tools'
   Set-VM $VmName -CheckpointType ProductionOnly
   Checkpoint-VM $VmName -SnapshotName 'uji-production'
   Get-VMSnapshot $VmName | Remove-VMSnapshot
