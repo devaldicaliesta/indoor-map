@@ -12,7 +12,7 @@ Kerjakan berurutan. Lapisan yang gagal tidak menghentikan lapisan berikutnya; se
 | --- | --- | --- | --- |
 | 1 | CI di `main` | `pnpm crosscheck` (bagian "CI di main"): CI, E2E, dan Security hijau di run terakhir `main`; Windows dan Uji VM dicatat | otomatis |
 | 2 | Papan status | skrip yang sama: ID ganda, dependensi task selesai yang belum selesai, folder bukti yang dirujuk tapi tidak ada, task tanpa commit, task tanpa definisi | otomatis |
-| 3 | Aturan repo menyeluruh | skrip yang sama: `.env` ter-commit, migrasi lama diubah, TODO tanpa nomor task, `@ts-ignore`; tinjau: tag FR di komentar, istilah industri, file > 300 baris. `any`, `console`, dan impor Supabase sudah dijaga Biome di lapisan 4 | otomatis + tinjau |
+| 3 | Aturan repo menyeluruh | skrip yang sama: `.env` dan `.pyc` ter-commit, migrasi lama diubah, TODO tanpa nomor task, `@ts-ignore`; tinjau: tag FR di komentar, istilah industri, file > 300 baris (berkas data dikecualikan di `scripts/crosscheck/audit.mjs`). `any`, `console`, dan impor Supabase sudah dijaga Biome di lapisan 4 | otomatis + tinjau |
 | 4 | Ulang dari nol di mesin bersih | `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, unittest `services/cad-converter` | otomatis |
 | 5 | Database | `supabase start`, `pnpm db:reset` (semua migrasi dari nol), `supabase test db` (pgTAP), `pnpm db:types` tanpa diff, `pnpm test:integration` | otomatis, butuh Docker |
 | 6 | E2E penuh | `pnpm test:e2e` sekali jalan untuk semua proyek (bukan per shard CI) | otomatis, butuh Docker + Chromium |

@@ -6,10 +6,11 @@ import { join } from 'node:path';
 const MAX_LINES = 300;
 const CODE = /^(apps|packages|supabase\/functions|services|devices)\/.*\.(ts|tsx|py|cs)$/;
 const NOT_PRODUCTION = /(\/test\/|\/tests\/|\.test\.|\.spec\.|database\.types\.ts$|\/scripts\/)/;
-// Istilah industri hanya boleh di data template dan teks pemasaran situs vendor.
+const DATA_FILES = /^packages\/(ui\/src\/pictograms\/library|domain\/src\/pictograms)\.ts$/;
+// Istilah industri hanya boleh di data (template, katalog, pilihan form) dan teks situs vendor.
 const INDUSTRY_TERMS = /\b(tenant|tenants|toko|mall|poli)\b/i;
 const INDUSTRY_ALLOWED =
-  /(packages\/domain\/src\/templates\/|apps\/landing\/|\/locales?\/|\.json$)/;
+  /(apps\/landing\/|vendor\/src\/copy\.ts$|domain\/src\/(templates\/|(pictograms|trial-request|trial-sample)\.ts$)|\/locales?\/|\.json$)/;
 
 function git(root, args) {
   return execFileSync('git', args, { cwd: root, maxBuffer: 1 << 28 }).toString();
@@ -36,7 +37,7 @@ function isComment(line) {
 
 function longFiles(root, files) {
   return files
-    .filter((file) => !NOT_PRODUCTION.test(file))
+    .filter((file) => !NOT_PRODUCTION.test(file) && !DATA_FILES.test(file))
     .map((file) => [file, readFileSync(join(root, file), 'utf8').split('\n').length])
     .filter(([, count]) => count > MAX_LINES)
     .sort((a, b) => b[1] - a[1])
@@ -73,9 +74,11 @@ export function auditRepo(root) {
   const production = code.filter((file) => !NOT_PRODUCTION.test(file));
   const migrations = editedMigrations(root, files);
   const secrets = files.filter((file) => /(^|\/)\.env(\.local|\.production)?$/.test(file));
+  const compiledPython = files.filter((file) => /(^|\/)__pycache__\/|\.pyc$/.test(file));
   return {
     errors: {
       'Rahasia ter-commit (.env)': secrets,
+      'Berkas Python terkompilasi ter-commit': compiledPython,
       'Migrasi diubah setelah merge': migrations.code,
       'TODO/FIXME tanpa nomor task': scanLines(
         root,
@@ -89,7 +92,7 @@ export function auditRepo(root) {
       'Tag kebutuhan di komentar': scanLines(
         root,
         code,
-        (line) => isComment(line) && /\((FR|NFR)-[A-Z]+-\d+/.test(line),
+        (line) => isComment(line) && /\bN?FR-[A-Z]+-\d+/.test(line),
       ),
       'Istilah industri di kode produksi': scanLines(
         root,
