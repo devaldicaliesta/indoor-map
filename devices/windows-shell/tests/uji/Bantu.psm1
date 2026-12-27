@@ -7,6 +7,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $PortDevTools = 9333
 $NamaAturan = 'Uji Info Point putus'
+$KebijakanWebView = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
 $script:Hasil = [System.Collections.Generic.List[object]]::new()
 $script:Folder = '.'
 $script:Sentuh = $false
@@ -19,7 +20,8 @@ $Tombol = @{
 
 function Initialize-Uji([string] $folder) {
   $script:Folder = (New-Item -ItemType Directory -Force $folder).FullName
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$PortDevTools"
+  New-Item -Path $KebijakanWebView -Force | Out-Null
+  Set-ItemProperty -Path $KebijakanWebView -Name 'InfoPointShell.exe' -Value "--remote-debugging-port=$PortDevTools"
   Set-NetFirewallProfile -Profile Domain, Public, Private -Enabled True -DefaultOutboundAction Allow
   Write-Host "Layar 1920x1080: $([Uji.Layar]::Atur(1920, 1080))"
   Start-Sleep -Seconds 2
@@ -68,7 +70,7 @@ function Get-HalamanDevTools {
 }
 
 function Invoke-Halaman([string] $js) {
-  $halaman = Get-HalamanDevTools | Select-Object -First 1
+  $halaman = Get-HalamanDevTools | Where-Object url -Match '^(https?|chrome-error|file):' | Select-Object -First 1
   if (-not $halaman) { return $null }
   $isi = @{ expression = $js; returnByValue = $true; awaitPromise = $true } | ConvertTo-Json -Compress
   try {

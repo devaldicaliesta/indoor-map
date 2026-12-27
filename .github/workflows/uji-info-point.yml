@@ -121,20 +121,59 @@ jobs:
           $d = "$env:ProgramData/IndoorMap/InfoPointShell"; New-Item -ItemType Directory -Force $d | Out-Null
           Set-Content "$d/config.json" '{ "url": "http://127.0.0.1:8765/ip/X/" }'
           $exe = (Resolve-Path paket/shell/InfoPointShell.exe).Path
-          New-Item HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Force | Out-Null
-          Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run IndoorMapInfoPoint "`"$exe`" --watchdog"
-          Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-          Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-          Start-Sleep 2
-          Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse -ErrorAction SilentlyContinue | Where-Object Name -Like '*StartupHasBeenRun' | Remove-Item -Force
-          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-          "shell lewat explorer: $(Wait-Sampai { Get-Jendela } 60)"
-          Get-CimInstance Win32_Process -Filter "Name='InfoPointShell.exe'" | Format-Table ProcessId, ParentProcessId, CommandLine
-          Save-Layar jajak-explorer
-          if (-not (Get-Jendela)) { Start-Process $exe -ArgumentList '--watchdog'; Wait-Sampai { Get-Jendela } 30 }
+          Start-Process $exe -ArgumentList '--watchdog'
+          Wait-Sampai { Get-Jendela } 30
           Start-Sleep 5
-          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'; "galat: $(Get-GalatHalaman)"
+          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'
+          "galat: $(Get-GalatHalaman)"
+          Get-ProsesWebView '' | Format-List CommandLine
           Save-Layar jajak-shell
+      - name: Masuk sebagai akun kios lewat RDP lokal
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Import-Module ./devices/windows-shell/tests/uji/Bantu.psm1
+          Initialize-Uji bukti
+          Stop-Semua
+          $pw = [Guid]::NewGuid().ToString('N') + 'aA1!'
+          Write-Host "::add-mask::$pw"
+          $aman = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser kios -Password $aman -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember 'Users' kios -ErrorAction SilentlyContinue
+          Add-LocalGroupMember 'Remote Desktop Users' kios
+          New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE -Force | Out-Null
+          Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE DisablePrivacyExperience 1
+          $tujuan = 'C:\Program Files\IndoorMap\InfoPointShell'
+          New-Item -ItemType Directory -Force $tujuan | Out-Null
+          Copy-Item paket/shell/* $tujuan
+          $exe = "$tujuan\InfoPointShell.exe"
+          $sandi = [pscredential]::new("$env:COMPUTERNAME\kios", $aman)
+          $p = Start-Process $exe -ArgumentList '--install-autostart' -Credential $sandi -WorkingDirectory C:\ -PassThru
+          "jendela autostart: $(Wait-Sampai { Get-Jendela } 40)"
+          Start-Sleep 1
+          Save-Layar jajak-autostart-kios
+          Send-Ketuk 960 540
+          [Uji.Masukan]::Tombol([uint16[]] @(13))
+          "selesai: $($p.WaitForExit(10000))"
+          New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' AuthenticationLevelOverride 0
+          cmdkey.exe "/generic:TERMSRV/127.0.0.2" "/user:$env:COMPUTERNAME\kios" "/pass:$pw" | Out-Null
+          Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1600', '/h:900'
+          Start-Sleep 5
+          Save-Layar jajak-rdp-5
+          "shell di sesi kios: $(Wait-Sampai { Get-Shell } 90)"
+          Start-Sleep 8
+          Save-Layar jajak-rdp-akhir
+          Get-Shell | Format-Table Id, SessionId, StartTime
+          Get-CimInstance Win32_Process -Filter "Name='InfoPointShell.exe'" | ForEach-Object { [pscustomobject]@{ Id = $_.ProcessId; Induk = (Get-Process -Id $_.ParentProcessId -ErrorAction SilentlyContinue).ProcessName; Pemilik = (Invoke-CimMethod $_ GetOwner).User; Perintah = $_.CommandLine } } | Format-Table -AutoSize -Wrap
+          query.exe session
+          Invoke-Halaman 'document.title + " | daring " + navigator.onLine'
+          Get-Process mstsc | Stop-Process
+          Stop-Semua
+          $exe = (Resolve-Path paket/shell/InfoPointShell.exe).Path
+          Start-Process $exe -ArgumentList '--watchdog'
+          Wait-Sampai { Get-Jendela } 30
+          Start-Sleep 4
+          exit 0
       - name: Matikan kartu jaringan 60 detik
         run: |
           Import-Module ./devices/windows-shell/tests/uji/Bantu.psm1
