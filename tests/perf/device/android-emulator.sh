@@ -21,10 +21,13 @@ start() {
     -gpu swiftshader_indirect -memory 4096 -cores 4 > "$work/emulator-$1.txt" 2>&1 &
   sleep 10
   kill -0 $! || { tail -40 "$work/emulator-$1.txt"; return 1; }
-  if ! timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; then
-    tail -40 "$work/emulator-$1.txt"
-    return 1
-  fi
+  for _ in $(seq 140); do
+    [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0
+    timeout 10 adb reconnect offline >/dev/null 2>&1 || true
+    sleep 3
+  done
+  tail -40 "$work/emulator-$1.txt"
+  return 1
 }
 
 settle() {

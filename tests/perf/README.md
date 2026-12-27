@@ -78,7 +78,7 @@ Permintaan yang tidak ada di rekaman dijawab 501 dan membuat spec Visitor gagal.
 | `PERF_VISITOR_DIST`, `PERF_RECORDINGS` | Build dan rekaman untuk `visitor.simulator.ts` |
 | `DEVICE_LABEL` | Awalan nama berkas foto dan waktu di `results/perangkat/` |
 | `DEVICE_RUNS` | Jumlah pengulangan pengukuran waktu |
-| `DEVICE_UDID`, `SIMULATOR_MAP` | UDID simulator iOS; `tidak` melewati alur peta |
+| `DEVICE_UDID` | UDID simulator iOS |
 | `ANDROID_CHROMEDRIVER` | chromedriver yang cocok dengan Chrome di emulator |
 
 ## Uji beban (k6, T-607)

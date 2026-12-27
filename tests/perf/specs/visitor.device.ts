@@ -29,36 +29,48 @@ async function skipTour(browser: Browser) {
   await browser.waitUntil(`return !document.querySelector('.driver-popover')`, 10_000);
 }
 
-const CANVAS_IMAGE = `
-  const done = arguments[arguments.length - 1];
-  const map = document.querySelector('.maplibregl-canvas');
-  const box = document.querySelector('.maplibregl-map');
-  const width = box.style.width;
-  const copy = document.createElement('canvas');
-  const marker = document.body.appendChild(document.createElement('div'));
-  marker.style.cssText = 'position:fixed;top:0;left:0;height:1px;visibility:hidden';
-  let frames = 0;
-  const next = () => {
-    frames++;
-    if (frames % 20 === 1) box.style.width = frames % 40 === 1 ? 'calc(100% - 1px)' : width;
-    marker.style.width = 1 + (frames % 2) + 'px';
+const KEEP_DRAWING = `
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, options) {
+    return original.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options);
   };
-  const watcher = new ResizeObserver(() => {
-    copy.width = map.width;
-    copy.height = map.height;
-    const context = copy.getContext('2d', { willReadFrequently: true });
-    context.drawImage(map, 0, 0);
-    const { data } = context.getImageData(0, 0, copy.width, copy.height);
-    if (frames < 300 && !data.some((value, i) => value !== data[i % 4])) {
-      requestAnimationFrame(next);
-      return;
-    }
-    watcher.disconnect();
-    marker.remove();
-    box.style.width = width;
-    done(copy.toDataURL('image/png').split(',')[1]);
-  });
-  watcher.observe(marker);`;
+  [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Buka mode teks')).click();`;
+
+const CANVAS_IMAGE = `
+  const map = document.querySelector('.maplibregl-canvas');
+  const gl = map.getContext('webgl2');
+  const { width, height } = map;
+  const pixels = new Uint8Array(width * height * 4);
+  const bound = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound);
+  const copy = document.createElement('canvas');
+  copy.width = width;
+  copy.height = height;
+  const context = copy.getContext('2d');
+  const image = context.createImageData(width, height);
+  for (let y = 0; y < height; y++) {
+    const from = (height - 1 - y) * width * 4;
+    image.data.set(pixels.subarray(from, from + width * 4), y * width * 4);
+  }
+  context.putImageData(image, 0, 0);
+  return copy.toDataURL('image/png').split(',')[1];`;
+
+async function reopenReadableMap(browser: Browser) {
+  await browser.run(KEEP_DRAWING);
+  await browser.click(byButton('Tampilkan peta'));
+  await browser.waitUntil(MAP_READY, 120_000);
+}
+
+async function expectMapInCanvas(browser: Browser, name: string) {
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  const canvas = Buffer.from(await browser.run<string>(CANVAS_IMAGE), 'base64');
+  save(`${name}-kanvas.png`, canvas);
+  const share = drawnShare(canvas, { left: 0, top: 0, right: 1, bottom: 1 });
+  note(name, `bagian kanvas yang tergambar ${share.toFixed(2)}`);
+  expect(share, 'peta tergambar di kanvas').toBeGreaterThan(0.05);
+}
 
 const note = (type: string, description: string) =>
   test.info().annotations.push({ type, description });
@@ -73,18 +85,13 @@ async function screenShowsWebGl(browser: Browser) {
   return share > 0.02;
 }
 
-async function expectMapDrawn(browser: Browser, name: string, phone: boolean, visible: boolean) {
-  const canvas = Buffer.from(await browser.runAsync<string>(CANVAS_IMAGE), 'base64');
-  save(`${name}-kanvas.png`, canvas);
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
-  const inCanvas = drawnShare(canvas, { left: 0, top: 0, right: 1, bottom: 1 });
+async function expectMapInPhoto(browser: Browser, name: string, phone: boolean, visible: boolean) {
   const area = phone
     ? { left: 0.03, top: 0.3, right: 0.8, bottom: 0.75 }
     : { left: 0.3, top: 0.1, right: 0.92, bottom: 0.95 };
-  const inPhoto = drawnShare(await photo(browser, name), area);
-  note(name, `bagian tergambar: kanvas ${inCanvas.toFixed(2)}, foto ${inPhoto.toFixed(2)}`);
-  expect(inCanvas, 'peta tergambar di kanvas').toBeGreaterThan(0.05);
-  expect(inPhoto > 0.05, 'peta tampil di foto bila segitiga WebGL tampil di foto').toBe(visible);
+  const share = drawnShare(await photo(browser, name), area);
+  note(name, `bagian foto yang tergambar ${share.toFixed(2)}`);
+  expect(share > 0.05, 'peta tampil di foto bila segitiga WebGL tampil di foto').toBe(visible);
 }
 
 const devicePath = () => {
@@ -114,7 +121,9 @@ test('Visitor: peta siap dan tur kunjungan pertama bisa dilewati', async ({
   expect(canvas.height).toBeGreaterThan(200);
   expect(canvas.page, 'tanpa geser horizontal').toBeLessThanOrEqual(canvas.view);
   await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '02-peta', driver.phone, visible);
+  await expectMapInPhoto(browser, '02-peta', driver.phone, visible);
+  await reopenReadableMap(browser);
+  await expectMapInCanvas(browser, '02-peta');
 });
 
 test('Visitor: cari lokasi lalu rute dari titik asal', async ({ browserUnderTest: browser }) => {
@@ -140,6 +149,7 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
   const visible = await screenShowsWebGl(browser);
   await openMap(browser, devicePath());
   await skipTour(browser);
+  await reopenReadableMap(browser);
   const shown = `return document.querySelector('[data-testid="venue-map"]').dataset.floorId`;
   const first = await browser.run<string>(shown);
   const active = await browser.run<string>(
@@ -155,8 +165,8 @@ test('Visitor: ganti lantai', async ({ browserUnderTest: browser, driver }) => {
     15_000,
     first,
   );
-  await new Promise((resolve) => setTimeout(resolve, 2_000));
-  await expectMapDrawn(browser, '05-lantai-lain', driver.phone, visible);
+  await expectMapInCanvas(browser, '05-lantai-lain');
+  await expectMapInPhoto(browser, '05-lantai-lain', driver.phone, visible);
 });
 
 const UNTIL_READY = `
