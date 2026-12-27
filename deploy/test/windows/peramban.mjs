@@ -73,9 +73,7 @@ async function signIn(page) {
 async function activate(page) {
   await page.goto(`${ADMIN}/login`);
   await expect(page).toHaveURL(/\/aktivasi$/, { timeout: 60_000 });
-  const text = await page.locator('body').innerText();
-  const instance = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec(text)?.[0];
-  if (!instance) throw new Error('ID instalasi tidak tampil di halaman aktivasi.');
+  const instance = await page.getByText(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).innerText();
   await shot(page, 'aktivasi');
   const license = join(out, 'lisensi-uji.json');
   const until = `${new Date().getUTCFullYear() + 1}-12-31`;
