@@ -8,7 +8,8 @@
 #   insiden        sertifikat instansi (TLS files); nilai laporan dibandingkan dengan VM, lalu layanan
 #                  storage dihentikan, dua backup gagal, disk > 85%, RAM < 10%, sertifikat < 14 hari,
 #                  satu email per kejadian, lalu pulih
-#   agen-berhenti  CA internal; SMTP mati saat peringatan muncul, lalu cron berhenti > 15 menit
+#   agen-berhenti  CA internal; SMTP mati saat peringatan muncul dan email dikirim ulang setelah SMTP
+#                  kembali, lalu cron berhenti: halaman basi > 15 menit, satu email > 20 menit
 # Butuh juga: Node, pnpm install, Chromium Playwright, Docker di host, jq.
 set -euo pipefail
 
@@ -43,6 +44,15 @@ alert_mails() {
 }
 
 alert_subjects() { alert_mails | cut -f4 | sed 's/^Peringatan PanduArah: //' | sort; }
+
+wait_alert_mail() {
+  local subject=$1 deadline=$((SECONDS + $2))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    alert_subjects | grep -xF "$subject" >/dev/null && return 0
+    sleep 10
+  done
+  return 1
+}
 
 mail_screenshot() {
   local subject=$1 name=$2 id
@@ -263,23 +273,21 @@ scenario_agent_stopped() {
   vm 'cd /opt/panduarah && sudo docker compose --env-file .env logs --since 10m functions' | grep account-notice >"$OUT/08-log-email.txt" || true
   docker start mailpit-uji >/dev/null
   wait_mailpit
-  wait_report 09-setelah-smtp-kembali
+  check "09: email yang gagal belum sampai saat SMTP baru kembali" same '' "$(alert_subjects)"
+  smtp_back=$SECONDS
+  check "10: email yang gagal dikirim ulang setelah SMTP kembali" wait_alert_mail 'backup gagal 2 kali berturut-turut' 900
+  echo "Email sampai $((SECONDS - smtp_back)) detik setelah SMTP kembali" | tee "$OUT/10-email-ulang.txt"
+  sql "select kind, created_at, coalesce(sent_at::text, 'belum terkirim') from public.account_notices" | tee -a "$OUT/10-email-ulang.txt"
   wait_report 10-setelah-smtp-kembali
   sleep 20
-  sql "select kind, created_at, coalesce(sent_at::text, 'belum terkirim') from public.account_notices" >"$OUT/10-antrean-email.txt"
-  {
-    echo "Email peringatan di Mailpit dua laporan setelah SMTP kembali: $(alert_mails | wc -l)"
-    cat "$OUT/10-antrean-email.txt"
-  } | tee "$OUT/10-temuan-smtp.txt"
-  result INFO "10: SMTP mati saat kejadian → $(alert_mails | wc -l) email terkirim dua laporan setelah SMTP kembali"
+  check "10: hanya satu email untuk kejadian itu" same 'backup gagal 2 kali berturut-turut' "$(alert_subjects)"
 
   vm 'cd /opt/panduarah && sudo docker compose --env-file .env start storage' >/dev/null 2>&1
   scheduled_backup pulih
   wait_report 11-pulih
   check "11: peringatan ditutup" same '' "$(alerts)"
-  before=$(alert_mails | wc -l)
 
-  say "Agen berhenti total: layanan cron dimatikan selama 17 menit"
+  say "Agen berhenti total: layanan cron dimatikan"
   stopped=$(last_report)
   vm 'sudo systemctl stop cron'
   sleep 840
@@ -287,11 +295,16 @@ scenario_agent_stopped() {
   sleep 180
   check "13: laporan tetap yang lama" same "$stopped" "$(last_report)"
   check "13: halaman menandai laporan basi" admin kesehatan 13-basi 'Laporan server terakhir' 'Periksa jadwal cron health-report.sh'
-  after=$(alert_mails | wc -l)
-  echo "Email peringatan sebelum cron berhenti: $before, 17 menit sesudahnya: $after" | tee "$OUT/13-temuan-agen-berhenti.txt"
-  result INFO "13: agen berhenti 17 menit → $((after - before)) email dikirim"
+  check "13: belum ada email sebelum 20 menit" same 'backup gagal 2 kali berturut-turut' "$(alert_subjects)"
+  check "14: laporan berhenti lebih dari 20 menit mengirim email" wait_alert_mail 'laporan server berhenti' 720
+  alert_mails >"$OUT/14-email.tsv"
+  mail_screenshot 'laporan server berhenti' 14-email-laporan-berhenti
+  sleep 310
+  expected=$(printf '%s\n' 'backup gagal 2 kali berturut-turut' 'laporan server berhenti')
+  check "14: pemeriksaan berikutnya tidak mengirim email lagi" same "$expected" "$(alert_subjects)"
   vm 'sudo systemctl start cron'
   wait_report 14-cron-kembali
+  check "14: peringatan ditutup setelah laporan masuk lagi" same '' "$(alerts)"
   check "14: halaman normal lagi setelah cron berjalan" admin kesehatan 14-cron-kembali 'Semua pemeriksaan normal.'
 }
 
