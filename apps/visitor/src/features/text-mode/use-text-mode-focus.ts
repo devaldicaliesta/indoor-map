@@ -4,8 +4,10 @@ import { focusWhenLost } from '../../app/focus';
 export function useTextModeFocus(textMode: boolean) {
   const previous = useRef(textMode);
   useEffect(() => {
-    if (previous.current === textMode) return;
+    if (previous.current === textMode) return undefined;
     previous.current = textMode;
-    focusWhenLost(document.querySelector<HTMLElement>(textMode ? 'search input' : 'h1'));
+    return focusWhenLost(() =>
+      document.querySelector<HTMLElement>(textMode ? 'search input' : 'h1'),
+    );
   }, [textMode]);
 }

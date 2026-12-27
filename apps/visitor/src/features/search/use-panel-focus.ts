@@ -21,12 +21,12 @@ export function usePanelFocus() {
   const previous = useRef(key);
 
   useEffect(() => {
-    if (previous.current === key) return;
+    if (previous.current === key) return undefined;
     previous.current = key;
-    const panel = container.current;
-    focusWhenLost(
-      panel?.querySelector<HTMLElement>(TARGET[kind]) ??
-        panel?.querySelector<HTMLElement>('button'),
+    return focusWhenLost(
+      () =>
+        container.current?.querySelector<HTMLElement>(TARGET[kind]) ??
+        container.current?.querySelector<HTMLElement>('button'),
     );
   }, [key, kind]);
 

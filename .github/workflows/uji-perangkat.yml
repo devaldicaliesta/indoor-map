@@ -9,9 +9,7 @@ on:
   push:
     branches: [uji/pembaca-layar]
     paths:
-      - '.github/workflows/uji-perangkat.yml'
       - 'tests/perf/**'
-      - 'apps/visitor/**'
 
 permissions:
   contents: read
