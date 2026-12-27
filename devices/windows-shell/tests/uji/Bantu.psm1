@@ -190,6 +190,10 @@ function Invoke-Admin {
 }
 function Get-StatusAdmin { Invoke-Admin status | ConvertFrom-Json }
 function Test-Daring { $s = Get-StatusAdmin; $s.dipasangkan -and $s.diam -le 40 }
+function Wait-HeartbeatBaru([int] $detik = 60) {
+  $jam = [Diagnostics.Stopwatch]::StartNew()
+  Wait-Sampai { $s = Get-StatusAdmin; $s.dipasangkan -and $s.diam + 1 -lt $jam.Elapsed.TotalSeconds } $detik
+}
 
 function Set-Jaringan([string] $ip, [bool] $putus) {
   Remove-NetFirewallRule -DisplayName $NamaAturan -ErrorAction SilentlyContinue

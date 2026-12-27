@@ -99,9 +99,6 @@ jobs:
         run: ./devices/windows-shell/tests/server/mulai.ps1 -Paket paket -Hasil server
       - name: Uji TC-DEV-04 (${{ matrix.nama }})
         run: ./devices/windows-shell/tests/${{ matrix.skrip }} -Exe paket/shell/InfoPointShell.exe -Server server/server.json -Bukti bukti
-      - name: Uji asap (sementara)
-        if: matrix.nama == 'masuk-akun-kios'
-        run: ./devices/windows-shell/tests/smoke.ps1 -Exe paket/shell/InfoPointShell.exe -Screenshot bukti/smoke.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

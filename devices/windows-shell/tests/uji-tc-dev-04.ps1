@@ -149,7 +149,8 @@ try {
   $detik = Wait-Peta 90
   $h = Get-Halaman
   Write-Hasil '2' 'Semua proses dimatikan paksa lalu dinyalakan lagi: pairing tetap berlaku' ($null -ne $detik -and -not $h.pairing) "peta tampil $detik detik setelah dinyalakan"
-  Write-Hasil '2' 'Admin menunjukkan Online lagi' ($null -ne (Wait-Sampai { Test-Daring } 45)) (Invoke-Admin status)
+  $detik = Wait-HeartbeatBaru
+  Write-Hasil '2' 'Admin menunjukkan Online lagi' ($null -ne $detik) (Invoke-Admin status)
   Start-Sleep -Seconds 2
   Save-Layar '2c-setelah-nyala-ulang'
 
@@ -277,8 +278,8 @@ try {
   $s = Get-StatusAdmin
   Write-Hasil '5' 'Admin menganggap perangkat Offline selama putus (diam > 120 detik)' ($s.diam -gt 120) "heartbeat terakhir $($s.diam) detik lalu"
   Set-Kabel $info.ip $false
-  $detik = Wait-Sampai { Test-Daring } 90
-  Write-Hasil '5' 'Jaringan tersambung: Online lagi tanpa disentuh' ($null -ne $detik) "$detik detik setelah tersambung"
+  $detik = Wait-HeartbeatBaru 90
+  Write-Hasil '5' 'Jaringan tersambung: Online lagi tanpa disentuh' ($null -ne $detik) "heartbeat baru $detik detik setelah tersambung"
 
   Stop-Semua
   Set-Jaringan $info.ip $true
@@ -290,8 +291,8 @@ try {
   Start-Sleep -Seconds 2
   Save-Layar '6a-mulai-tanpa-jaringan'
   Set-Jaringan $info.ip $false
-  $detik = Wait-Sampai { Test-Daring } 60
-  Write-Hasil '6' 'Jaringan pulih: Online lagi tanpa disentuh' ($null -ne $detik) "$detik detik"
+  $detik = Wait-HeartbeatBaru
+  Write-Hasil '6' 'Jaringan pulih: Online lagi tanpa disentuh' ($null -ne $detik) "heartbeat baru $detik detik setelah pulih"
 
   Stop-Semua
   Remove-Item (Join-Path $dataLokal 'WebView2') -Recurse -Force
@@ -323,8 +324,8 @@ try {
   Save-Layar '6d-mulai-kedua-tanpa-jaringan'
   Write-Hasil '6' 'Baru sekali termuat lalu mulai tanpa jaringan: peta dari cache' ($null -ne $detik) "$detik detik; layar: $($h.teks)"
   Set-Jaringan $info.ip $false
-  $detik = Wait-Peta 90
-  Write-Hasil '6' 'Setelah jaringan pulih peta tampil tanpa disentuh' ($null -ne $detik) "$detik detik"
+  $detik = Wait-HeartbeatBaru
+  Write-Hasil '6' 'Baru sekali termuat, jaringan pulih: peta tetap tampil dan Online lagi tanpa disentuh' ($null -ne $detik -and (Get-Halaman).peta) "heartbeat baru $detik detik setelah pulih"
 
   Send-Ketuk 500 420
   Start-Sleep -Seconds 1
