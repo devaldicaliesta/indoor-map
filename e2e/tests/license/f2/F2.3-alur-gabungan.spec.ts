@@ -248,6 +248,13 @@ test.describe('F2.3 alur gabungan', () => {
         await drafting.getByRole('option', { name: 'Bangku', exact: true }).click();
         await expect(editor.saveStatus('Tersimpan')).toBeVisible();
         await capture(drafting, '02-ruang-ikon-objek');
+        await drafting
+          .getByRole('navigation', { name: 'Menu utama' })
+          .getByRole('link', { name: 'Lokasi' })
+          .click();
+        await expect
+          .poll(() => sql(`select count(*) from public.edit_locks where floor_id = '${floor.id}'`))
+          .toBe('0');
         await drafting.context().close();
       });
 
