@@ -55,25 +55,21 @@ Caddy hanya berumur 12 jam: [sebelum](vm/ca-internal-sebelum-perbaikan.png) ([ru
 `ef807e3a`), [sesudah](vm/ca-internal-setelah-perbaikan.png). `deploy/health-report.sh` kini melaporkan sertifikat root
 CA internal selama sertifikat situs masih berlaku.
 
-### Temuan yang belum diperbaiki
+### Celah email yang ditutup (migrasi 0104)
 
-1. **Email peringatan tidak pernah dikirim ulang.** SMTP dimatikan saat backup gagal kedua kali: email gagal, tetap
-   "belum terkirim" di `account_notices`, dan dua laporan setelah SMTP menyala lagi masih 0 email
-   ([temuan.txt](vm/temuan.txt)). Fungsi `account-notice` mengembalikannya ke antrean, tetapi tidak ada yang
-   mengambil antrean itu.
-2. **Agen berhenti total tidak mengirim email.** Setelah 17 menit tanpa laporan, halaman menandai laporan basi, tetapi
-   0 email dikirim ([temuan.txt](vm/temuan.txt)).
+Run awal di atas menunjukkan email yang gagal terkirim tidak pernah dikirim ulang, dan agen yang berhenti total tidak
+memberi tahu siapa pun. Setelah `app.health_watch()` (pg_cron tiap 5 menit) ditambahkan, skenario `agen-berhenti` diulang di
+[run 52104689602](https://github.com/devaldicaliesta/indoor-map/actions/runs/52104689602):
 
-### Usulan (belum dibuat)
+| Pemeriksaan | Hasil |
+| --- | --- |
+| SMTP mati saat backup gagal kedua kali, lalu menyala lagi | Lulus. Email sampai 581 detik setelah SMTP kembali, tepat satu: [email-ulang.txt](vm/email-ulang.txt) |
+| Layanan cron dimatikan | Lulus. Sampai 17 menit belum ada email; email "laporan server berhenti" terkirim 22 menit setelah laporan terakhir ([14](vm/14-email-laporan-berhenti.png)) |
+| Pemeriksaan berikutnya selama laporan masih berhenti | Lulus. Tidak ada email kedua |
+| Cron menyala lagi | Lulus. Peringatan tertutup dan halaman kembali normal |
 
-Satu migrasi baru dengan tugas pg_cron tiap 5 menit, `app.health_watch()`. Database tetap hidup saat cron server mati,
-jadi pemeriksaan ini tidak bergantung pada agen.
-
-- Laporan terakhir lebih dari 20 menit lalu → kejadian baru `agent_silent` dan satu email "laporan server berhenti".
-  Tertutup sendiri saat laporan masuk lagi. Server yang belum pernah melapor tidak dihitung.
-- Baris `account_notices` yang belum terkirim, berumur 5 menit sampai 24 jam, dikirim ulang lewat `account-notice`.
-- Pilihan: layanan berhenti di dua laporan berturut-turut → email, seperti backup gagal.
-- pgTAP: email hanya sekali per kejadian, pulih, batas 24 jam, dan server tanpa laporan.
+Batas umur, jeda percobaan, penerima yang berhenti berlangganan, dan server yang baru dinyalakan diperiksa pgTAP
+`supabase/tests/health_watch.test.sql` (24).
 
 Bila server, Docker, atau database mati seluruhnya, tidak ada yang bisa mengirim email dari dalam. Untuk itu perlu
 pemantau di luar server, misalnya alat pemantau milik instansi yang memeriksa alamat Admin.
