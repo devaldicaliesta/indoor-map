@@ -124,6 +124,18 @@ function content(kind: string, fullName: string, details: NoticeDetails) {
         ],
       };
     }
+    case 'agent_silent': {
+      const last = dateTimeText(details.last_report_at, undefined);
+      return {
+        subject: `Peringatan ${PRODUCT}: laporan server berhenti`,
+        paragraphs: [
+          greeting,
+          `Server ${PRODUCT} tidak mengirim laporan kesehatan lagi${last ? ` sejak ${last}` : ''}. Selama laporan berhenti, masalah layanan, disk, sertifikat, dan beban server tidak terdeteksi.`,
+          'Server Linux: pastikan layanan cron berjalan, lalu jalankan health-report.sh secara manual dan periksa backups/health-report.log. Windows Server: periksa tugas di folder PanduArah pada Task Scheduler.',
+          HEALTH_PAGE,
+        ],
+      };
+    }
     case 'license_reminder': {
       const days = Number(details.days_left) || 0;
       const until = dateText(details.valid_until);

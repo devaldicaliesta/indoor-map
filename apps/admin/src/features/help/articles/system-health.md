@@ -17,4 +17,10 @@ Backup terbaru beserta hasilnya. Backup yang gagal perlu diperiksa teknisi di se
 
 Tekan **Muat ulang** untuk membaca laporan terbaru dari server.
 
+## Email peringatan
+
+Setiap Super Admin menerima satu email per masalah: backup gagal dua kali berturut-turut, disk hampir
+penuh, sertifikat segera berakhir, beban server tinggi, atau laporan server berhenti lebih dari 20
+menit. Email yang gagal terkirim dicoba lagi selama 24 jam.
+
 > Menu ini hanya untuk Super Admin.
