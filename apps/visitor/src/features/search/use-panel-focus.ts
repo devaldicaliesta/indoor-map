@@ -25,7 +25,8 @@ export function usePanelFocus() {
     previous.current = key;
     const panel = container.current;
     focusWhenLost(
-      panel?.querySelector<HTMLElement>(TARGET[kind]) ?? panel?.querySelector<HTMLElement>('button'),
+      panel?.querySelector<HTMLElement>(TARGET[kind]) ??
+        panel?.querySelector<HTMLElement>('button'),
     );
   }, [key, kind]);
 
