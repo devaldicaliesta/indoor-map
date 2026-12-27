@@ -200,7 +200,9 @@ export function createAppServer(options: AppServerOptions) {
     };
     const file = readFileSync(join(dist, path));
     if (page && path === '/index.html') {
-      const html = file.toString('utf8').replace('<head>', '<head><script src="/__uji/alur.js"></script>');
+      const html = file
+        .toString('utf8')
+        .replace('<head>', '<head><script src="/__uji/alur.js"></script>');
       send(request, response, 200, headers, Buffer.from(html));
       return;
     }
