@@ -36,7 +36,7 @@ storage_files() {
 
 fingerprint() {
   storage_files 'stat -c "%n %s %y"' >"$OUT/$1-storage-waktu.txt"
-  storage_files sha256sum | sed "s#/[0-9a-f-]\{36\}$##" >"$OUT/$1-storage.txt"
+  storage_files sha256sum | sed 's#/[0-9a-f-]\{36\}$##' >"$OUT/$1-storage.txt"
   { table_rows; echo "storage|$(wc -l <"$OUT/$1-storage.txt")|$(sha256sum <"$OUT/$1-storage.txt" | cut -c1-32)"; } >"$OUT/$1.txt"
 }
 
