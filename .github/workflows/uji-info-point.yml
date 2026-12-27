@@ -6,9 +6,6 @@ name: Uji Info Point Windows
 # Uji asap singkat setiap PR tetap di windows.yml; ini hanya saat shell atau ujinya berubah.
 on:
   workflow_dispatch:
-  push:
-    branches: [uji/info-point-shell]
-    paths: ['devices/windows-shell/**', '.github/workflows/uji-info-point.yml']
   pull_request:
     paths:
       - 'devices/windows-shell/src/**'
