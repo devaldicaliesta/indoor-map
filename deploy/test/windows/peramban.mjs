@@ -25,6 +25,10 @@ const API = 'https://api.panduarah.test';
 const screens = join(out, 'gambar');
 mkdirSync(screens, { recursive: true });
 
+function say(text) {
+  process.stdout.write(`${text}\n`);
+}
+
 async function withPage(run) {
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -58,7 +62,7 @@ async function skipTour(page) {
 async function shot(page, name) {
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0, { timeout: 30_000 });
   await page.screenshot({ path: join(screens, `${name}.png`), animations: 'disabled' });
-  console.log(`gambar/${name}.png`);
+  say(`gambar/${name}.png`);
 }
 
 async function signIn(page) {
@@ -73,7 +77,9 @@ async function signIn(page) {
 async function activate(page) {
   await page.goto(`${ADMIN}/login`);
   await expect(page).toHaveURL(/\/aktivasi$/, { timeout: 60_000 });
-  const instance = await page.getByText(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).textContent();
+  const instance = await page
+    .getByText(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+    .textContent();
   await shot(page, 'aktivasi');
   const license = join(out, 'lisensi-uji.json');
   const until = `${new Date().getUTCFullYear() + 1}-12-31`;
@@ -121,7 +127,7 @@ async function visitor(page, name) {
       new Promise((resolve) => setTimeout(() => resolve('tidak aktif'), 30_000)),
     ]),
   );
-  console.log(`service worker: ${worker}`);
+  say(`service worker: ${worker}`);
   await skipTour(page);
   await shot(page, name);
 }
@@ -134,7 +140,7 @@ async function health(page, name, backup) {
   await skipTour(page);
   if (backup) await expect(page.getByRole('table', { name: 'Riwayat backup' })).toBeVisible();
   const summary = await checks.textContent();
-  console.log(summary);
+  say(summary);
   await shot(page, name);
 }
 
@@ -175,7 +181,7 @@ async function renameLocation(from, to) {
     body: JSON.stringify({ name: to }),
   });
   if (rows.length === 0) throw new Error(`Lokasi "${from}" tidak ditemukan.`);
-  console.log(`${rows.length} lokasi: "${from}" menjadi "${to}"`);
+  say(`${rows.length} lokasi: "${from}" menjadi "${to}"`);
 }
 
 const [command, ...args] = process.argv.slice(2);

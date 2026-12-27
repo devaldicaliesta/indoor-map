@@ -12,7 +12,7 @@ param(
   [Parameter(Mandatory)] [string] $Iso,
   [Parameter(Mandatory)] [string] $Version,
   [Parameter(Mandatory)] [string] $OfficeDisk,
-  [ValidateSet('installer', 'berkas')] [string] $Address = 'installer'
+  [switch] $Coba
 )
 . (Join-Path $PSScriptRoot 'bersama.ps1')
 
@@ -29,8 +29,8 @@ function Invoke-Guide([string] $Text) {
   . ([scriptblock]::Create($Text)) | Out-Host
 }
 
-function Get-VmObject([string] $Class) {
-  $system = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_ComputerSystem -Filter "ElementName='$VmName'"
+function Get-VmObject([string] $Class, [string] $Machine = $VmName) {
+  $system = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_ComputerSystem -Filter "ElementName='$Machine'"
   return Get-CimAssociatedInstance -InputObject $system -ResultClassName $Class
 }
 
@@ -42,16 +42,16 @@ function Send-VmLine([string] $Letters) {
   }
 }
 
-function Save-VmScreen([string] $Name) {
-  try { Save-VmImage $Name } catch { Say "Layar VM tidak tersimpan: $($_.Exception.Message)" }
+function Save-VmScreen([string] $Name, [string] $Machine = $VmName) {
+  try { Save-VmImage $Name $Machine } catch { Say "Layar VM tidak tersimpan: $($_.Exception.Message)" }
 }
 
-function Save-VmImage([string] $Name) {
+function Save-VmImage([string] $Name, [string] $Machine) {
   Add-Type -AssemblyName System.Drawing
   $width = 1024
   $height = 768
   $service = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_VirtualSystemManagementService
-  $settings = Get-VmObject 'Msvm_VirtualSystemSettingData' | Where-Object { $_.VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized' }
+  $settings = Get-VmObject 'Msvm_VirtualSystemSettingData' $Machine | Where-Object { $_.VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized' }
   $image = Invoke-CimMethod -InputObject $service -MethodName GetVirtualSystemThumbnailImage -Arguments @{
     TargetSystem = $settings; WidthPixels = [uint16] $width; HeightPixels = [uint16] $height }
   if (-not $image.ImageData) { Say "Layar VM tidak terbaca ($($image.ReturnValue))"; return }
@@ -82,29 +82,20 @@ function New-InstallerSeed([string] $Path) {
   $hash = (& 'C:\Program Files\Git\usr\bin\openssl.exe' passwd -6 $password).Trim()
   $servers = @(Get-DnsClientServerAddress -AddressFamily IPv4 | ForEach-Object { $_.ServerAddresses } | Select-Object -Unique) + '8.8.8.8'
   $network = "{version: 2, ethernets: {eth0: {addresses: [$VmAddress/24], routes: [{to: default, via: 192.168.100.1}], nameservers: {addresses: [$($servers -join ', ')]}}}}"
-  $installerNetwork = ''
-  $lateNetwork = ''
-  if ($Address -eq 'installer') { $installerNetwork = "  network: $network`n" } else {
-    $lateNetwork = @"
-    - rm -f /target/etc/netplan/*.yaml
-    - "echo 'network: $network' > /target/etc/netplan/50-cloud-init.yaml"
-    - "echo 'network: $network' > /target/etc/cloud/cloud.cfg.d/90-installer-network.cfg"
-    - chmod 600 /target/etc/netplan/50-cloud-init.yaml
 
-"@
-  }
   New-SeedDisk $Path @{
     'meta-data' = "instance-id: panduarah`n"
     'user-data' = @"
 #cloud-config
 autoinstall:
   version: 1
-$installerNetwork  storage:
+  network: $network
+  storage:
     layout: {name: lvm, match: {size: largest}}
   identity: {hostname: panduarah, username: teknisi, password: '$hash'}
   ssh: {install-server: true, allow-pw: false, authorized-keys: ['$key']}
   late-commands:
-$lateNetwork    - echo 'teknisi ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/teknisi
+    - echo 'teknisi ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/teknisi
 "@
   }
 }
@@ -167,6 +158,8 @@ Invoke-Step 'B. Ubuntu di VM' {
   Add-Result 'OK' 'Jam VM tersinkron NTP'
 }
 
+if ($Coba) { . (Join-Path $PSScriptRoot 'coba.ps1'); return }
+
 Start-OfficePc $OfficeDisk
 Add-HostName
 
@@ -186,8 +179,14 @@ sudo ADMIN_DOMAIN=admin.panduarah.test VISITOR_DOMAIN=peta.panduarah.test API_DO
 
 Invoke-Step 'C. Akses dari jaringan' {
   Wait-OfficePc
+  $web = Get-NetFirewallPortFilter -Protocol TCP | Where-Object { @($_.LocalPort) -match '^(80|443)$' } | Get-NetFirewallRule |
+    Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' -and $_.Enabled -eq 'True' }
+  $web | Disable-NetFirewallRule
+  Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction | Out-Host
+  $profileName = (Get-NetConnectionProfile -InterfaceAlias 'vEthernet (LAN-Kantor)').NetworkCategory
+  $state = if (Test-OfficeAccess) { 'terbuka' } else { 'tertutup' }
+  Add-Result 'CATATAN' "Jaringan $profileName tanpa aturan firewall untuk port 80/443: akses lewat penerusan NAT $state"
   Set-NetConnectionProfile -InterfaceAlias 'vEthernet (LAN-Kantor)' -NetworkCategory Private
-  Add-Result 'CATATAN' "Tanpa aturan firewall, akses dari PC kantor lewat NAT terbuka: $(Test-OfficeAccess)"
   Invoke-Guide (Get-GuideBlock $HeadingNetwork 'New-NetFirewallRule')
   Wait-OfficeAccess 'Setelah aturan firewall, lewat IP host'
   Invoke-VmScript $Technician '04-sertifikat' 'sudo docker cp indoor-map-web-1:/data/caddy/pki/authorities/local/root.crt /tmp/root.crt && sudo chmod 644 /tmp/root.crt' | Out-Host

@@ -9,7 +9,7 @@ on:
   push:
     branches: [uji/windows-server]
     paths:
-      - 'deploy/test/windows/uji-hyperv.ps1'
+      - 'deploy/test/windows/coba.ps1'
       - '.github/workflows/uji-hyperv.yml'
 
 permissions:
@@ -25,26 +25,11 @@ env:
 
 jobs:
   hyperv:
-    name: VM Ubuntu di Hyper-V windows-2025 (${{ matrix.address }})
-    strategy:
-      fail-fast: false
-      matrix:
-        address: [installer, berkas]
+    name: VM Ubuntu di Hyper-V windows-2025
     runs-on: windows-2025
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - run: pnpm install --frozen-lockfile --filter @indoor/e2e... --filter @indoor/data... --filter @indoor/license-cli...
-      - uses: actions/download-artifact@v8
-        with:
-          name: paket
-          path: D:\paket
-          run-id: 52085467799
-          github-token: ${{ github.token }}
       - name: ISO Ubuntu Server
         shell: powershell
         run: |
@@ -59,10 +44,10 @@ jobs:
         shell: powershell
         env:
           UJI_LICENSE_KEY: D:\paket\license-private.pkcs8.b64
-        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -Version $env:VERSION -OfficeDisk D:\paket\pc-kantor.vhdx -Address ${{ matrix.address }}
+        run: deploy\test\windows\uji-hyperv.ps1 -Iso $env:ISO -Version $env:VERSION -OfficeDisk D:\paket\pc-kantor.vhdx -Coba
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: uji-hyperv-${{ matrix.address }}
+          name: uji-hyperv
           path: deploy/test/windows/out/
           if-no-files-found: ignore
