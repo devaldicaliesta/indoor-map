@@ -40,7 +40,7 @@ Hasil:
 - Satu percobaan ulang di CI: test yang lulus pada percobaan kedua tercatat "flaky" di laporan.
 - Spec denah CAD (`cad-floor-plan.spec.ts`, T-547, T-548, F2.3) berjalan di job `license`, yang menyalakan `cad-converter` dan mengisi `VITE_CAD_CONVERTER_URL`. Job itu gagal bila ada spec yang dilewati.
 
-Agar E2E menahan merge, jadikan check `E2E` (job ringkasan yang gagal bila salah satu job matriks gagal) required status check di branch protection `develop` dan `main`, bersama `check` dan `Database (pgTAP, tipe, integrasi)` dari workflow CI.
+Agar E2E menahan merge, jadikan check `E2E` (job ringkasan yang gagal bila salah satu job matriks gagal) required status check di branch protection `main`, bersama `check` dan `Database (pgTAP, tipe, integrasi)` dari workflow CI.
 
 ## Isi
 
