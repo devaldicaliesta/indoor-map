@@ -27,11 +27,11 @@ function Invoke-AsService([string] $Name, [string] $Script, [int] $Minutes = 20,
   $done = Join-Path $Work "$Name.rc"
   $batch = Join-Path $Work "$Name.cmd"
   Remove-Item -LiteralPath $done -ErrorAction SilentlyContinue
-  Set-Content -LiteralPath $file -Encoding UTF8 -Value $Script
+  Set-Content -LiteralPath $file -Encoding UTF8 -Value ($Script + "`nexit `$LASTEXITCODE")
   Set-Content -LiteralPath $batch -Encoding ASCII -Value @(
     '@echo off',
     "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$file`" > `"$log`" 2>&1 < NUL",
-    "echo %ERRORLEVEL%> `"$done`"")
+    "(echo %ERRORLEVEL%)> `"$done`"")
   $elevate = "Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -ArgumentList '/c', '$batch'"
   Start-Process powershell.exe -Credential $script:ServiceCredential -WorkingDirectory $Work `
     -ArgumentList '-NoProfile', '-Command', $elevate
@@ -49,7 +49,7 @@ function Invoke-AsService([string] $Name, [string] $Script, [int] $Minutes = 20,
 function Invoke-Distro([string] $Name, [string] $Script) {
   $file = Join-Path $Work "$Name.sh"
   [IO.File]::WriteAllText($file, "set -euo pipefail`n. ./lib.sh`nload_env`n" + $Script.Replace("`r", '') + "`n")
-  return Invoke-AsService $Name "& wsl.exe -d PanduArah -u root --cd /opt/panduarah --exec bash /mnt/d/uji/$Name.sh; exit `$LASTEXITCODE"
+  return Invoke-AsService $Name "& wsl.exe -d PanduArah -u root --cd /opt/panduarah --exec bash /mnt/d/uji/$Name.sh" -Minutes 5
 }
 
 function Get-Marked([string[]] $Text, [string] $Key) {
@@ -131,8 +131,9 @@ Invoke-Native 'icacls.exe' @($Out, '/grant', "${ServiceUser}:(OI)(CI)F") | Out-N
 Start-OfficePc $OfficeDisk
 Add-HostName
 
+if ($RemoveWsl) { Remove-InstalledWsl }
+
 Invoke-Step 'Persiapan' {
-  if ($RemoveWsl) { Remove-InstalledWsl }
   $folder = New-Item -ItemType Directory -Force 'D:\share-kantor'
   New-SmbShare -Name 'backup-kantor' -Path $folder.FullName -FullAccess "$env:COMPUTERNAME\$ServiceUser" | Out-Null
 }
@@ -163,7 +164,6 @@ Invoke-Step '2. Akses dari jaringan' {
   $keys = Invoke-AsService '02-kunci' @'
 & wsl.exe -d PanduArah -u root --exec docker cp indoor-map-web-1:/data/caddy/pki/authorities/local/root.crt /mnt/d/uji/root.crt | Out-Null
 & wsl.exe -d PanduArah -u root --exec grep '^ANON_KEY=' /opt/panduarah/.env | Set-Content D:\uji\anon.txt
-exit $LASTEXITCODE
 '@
   Import-Certificate -FilePath 'D:\uji\root.crt' -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
   Import-DemoVenue 'D:\uji\root.crt' (Get-Marked @(Get-Content 'D:\uji\anon.txt') 'ANON_KEY')
@@ -174,13 +174,13 @@ exit $LASTEXITCODE
 
 Invoke-Step '3. WSL mati (pengganti restart server)' {
   $before = Get-Marked (Invoke-Distro '03-boot-sebelum' 'echo boot=$(cat /proc/sys/kernel/random/boot_id)') 'boot'
-  Invoke-AsService '03-shutdown' 'wsl.exe --shutdown; exit $LASTEXITCODE' | Out-Null
+  Invoke-AsService '03-shutdown' 'wsl.exe --shutdown' -Minutes 3 | Out-Null
   $seconds = Wait-Until 'Layanan kembali sendiri setelah wsl --shutdown' 420 { Test-OfficeAccess }
   $after = Get-Marked (Invoke-Distro '03-boot-sesudah' 'echo boot=$(cat /proc/sys/kernel/random/boot_id)') 'boot'
   Assert-That ($before -ne $after) "wsl --shutdown: tugas Mulai menyalakan distro lagi sendiri, layanan terbuka setelah $seconds detik"
   Get-ScheduledTask -TaskPath $TaskPath | Disable-ScheduledTask | Out-Null
   Stop-ScheduledTask -TaskPath $TaskPath -TaskName 'Mulai'
-  Invoke-AsService '03-shutdown-2' 'wsl.exe --shutdown; exit $LASTEXITCODE' | Out-Null
+  Invoke-AsService '03-shutdown-2' 'wsl.exe --shutdown' -Minutes 3 | Out-Null
   Start-Sleep -Seconds 75
   Assert-That (-not (Test-OfficeAccess)) 'Dengan ketiga tugas dinonaktifkan distro tetap mati'
   $disk = [IO.File]::Open('C:\ProgramData\PanduArah\wsl\ext4.vhdx', 'Open', 'Read', 'None')

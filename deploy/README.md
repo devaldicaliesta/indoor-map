@@ -722,7 +722,10 @@ sederhana dirawat.
 - Spesifikasi minimum Bagian 2 berlaku untuk server ini; WSL2 memakai sampai 50% RAM host secara
   bawaan, jadi siapkan **16 GB RAM** untuk mendapat 8 GB bagi PanduArah, atau atur
   `memory=8GB` di `%UserProfile%\.wslconfig` (bagian `[wsl2]`)
-- Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`)
+- Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`);
+  `install.ps1` berhenti di awal bila port itu masih dipakai
+- WSL diunduh skrip dari Microsoft. Server tanpa internet: unduh `wsl.<versi>.x64.msi` dari
+  <https://github.com/microsoft/WSL/releases> di mesin lain dan pasang lebih dulu
 - Image Ubuntu 24.04 untuk WSL: `ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz` dari
   <https://cloud-images.ubuntu.com/wsl/releases/24.04/current/> (periksa dengan `SHA256SUMS` di
   folder yang sama; diunduh di mesin lain bila server tanpa internet)
@@ -744,8 +747,9 @@ Set-ExecutionPolicy -Scope Process Bypass
   -UbuntuImage D:\paket\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
 ```
 
-Bila WSL belum ada, skrip memasangnya dan meminta restart; jalankan perintah yang sama lagi
-setelah restart. Selanjutnya skrip:
+Bila fitur Windows untuk WSL belum aktif, skrip mengaktifkannya dan meminta restart; jalankan
+perintah yang sama lagi setelah restart. Bila fiturnya sudah aktif, WSL dipasang tanpa restart.
+Selanjutnya skrip:
 
 1. membuat distro `PanduArah` di `C:\ProgramData\PanduArah\wsl` (systemd aktif) dan memasang
    Docker Engine;
@@ -754,11 +758,15 @@ setelah restart. Selanjutnya skrip:
 3. menjalankan `install.sh` dengan pertanyaan yang sama seperti Bagian 2. Untuk otomasi, isi
    variabel lingkungan Bagian 2 (`ADMIN_DOMAIN`, `TLS_MODE`, ...) di PowerShell lebih dulu; skrip
    meneruskannya ke Linux. Argumen tambahan: `-InstallArgs '--database','external'`;
-4. meminta password akun ini lalu mendaftarkan Task Scheduler `\PanduArah\`: **Mulai** (saat
-   boot), **Backup harian** (02.30), **Laporan kesehatan** (tiap 5 menit). Jadwal cron di Linux
-   dihapus agar tidak berjalan dua kali;
+4. mendaftarkan Task Scheduler `\PanduArah\` dengan password akun ini, yang ditanyakan di awal:
+   **Mulai** (saat boot, dan diperiksa tiap menit), **Backup harian** (02.30), **Laporan
+   kesehatan** (tiap 5 menit). Jadwal cron di Linux dihapus agar tidak berjalan dua kali. Untuk
+   otomasi, berikan akun dan passwordnya lewat `-Credential` (`PSCredential`, misalnya dari
+   brankas rahasia kantor); harus akun yang menjalankan skrip;
 5. meneruskan port 80/443 host ke distro (`netsh interface portproxy`) dan membuka firewall
-   Windows untuk profil Domain dan Private.
+   Windows untuk profil Domain dan Private. Server yang tidak bergabung ke domain biasanya
+   mendapat profil Public, dan port tetap tertutup sampai jaringan kantornya dijadikan Private;
+   skrip mencetak perintahnya (`Set-NetConnectionProfile`).
 
 Lanjutkan aktivasi lisensi dan Pengaturan Sistem seperti Bagian 2 langkah 4–5. DNS domain Admin,
 Visitor, dan API diarahkan ke **IP server Windows**. HTTPS di jaringan kantor sama dengan Bagian 3
@@ -778,10 +786,21 @@ bawah dijalankan dari folder itu.
 | Batalkan pembaruan terakhir | `.\rollback.ps1` |
 | Perintah Linux lain | `wsl -d PanduArah` lalu `cd /opt/panduarah`, misalnya `docker compose --env-file .env ps` |
 
-Salinan backup berisi `.env` (rahasia): share tujuan hanya boleh dibaca TI. Folder distro
-`C:\ProgramData\PanduArah\wsl\ext4.vhdx` bisa ikut backup server (Windows Server Backup atau
-perangkat lunak backup kantor) saat tugas **Mulai** dihentikan, untuk memulihkan seluruh distro
-sekaligus.
+Salinan backup berisi `.env` (rahasia): share tujuan hanya boleh dibaca TI, dan akun layanan
+harus boleh menulis ke sana.
+
+Disk distro `C:\ProgramData\PanduArah\wsl\ext4.vhdx` bisa disalin utuh untuk memulihkan seluruh
+distro sekaligus, tetapi hanya saat distro mati. Menghentikan tugas **Mulai** saja tidak cukup,
+karena tugas lain menyalakan distro lagi. Pengunjung tidak bisa membuka peta selama penyalinan:
+
+```powershell
+Get-ScheduledTask -TaskPath '\PanduArah\' | Disable-ScheduledTask
+Stop-ScheduledTask -TaskPath '\PanduArah\' -TaskName 'Mulai'
+wsl --shutdown
+# salin ext4.vhdx di sini
+Get-ScheduledTask -TaskPath '\PanduArah\' | Enable-ScheduledTask
+Start-ScheduledTask -TaskPath '\PanduArah\' -TaskName 'Mulai'
+```
 
 ### Keterbatasan yang perlu diketahui
 
@@ -798,7 +817,8 @@ sekaligus.
 | Gejala | Periksa |
 | --- | --- |
 | `wsl --import` gagal dengan galat virtualisasi | Nested virtualization (server berupa VM) atau VT-x/AMD-V di BIOS; `systeminfo` bagian Hyper-V Requirements |
-| Visitor tidak terbuka dari PC lain | `netsh interface portproxy show v4tov4` mengarah ke IP distro (`wsl -d PanduArah hostname -I`); tugas **Mulai** berstatus Running; aturan firewall "PanduArah HTTP/HTTPS"; DNS ke IP server Windows |
+| Visitor tidak terbuka dari PC lain | `netsh interface portproxy show v4tov4` mengarah ke IP distro (`wsl -d PanduArah hostname -I`); tugas **Mulai** berstatus Running; aturan firewall "PanduArah HTTP/HTTPS"; profil jaringan bukan Public (`Get-NetConnectionProfile`); DNS ke IP server Windows |
 | Layanan mati setelah restart | Riwayat tugas **Mulai** di Task Scheduler; password akun layanan berubah (daftarkan ulang dengan `install.ps1`, aman dijalankan ulang) |
-| Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan mengulang tiap menit bila berhenti; jangan jalankan `wsl --shutdown` di server produksi |
+| Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan dijalankan lagi paling lama satu menit setelah berhenti; jangan jalankan `wsl --shutdown` di server produksi selain untuk menyalin `ext4.vhdx` |
+| `restore.ps1` menolak share atau drive jaringan | Akun yang menjalankan skrip harus bisa membaca folder itu: `Get-ChildItem \\nas\backup\panduarah` |
 | Disk penuh | `ext4.vhdx` tumbuh sendiri sampai 1 TB; periksa sisa disk `C:` dan `df -h` di distro |

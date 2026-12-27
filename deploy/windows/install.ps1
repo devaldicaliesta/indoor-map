@@ -69,17 +69,17 @@ function Install-Wsl {
   & wsl.exe --set-default-version 2 | Out-Null
 }
 
-function Get-TaskCredential {
+function Get-TaskCredential([pscredential] $Given) {
   $current = [Security.Principal.WindowsIdentity]::GetCurrent()
-  if (-not $Credential) {
+  if (-not $Given) {
     return Get-Credential -UserName $current.Name `
       -Message 'Password akun Windows ini, untuk Task Scheduler (menyala saat boot dan backup tanpa ada yang masuk)'
   }
-  $owner = ([Security.Principal.NTAccount] $Credential.UserName).Translate([Security.Principal.SecurityIdentifier])
+  $owner = ([Security.Principal.NTAccount] $Given.UserName).Translate([Security.Principal.SecurityIdentifier])
   if ($owner -ne $current.User) {
-    Fail "-Credential milik $($Credential.UserName), sedangkan skrip ini berjalan sebagai $($current.Name). Pakai akun yang sama."
+    Fail "-Credential milik $($Given.UserName), sedangkan skrip ini berjalan sebagai $($current.Name). Pakai akun yang sama."
   }
-  return $Credential
+  return $Given
 }
 
 function New-Distro([string] $Image) {
@@ -132,7 +132,7 @@ function Expand-Package([string] $Archive) {
 Assert-Windows
 Assert-PortFree
 Install-Wsl
-$taskCredential = Get-TaskCredential
+$taskCredential = Get-TaskCredential $Credential
 New-Distro $UbuntuImage
 Install-Docker
 Expand-Package $Package
