@@ -139,11 +139,29 @@ Langkah 2 task T-513 sudah ada di kode:
 - **Cache indeks pencarian.** Hasil olahan indeks disimpan di IndexedDB per gedung dan versi snapshot (`apps/visitor/src/features/search/search-cache.ts`), sehingga kunjungan ulang tidak membangun ulang indeks.
 - **Penundaan chip dan daftar A–Z.** `ExploreProvider` membangun pencarian dan chip setelah render utama (`apps/visitor/src/features/search/explore-context.tsx`), agar peta tampil lebih dulu.
 
-Belum dikerjakan, karena butuh perangkat fisik dan penguji manusia:
+Uji di browser bermerek, simulator iOS, dan emulator Android berjalan otomatis sejak 2026-12-27
+(`.github/workflows/uji-perangkat.yml`). Hasil lengkap, foto, dan batasnya ada di
+`e2e/evidence/T-513/README.md`.
 
-1. Angka kunjungan ulang di HP Android kelas menengah sungguhan (remote debugging, `tests/perf/specs/visitor.perf.ts`). Belum ada angka baru setelah dua perubahan di atas, jadi selisih terhadap 1,5 s di bagian Muat awal belum bisa dinyatakan terpenuhi.
-2. Uji manual daftar periksa `tests/perf/specs/compat.compat.ts` di Firefox, Edge, Safari macOS, iOS 15, dan Android 10.
-3. Bukti di `e2e/evidence/T-513/`.
+Waktu berikut **hanya keterangan**: median, server di mesin yang sama, tanpa pembatasan jaringan atau
+CPU. Rute diukur dari ketukan sampai langkah terlihat (T-215, target < 1 detik).
+
+| Sasaran | Muat awal | Kunjungan ulang | Rute |
+| --- | --- | --- | --- |
+| Edge, Windows | 1.469 ms | 632 ms | 108 ms |
+| Firefox, Windows | 909 ms | 965 ms | 69 ms |
+| Safari, macOS 15 | 989 ms | 1.470 ms | 118 ms |
+| Emulator Android 10 | 9.907 ms | 4.289 ms | 423 ms |
+| Emulator Android 16 | 4.306 ms | 2.752 ms | 230 ms |
+| Simulator iOS 15.5, mode teks | – | 633 ms | 289 ms |
+| Simulator iOS 18.6, mode teks | – | 427 ms | 118 ms |
+| Simulator iOS 26.5, mode teks | – | 806 ms | 122 ms |
+
+Masih butuh perangkat fisik:
+
+1. Angka kunjungan ulang di HP Android kelas menengah sungguhan (remote debugging, `tests/perf/specs/visitor.perf.ts`). Emulator memakai CPU server, jadi selisih terhadap 1,5 s di bagian Muat awal belum bisa dinyatakan terpenuhi.
+2. Peta di iPhone. Di simulator iOS proses GPU Safari tumbang, sehingga yang terbukti baru mode teks.
+3. Tampilan peta di Safari pada Mac sungguhan. Di runner, isi kanvasnya benar tetapi tidak muncul di layar.
 
 ## Uji beban R4 (k6, T-412)
 
@@ -340,18 +358,26 @@ Isi uji per browser:
 | iphone (iPhone 13) | WebKit mobile | Lulus (Visitor + Penutupan, setelah perbaikan header) |
 | firefox | Firefox | Tidak terverifikasi: Firefox headless di kontainer tanpa GPU tidak menyediakan WebGL |
 
+Browser bermerek dan sistem ponsel (2026-12-27, `uji-perangkat.yml`):
+
+| Sasaran | Visitor | Admin |
+| --- | --- | --- |
+| Edge 159 dan Firefox 162, Windows Server 2025 | Lulus | Lulus, Supabase sungguhan |
+| Safari 27.2, macOS 15.8.3 | Lulus; peta dibuktikan dari isi kanvasnya | Lulus, jawaban API dari rekaman |
+| Chrome 133, emulator Android 10 dan 16 | Lulus | – |
+| Safari, simulator iOS 15.5, 18.6, 26.5 | Lulus dalam mode teks; peta tidak bisa diuji | – |
+
 Celah dan rencana:
 
-- **Firefox tanpa WebGL.** Visitor menampilkan "Terjadi kesalahan" umum, dan pencarian ikut
-  tidak tersedia.
-  - Rencana: deteksi WebGL di `map-core`, lalu tampilkan pesan "Perangkat ini tidak mendukung
-    peta" sambil tetap menyediakan pencarian dan daftar langkah rute. Ini penting juga untuk PC
-    Info Point dengan GPU lama.
-  - Firefox sungguhan dengan GPU diuji manual sebelum rilis.
-- **Belum diuji.** Edge bermerek, Safari dan iOS fisik (iOS 15), Android 10 fisik, dan versi
-  browser "dua terbaru" selain yang dibawa Playwright 1.56.1.
-  - Rencana: daftar periksa manual atau layanan perangkat nyata sebelum rilis R4. Daftar
-    periksanya disusun dari alur di spec kompatibilitas.
+- **Firefox tanpa WebGL.** Dulu Visitor menampilkan "Terjadi kesalahan" umum dan pencarian ikut
+  tidak tersedia. Sudah ditangani di T-512: pencarian dan rute tetap jalan tanpa peta
+  (`e2e/tests/visitor-nowebgl/T-512-no-webgl.spec.ts`).
+  - Firefox resmi di Windows sudah diuji 2026-12-27 dan petanya tampil (tabel di atas).
+- **iOS 15.0 sampai 15.3 tidak didukung** (diuji di 15.2). Safari-nya belum mengenal `@layer` dan
+  `Object.hasOwn`, jadi gaya halaman hilang dan peta gagal. NFR-COMP-02 menyebut iOS 15 ke atas;
+  pemilik perlu memilih antara menaikkan batas ke iOS 15.4 atau menambah dependensi polyfill.
+- **Belum diuji.** iPhone dan HP Android fisik, Safari di Mac fisik, dan versi sebelum yang terbaru
+  dari Edge, Firefox, dan Safari.
 
 ## Aksesibilitas (`tests/perf/specs/a11y.perf.ts`)
 

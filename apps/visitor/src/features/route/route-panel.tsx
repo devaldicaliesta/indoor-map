@@ -3,6 +3,7 @@ import { Button } from '@indoor/ui';
 import { ArrowUpDownIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon, XIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AFTER_FOCUS_MS, useAnnouncement } from '../../app/use-announcement';
 import { intlLocale } from '../../i18n';
 import { ContinueOnPhone } from '../../infopoint/continue-on-phone';
 import { useInfoPointMode } from '../../infopoint/info-point-mode';
@@ -197,7 +198,7 @@ function StepMode({
  * ringkasan jarak dan lantai yang dilewati, lalu daftar langkah atau mode langkah. Rute dihitung
  * di perangkat.
  */
-export function RoutePanel() {
+export function RoutePanel({ announce }: { announce: (text: string) => void }) {
   const { t, i18n } = useTranslation();
   const { snapshot, index, store, routeStatus, retryRoute } = useExplore();
   const origin = useExploreStore((s) => s.origin);
@@ -239,8 +240,6 @@ export function RoutePanel() {
   const failedStop = plan && !plan.ok && 'failedStop' in plan ? Number(plan.failedStop) : null;
   const floors = plan?.ok ? routeFloors(plan.steps) : [];
   const floorLabel = useFloorLabel(floors);
-  if (!destination || !origin) return null;
-  const swapTarget = targetOfPlace(index, origin);
   const distance = plan?.ok
     ? new Intl.NumberFormat(intlLocale(i18n.resolvedLanguage)).format(
         roundStepDistance(plan.route.distanceM),
@@ -254,6 +253,20 @@ export function RoutePanel() {
         }),
       )
     : null;
+  useAnnouncement(
+    plan?.ok
+      ? t('route.ready', {
+          name: names.join(', '),
+          count: minutes ?? 1,
+          distance,
+          steps: plan.steps.length,
+        })
+      : '',
+    announce,
+    AFTER_FOCUS_MS,
+  );
+  if (!destination || !origin) return null;
+  const swapTarget = targetOfPlace(index, origin);
 
   return (
     <section className="grid gap-4" aria-label={t('route.title')}>
@@ -329,12 +342,14 @@ export function RoutePanel() {
       {plan?.ok ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold" data-testid="route-duration">
-              {t('route.duration', { count: minutes ?? 1 })}
-            </span>
-            <span className="text-ink-muted" data-testid="route-distance">
-              {t('route.distance', { distance })}
-            </span>
+            <p>
+              <span className="font-bold" data-testid="route-duration">
+                {t('route.duration', { count: minutes ?? 1 })}
+              </span>{' '}
+              <span className="ml-1 text-ink-muted" data-testid="route-distance">
+                {t('route.distance', { distance })}
+              </span>
+            </p>
             <ul className="flex flex-wrap gap-1" aria-label={t('route.floors')}>
               {floors.map((floorId, i) => (
                 <li

@@ -1,0 +1,121 @@
+> buka Visitor (kunjungan pertama)
+    [en_US] C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent, jendela
+    [en_US] Default, terminal, C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+    [en_US] Kawasan Demo Industri Prima - Google Chrome, jendela
+    [en_US] Kawasan Demo Industri Prima, dokumen
+    [en_US,id] clickable, tombol, Indonesian (not supported), Buka mode teks: cari dan rute tanpa peta
+    [en_US] Selamat datang, dialog, Peta ini membantu Anda menemukan tempat dan rute di Kawasan Demo Industri Prima. Tur singkat ini menunjukkan caranya.
+    [id,en_US] Lanjut, tombol
+    [en_US] Selamat datang, dialog, Peta ini membantu Anda menemukan tempat dan rute di Kawasan Demo Industri Prima. Tur singkat ini menunjukkan caranya.
+    [en_US,id] tombol, Lanjut
+> escape
+    [en_US,id] tombol, Buka mode teks: cari dan rute tanpa peta
+> enter
+    [en_US] tombol
+    [en_US,id] banner landmark, heading, level 1, Kawasan Demo Industri Prima
+    [en_US] search landmark
+    [en_US] Cari lokasi, sunting, Cari di Kawasan Demo Industri Prima…, kosong
+> ketik "gudang"
+    [en_US] 3 hasil untuk gudang
+> tab
+    [en_US] Hapus pencarian, tombol
+> tab
+    [en_US,id,en_US] main landmark, Ganti, tombol
+> tab
+    [en_US,id,en_US] Hasil pencarian, region, list, with 3 items, Gudang Suku Cadang C, ,, Suku Cadang · Gudang Utama · GF, ,, Buka 24 jam, tombol
+> tab
+    [id,en_US] Gudang Suku Cadang F, ,, Suku Cadang · Gudang Utama · GF, ,, Buka 24 jam, tombol
+> tab
+    [id,en_US] Gudang Suku Cadang I, ,, Suku Cadang · Gudang Utama · GF, ,, Buka 24 jam, tombol
+> back
+    [id,en_US] Gudang Suku Cadang F, ,, Suku Cadang · Gudang Utama · GF, ,, Buka 24 jam, tombol
+> back
+    [id,en_US] Gudang Suku Cadang C, ,, Suku Cadang · Gudang Utama · GF, ,, Buka 24 jam, tombol
+> enter
+    [id,en_US] Gudang Suku Cadang C, heading, level 2
+> tab
+    [id,en_US] Rute ke sini, tombol
+> enter
+    [en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id] Rute, region, list, with 5 items, Dari, Pos Masuk Produksi, Ganti, tombol, Ke, Gudang Suku Cadang C, out of list, Tukar asal dan tujuan, tombol, tidak tersedia, Rute aksesibel (kursi roda), check box, not checked, grouping, Preferensi konektor, Hindari tangga, check box, not checked, out of grouping, ± 5 menit 280 m, Lantai yang dilewati, list, Gedung Produksi GF, Area Luar, Gudang Utama GF, out of list, Langkah rute, list, Mulai dari Pos Masuk Produksi, tombol, Jalan lurus 5 m, tombol, Keluar dari Gedung Produksi, tombol, Jalan lurus 5 m, tombol, Belok kiri, tombol, Jalan lurus 130 m, tombol, Belok kiri, tombol, Jalan lurus 60 m, tombol, Agak ke kanan, tombol, Jalan lurus 5 m, tombol, Masuk ke Gudang Utama, tombol, Jalan lurus 35 m, tombol, Belok kiri, tombol, Jalan lurus 5 m, tombol, Tiba di Gudang Suku Cadang C, tombol, out of list, Tambah tujuan, tombol, Bagikan, tombol, Tutup rute
+    [en_US] Rute ke Gudang Suku Cadang C siap: ± 5 menit, 280 m, 15 langkah.
+> next
+    [en_US,id] list, with 5 items, Pos Masuk Produksi
+> next
+    [en_US,id] tombol, Ganti
+> next
+    [id] Ke
+> next
+    [id] Gudang Suku Cadang C
+> next
+    [en_US] out of list, tombol, tidak tersedia, Tukar asal dan tujuan
+> next
+    [en_US] check box, not checked, Rute aksesibel (kursi roda)
+> next
+    [en_US,id] grouping, Preferensi konektor
+> next
+    [en_US] check box, not checked, Hindari tangga
+> next
+    [en_US,id] out of grouping, ± 5 menit 280 m
+> next
+    [en_US,id] Lantai yang dilewati, list, with 3 items, Gedung Produksi GF
+> next
+    [id] Area Luar
+> next
+    [id] Gudang Utama GF
+> next
+    [en_US,id] out of list, Langkah rute, list, with 15 items, tombol, Mulai dari Pos Masuk Produksi
+> next
+    [en_US,id] tombol, Jalan lurus 5 m
+> next
+    [en_US,id] tombol, Keluar dari Gedung Produksi
+> next
+    [en_US,id] tombol, Jalan lurus 5 m
+> next
+    [en_US,id] tombol, Belok kiri
+> next
+    [en_US,id] tombol, Jalan lurus 130 m
+> next
+    [en_US,id] tombol, Belok kiri
+> next
+    [en_US,id] tombol, Jalan lurus 60 m
+> next
+    [en_US,id] tombol, Agak ke kanan
+> next
+    [en_US,id] tombol, Jalan lurus 5 m
+> next
+    [en_US,id] tombol, Masuk ke Gudang Utama
+> next
+    [en_US,id] tombol, Jalan lurus 35 m
+> next
+    [en_US,id] tombol, Belok kiri
+> next
+    [en_US,id] tombol, Jalan lurus 5 m
+> next
+    [en_US,id] tombol, Tiba di Gudang Suku Cadang C
+> next
+    [en_US,id] out of list, tombol, Tambah tujuan
+> next
+    [en_US,id] tombol, Bagikan
+> next
+    [en_US,id] tombol, Tutup rute
+> enter
+    [en_US] tombol
+    [en_US] Kawasan Demo Industri Prima, dokumen
+    [en_US,id] out of region, Cari nama lokasi atau kode unit, pilih kategori, atau buka daftar A–Z.
+    [en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id,en_US,id] Kategori dan fasilitas, navigation landmark, list, with 19 items, Keselamatan, toggle button, not pressed, Lini Perakitan, toggle button, not pressed, Pengecatan, toggle button, not pressed, Pengemasan, toggle button, not pressed, Kendali Mutu, toggle button, not pressed, Bahan Baku, toggle button, not pressed, Barang Jadi, toggle button, not pressed, Suku Cadang, toggle button, not pressed, Manajemen, toggle button, not pressed, SDM dan Pelatihan, toggle button, not pressed, Kantin, toggle button, not pressed, Klinik Perusahaan, toggle button, not pressed, Ruang Loker, toggle button, not pressed, Toilet, toggle button, not pressed, Musala, toggle button, not pressed, Kotak P3K, toggle button, not pressed, APAR, toggle button, not pressed, Pintu Darurat, toggle button, not pressed, A–Z
+    [en_US] Rute ditutup.
+> back
+    [id,en_US] Ganti, tombol
+> back
+    [en_US] search landmark
+    [en_US] Cari lokasi, sunting, Cari di Kawasan Demo Industri Prima…, kosong
+> back
+    [en_US] banner landmark, Bahasa, grouping, EN English, toggle button, not pressed
+> back
+    [en_US] ID Bahasa Indonesia, toggle button, pressed
+> back
+    [en_US] Informasi peta, tombol, collapsed, opens dialog
+> back
+    [id,en_US] Tampilkan peta, tombol
+> enter
+    [en_US,id,en_US] complementary landmark, Kawasan Demo Industri Prima, heading, level 1

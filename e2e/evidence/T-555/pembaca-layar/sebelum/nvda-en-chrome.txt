@@ -1,0 +1,93 @@
+> buka Visitor (kunjungan pertama)
+    [en_US] C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent, window
+    [en_US] Default, terminal, C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+    [en_US] Kawasan Demo Industri Prima - Google Chrome, window
+    [en_US] Kawasan Demo Industri Prima, document
+    [en_US,id] clickable, button, Indonesian (not supported), Buka mode teks: cari dan rute tanpa peta
+    [en_US] Selamat datang, dialog, Peta ini membantu Anda menemukan tempat dan rute di Kawasan Demo Industri Prima. Tur singkat ini menunjukkan caranya.
+    [id,en_US] Lanjut, button
+    [en_US] Selamat datang, dialog, Peta ini membantu Anda menemukan tempat dan rute di Kawasan Demo Industri Prima. Tur singkat ini menunjukkan caranya.
+    [en_US,id] button, Lanjut
+> escape
+    [en_US,id] button, Buka mode teks: cari dan rute tanpa peta
+> enter
+    [en_US] button
+    [en_US,id] banner landmark, heading, level 1, Kawasan Demo Industri Prima
+> tab
+    [id,en_US] Tampilkan peta, button
+> tab
+    [en_US] Informasi peta, button, collapsed, opens dialog
+> tab
+    [en_US] Bahasa, grouping, ID Bahasa Indonesia, toggle button, pressed
+> tab
+    [en_US] EN English, toggle button, not pressed
+> tab
+    [en_US] search landmark
+    [en_US] Cari lokasi, edit, Cari di Kawasan Demo Industri Prima…, blank
+> ketik "gudang"
+    [en_US] 10 hasil
+    [en_US] 3 hasil
+> tab
+    [en_US] Hapus pencarian, button
+> tab
+    [en_US,id,en_US] main landmark, Ganti, button
+> tab
+    [en_US,id,en_US] Hasil pencarian, region, list, with 3 items, Gudang Suku Cadang CSuku Cadang · Gudang Utama · GFBuka 24 jam, button
+> tab
+    [id,en_US] Gudang Suku Cadang FSuku Cadang · Gudang Utama · GFBuka 24 jam, button
+> tab
+    [id,en_US] Gudang Suku Cadang ISuku Cadang · Gudang Utama · GFBuka 24 jam, button
+> back
+    [id,en_US] Gudang Suku Cadang FSuku Cadang · Gudang Utama · GFBuka 24 jam, button
+> back
+    [id,en_US] Gudang Suku Cadang CSuku Cadang · Gudang Utama · GFBuka 24 jam, button
+> enter
+> tab
+    [id,en_US] Kembali, button
+> tab
+    [id,en_US] Rute ke sini, button
+> enter
+> next
+    [en_US,id] Rute, region, ± 5 menit280 m
+> next
+    [en_US,id] Lantai yang dilewati, list, with 3 items, Gedung Produksi GF
+> next
+    [id] Area Luar
+> next
+    [id] Gudang Utama GF
+> next
+    [en_US,id] out of list, Langkah rute, list, with 15 items, button, Mulai dari Pos Masuk Produksi
+> next
+    [en_US,id] button, Jalan lurus 5 m
+> next
+    [en_US,id] button, Keluar dari Gedung Produksi
+> next
+    [en_US,id] button, Jalan lurus 5 m
+> next
+    [en_US,id] button, Belok kiri
+> next
+    [en_US,id] button, Jalan lurus 130 m
+> next
+    [en_US,id] button, Belok kiri
+> next
+    [en_US,id] button, Jalan lurus 60 m
+> next
+    [en_US,id] button, Agak ke kanan
+> next
+    [en_US,id] button, Jalan lurus 5 m
+> next
+    [en_US,id] button, Masuk ke Gudang Utama
+> next
+    [en_US,id] button, Jalan lurus 35 m
+> next
+    [en_US,id] button, Belok kiri
+> next
+    [en_US,id] button, Jalan lurus 5 m
+> next
+    [en_US,id] button, Tiba di Gudang Suku Cadang C
+> next
+    [en_US,id] out of list, button, Tambah tujuan
+> next
+    [en_US,id] button, Bagikan
+> next
+    [en_US,id] button, Tutup rute

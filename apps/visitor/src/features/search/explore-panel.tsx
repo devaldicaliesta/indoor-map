@@ -1,6 +1,7 @@
 import type { ExploreTarget } from '@indoor/domain';
 import { Button } from '@indoor/ui';
 import { ArrowLeftIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EventList } from '../events/event-views';
 import { FacilityDetail, UnitDetail } from '../location/feature-details';
@@ -9,6 +10,7 @@ import { OriginChooser, OriginRow, OriginTapHint } from '../origin/origin-panels
 import { PlacementBanner } from '../placements/placement-views';
 import { RoutePanel } from '../route/route-panel';
 import { useNearestRequest } from '../route/use-nearest-request';
+import { useRouteEndedAnnouncement } from '../route/use-route-ended';
 import { SafetyList } from '../safety/safety-list';
 import { detailTitle } from './detail-title';
 import { Directory } from './directory';
@@ -16,6 +18,7 @@ import { ExploreChips } from './explore-chips';
 import { useExplore, useExploreStore } from './explore-context';
 import { CategoryList, FacilityTypeList } from './member-lists';
 import { SearchResults } from './search-results';
+import { usePanelFocus } from './use-panel-focus';
 
 function Detail({ detail }: { detail: ExploreTarget }) {
   if (detail.kind === 'location') return <LocationProfile id={detail.id} />;
@@ -74,14 +77,34 @@ function ListContent({ hint }: { hint: boolean }) {
  */
 export function ExplorePanel({ desktop }: { desktop: boolean }) {
   useNearestRequest();
+  const container = usePanelFocus();
+  const [announcement, announce] = useState('');
+  useRouteEndedAnnouncement(announce);
+  return (
+    <div ref={container} className="min-w-0">
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      <PanelContent desktop={desktop} announce={announce} />
+    </div>
+  );
+}
+
+function PanelContent({
+  desktop,
+  announce,
+}: {
+  desktop: boolean;
+  announce: (text: string) => void;
+}) {
   const originMode = useExploreStore((s) => s.originMode);
   const routing = useExploreStore((s) => s.destination !== null && s.origin !== null);
   if (originMode === 'tap') return <OriginTapHint />;
-  if (routing && originMode === 'off') return <RoutePanel />;
+  if (routing && originMode === 'off') return <RoutePanel announce={announce} />;
   return (
     <div className="grid gap-3">
       {originMode === 'choose' ? <OriginChooser /> : <OriginRow />}
-      <ExploreContent desktop={desktop} />
+      <ExploreContent desktop={desktop} announce={announce} />
     </div>
   );
 }
@@ -91,7 +114,13 @@ export function ExplorePanel({ desktop }: { desktop: boolean }) {
  * panel (chip venue bisa lebih dari satu baris); tombol kembali ada di atas detail di desktop dan
  * di header di HP.
  */
-function ExploreContent({ desktop }: { desktop: boolean }) {
+function ExploreContent({
+  desktop,
+  announce,
+}: {
+  desktop: boolean;
+  announce: (text: string) => void;
+}) {
   const detail = useExploreStore((s) => s.detail);
   const query = useExploreStore((s) => s.query);
   const list = useExploreStore((s) => s.list);
@@ -104,7 +133,7 @@ function ExploreContent({ desktop }: { desktop: boolean }) {
       </div>
     );
   }
-  if (query) return <SearchResults />;
+  if (query) return <SearchResults announce={announce} />;
   return (
     <div className="grid gap-4">
       <ExploreChips scroll={!desktop} />

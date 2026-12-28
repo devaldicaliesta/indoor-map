@@ -1,0 +1,151 @@
+name: Uji pembaca layar
+
+# TC-NVX-09 (T-555): NVDA sungguhan di Windows dan VoiceOver sungguhan di macOS membaca mode teks
+# Visitor. Supabase hanya jalan di job "siapkan" (macOS runner tidak punya Docker); job lain memakai
+# build Visitor yang sama dan rekaman jawaban API-nya (tests/perf/src/app-server.ts). PR hanya
+# menjalankan satu versi macOS karena runner-nya terbatas; keduanya lewat Run workflow.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/visitor/src/app/focus.ts'
+      - 'apps/visitor/src/app/use-announcement.ts'
+      - 'apps/visitor/src/features/text-mode/**'
+      - 'e2e/screen-reader/**'
+      - '.github/workflows/uji-pembaca-layar.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-pembaca-layar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  siapkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: bekal
+        with:
+          path: bekal
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/app-server.ts', 'tests/perf/src/serve.ts', 'tests/perf/src/scenario.ts', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
+      - uses: pnpm/action-setup@v6
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+      - uses: actions/setup-node@v7
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Supabase, venue uji, build, dan rekaman
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @indoor/perf exec playwright install --with-deps chromium
+          bash tests/perf/prepare-recording.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bekal
+          path: bekal
+          retention-days: 3
+
+  nvda:
+    needs: siapkan
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, bahasa: en }
+          - { browser: chrome, bahasa: id }
+          - { browser: firefox, bahasa: en }
+    env:
+      NVDA_VERSION: 2026.3.3
+      NVDA_SHA256: 30825468ff67afa161c7be0ba28560faa5a93a16a99f7e374a0f966612aeeb8e
+      NVDA_HOME: C:/nvda
+      READER_BROWSER: ${{ matrix.browser }}
+      READER_LANGUAGE: ${{ matrix.bahasa }}
+      READER_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Pasang NVDA portabel
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\nvda.exe"
+          curl.exe -sSfL -o $installer "https://github.com/nvaccess/nvda/releases/download/release-$env:NVDA_VERSION/nvda_$env:NVDA_VERSION.exe"
+          if ((Get-FileHash $installer).Hash -ne $env:NVDA_SHA256) { throw 'Checksum NVDA tidak cocok' }
+          Start-Process $installer -ArgumentList '--create-portable-silent', "--portable-path=$($env:NVDA_HOME -replace '/', '\')" -Wait
+          (Get-Item "$env:NVDA_HOME\nvda.exe", 'C:\Program Files\Google\Chrome\Application\chrome.exe', 'C:\Program Files\Mozilla Firefox\firefox.exe').VersionInfo |
+            Format-Table ProductName, ProductVersion
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e...
+      - name: Mode teks dengan NVDA
+        shell: pwsh
+        run: |
+          $server = Start-Process node -PassThru -NoNewWindow -ArgumentList 'tests/perf/src/serve.ts', '--dist=bekal/visitor', '--rekaman=bekal/rekaman', '--bersih'
+          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts
+          $code = $LASTEXITCODE
+          Stop-Process $server
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nvda-${{ matrix.browser }}-${{ matrix.bahasa }}
+          path: e2e/test-results/pembaca-layar
+          if-no-files-found: ignore
+
+  voiceover:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-latest"]' || '["macos-latest", "macos-15"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      READER_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+      - name: Safari berbahasa Indonesia, Tab ke semua kontrol
+        run: |
+          sw_vers
+          defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString
+          defaults write com.apple.Safari AppleLanguages -array id-ID
+          defaults write -g AppleKeyboardUIMode -int 3
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/e2e...
+      - name: Mode teks dengan VoiceOver
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman --bersih &
+          pnpm --filter @indoor/e2e exec playwright test -c screen-reader/playwright.config.ts --repeat-each=4
+      - name: Suara Indonesia di macOS ini
+        if: ${{ !cancelled() }}
+        run: |
+          say -v '?' | grep id_ID || true
+          cat e2e/test-results/pembaca-layar/*-berkas-suara.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: voiceover-${{ matrix.runner }}
+          path: e2e/test-results/pembaca-layar
+          if-no-files-found: ignore

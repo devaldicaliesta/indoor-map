@@ -33,6 +33,7 @@ import { DetailBackBar, ExplorePanel } from '../features/search/explore-panel';
 import { VenueSearch } from '../features/search/venue-search';
 import { useTextMode } from '../features/text-mode/text-mode';
 import { ShowMapButton, TextModeSkipLink } from '../features/text-mode/text-mode-controls';
+import { useTextModeFocus } from '../features/text-mode/use-text-mode-focus';
 import { useExplorerTour } from '../features/venue/use-explorer-tour';
 import { useVenueBranding } from '../features/venue/use-venue-branding';
 import { useVenueLabels } from '../features/venue/use-venue-labels';
@@ -205,6 +206,7 @@ function VenueExplorer({
   const setSheetSnap = useExploreStore((s) => s.setSheetSnap);
   const hasDetail = useExploreStore((s) => s.detail !== null);
   const textMode = useTextMode();
+  useTextModeFocus(textMode);
   const { store } = useExplore();
   useEffect(() => {
     // Event menunggu peta siap; tanpa peta tidak ada yang ditunggu.

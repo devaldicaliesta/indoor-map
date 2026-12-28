@@ -45,6 +45,45 @@ docker run --rm --network host --ipc=host -v "$PWD/../..:/repo" -w /repo/tests/p
   mcr.microsoft.com/playwright:v1.65.1-noble npx playwright test -c playwright.compat.config.ts
 ```
 
+## Browser bermerek dan sistem ponsel (T-513)
+
+Workflow `.github/workflows/uji-perangkat.yml` menjalankan alur utama lewat driver WebDriver resmi
+tiap browser, bukan browser bawaan Playwright. Jalankan dari tab Actions (matriks penuh). PR
+yang mengubah spec dan skripnya menjalankannya otomatis dengan satu versi iOS saja.
+
+| Sasaran | Cara |
+| --- | --- |
+| Edge dan Firefox di Windows, Safari di macOS | `visitor.device.ts`, `admin.device.ts` lewat msedgedriver, geckodriver, safaridriver |
+| Chrome di emulator Android | `visitor.device.ts` lewat chromedriver; emulator disiapkan `device/android-emulator.sh` |
+| Safari di simulator iOS | `visitor.simulator.ts`: alur di `src/page-flow.ts` berjalan di dalam halaman, halaman dibuka dan difoto dengan `simctl` |
+
+**Data uji.** Job `siapkan` menjalankan `prepare-recording.sh`: Supabase lokal, venue uji terbit,
+build Visitor dan Admin, lalu semua jawaban API direkam ke `bekal/`. Job lain menyajikan build dan
+rekaman itu dengan `src/serve.ts`, jadi tidak butuh Docker:
+
+```sh
+node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman            # Visitor, port 4173
+node tests/perf/src/serve.ts --dist=bekal/admin --port=4174 --rekaman=bekal/rekaman-admin
+node tests/perf/src/serve.ts --mode=terus --dist=bekal/admin --port=4174 --api=http://127.0.0.1:54321
+PERF_SCENARIO=$PWD/bekal/skenario.json DEVICE_LABEL=edge-windows \
+  pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=edge-windows
+```
+
+Dengan `--bersih`, halaman yang dibuka dengan `?bersih` memulai dari penyimpanan browser kosong
+(dipakai uji pembaca layar yang diulang).
+
+Permintaan yang tidak ada di rekaman dijawab 501 dan membuat spec Visitor gagal. Port Visitor harus
+4173 karena alamat itu tertanam di build dan CSP-nya.
+
+| Variabel | Isi |
+| --- | --- |
+| `PERF_SCENARIO` | `skenario.json` dari `bekal/` (id venue, kode titik asal, langkah yang diharapkan) |
+| `PERF_VISITOR_DIST`, `PERF_RECORDINGS` | Build dan rekaman untuk `visitor.simulator.ts` |
+| `DEVICE_LABEL` | Awalan nama berkas foto dan waktu di `results/perangkat/` |
+| `DEVICE_RUNS` | Jumlah pengulangan pengukuran waktu |
+| `DEVICE_UDID` | UDID simulator iOS |
+| `ANDROID_CHROMEDRIVER` | chromedriver yang cocok dengan Chrome di emulator |
+
 ## Uji beban (k6, T-607)
 
 Skenario per peran ada di `k6/scenarios/`, satu berkas per jenis uji di `k6/profiles/`:

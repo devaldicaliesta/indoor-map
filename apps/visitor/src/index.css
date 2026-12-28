@@ -1,3 +1,16 @@
 @import "tailwindcss";
 @import "@indoor/ui/styles.css";
 @import "@indoor/map-core/styles.css";
+
+@utility spoken-parts {
+  & > span + span::before {
+    content: ", ";
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: pre;
+  }
+}

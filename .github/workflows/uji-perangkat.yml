@@ -1,0 +1,271 @@
+name: Uji perangkat
+
+# T-513 (TC-HRD-05, TC-HRD-06): alur utama di browser bermerek dan sistem ponsel, bukan browser
+# bawaan Playwright. Browser desktop dan Android dijalankan lewat driver WebDriver resminya, simulator
+# iOS lewat alur di dalam halaman. Simulator dan emulator bukan perangkat sungguhan; angka waktunya
+# hanya keterangan. Visitor, dan Admin di Safari, memakai rekaman jawaban API dari job "siapkan"
+# (tests/perf/src/app-server.ts); Admin di Windows memakai Supabase sungguhan di runner yang sama.
+# PR hanya menjalankan satu versi iOS karena runner macOS terbatas; matriks penuh lewat Run workflow.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/visitor/vite.config.ts'
+      - 'tests/perf/device/**'
+      - 'tests/perf/specs/*.device.ts'
+      - 'tests/perf/specs/*.simulator.ts'
+      - 'tests/perf/specs/device-fixtures.ts'
+      - 'tests/perf/src/**'
+      - '.github/workflows/uji-perangkat.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-perangkat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  siapkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: bekal
+        with:
+          path: bekal
+          key: bekal-${{ hashFiles('apps/visitor/**', 'apps/admin/**', 'packages/**', 'supabase/**', 'tests/perf/prepare-recording.sh', 'tests/perf/src/app-server.ts', 'tests/perf/src/serve.ts', 'tests/perf/src/scenario.ts', 'tests/perf/specs/*.setup.ts', 'pnpm-lock.yaml') }}
+      - uses: pnpm/action-setup@v6
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+      - uses: actions/setup-node@v7
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Supabase, venue uji, build, dan rekaman
+        if: ${{ steps.bekal.outputs.cache-hit != 'true' }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @indoor/perf exec playwright install --with-deps chromium
+          bash tests/perf/prepare-recording.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bekal
+          path: bekal
+          retention-days: 3
+
+  visitor-desktop:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: edge-windows, runner: windows-2025 }
+          - { target: firefox-windows, runner: windows-2025 }
+          - { target: safari-macos, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Aktifkan safaridriver
+        if: ${{ matrix.target == 'safari-macos' }}
+        run: sudo safaridriver --enable
+      - name: Alur Visitor
+        shell: bash
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=${{ matrix.target }} visitor.device.ts
+      - name: Admin dengan jawaban rekaman
+        if: ${{ !cancelled() && matrix.target == 'safari-macos' }}
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/admin --port=4174 --rekaman=bekal/rekaman-admin &
+          code=0
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=safari-macos admin.device.ts || code=1
+          curl -s http://localhost:4174/__uji/tak-terekam
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-${{ matrix.target }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
+
+  visitor-ios:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"ios":"18.6","perangkat":"iPhone SE (3rd generation)","runner":"macos-15"}]'
+          || '[{"ios":"15.5","perangkat":"iPhone 8","runner":"macos-15"},
+          {"ios":"18.6","perangkat":"iPhone SE (3rd generation)","runner":"macos-15"},
+          {"ios":"26.5","perangkat":"iPhone 17","runner":"macos-26"}]') }}
+    name: visitor-ios (${{ matrix.ios }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: ios-${{ matrix.ios }}
+      DEVICE_RUNS: '3'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Simulator iOS
+        run: tests/perf/device/ios-simulator.sh "${{ matrix.ios }}" "${{ matrix.perangkat }}"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Alur Visitor dari dalam halaman
+        env:
+          PERF_VISITOR_DIST: ${{ github.workspace }}/bekal/visitor
+          PERF_RECORDINGS: ${{ github.workspace }}/bekal/rekaman
+        run: pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=simulator
+      - name: Ringkasan proses yang tumbang
+        if: ${{ failure() }}
+        run: |
+          for report in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$report" ] || continue
+            echo "== $(basename "$report")"
+            tail -n +2 "$report" | jq -r '.procName, (.exception | tostring), (.termination | tostring), (.asi | tostring),
+              (.usedImages as $images | .threads[.faultingThread // 0].frames[:14][] | "  \($images[.imageIndex].name) \(.symbol // .imageOffset)")' || true
+          done | head -200
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-ios-${{ matrix.ios }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
+
+  visitor-android:
+    needs: siapkan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: '29', perangkat: pixel_2, chrome: '36' }
+          - { api: '36', perangkat: pixel_7, chrome: '' }
+    name: visitor-android (API ${{ matrix.api }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PERF_SCENARIO: ${{ github.workspace }}/bekal/skenario.json
+      DEVICE_LABEL: android-${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpulse0 >/dev/null
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Emulator dan Chrome
+        run: tests/perf/device/android-emulator.sh "${{ matrix.api }}" "${{ matrix.perangkat }}" ${{ matrix.chrome }}
+      - name: Alur Visitor
+        run: |
+          node tests/perf/src/serve.ts --dist=bekal/visitor --rekaman=bekal/rekaman &
+          pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=chrome-android visitor.device.ts
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: visitor-android-${{ matrix.api }}
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore
+
+  admin-windows:
+    needs: siapkan
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: bekal
+          path: bekal
+      - name: Supabase di WSL2
+        shell: pwsh
+        run: |
+          $password = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+          Write-Host "::add-mask::$password"
+          "PERF_PASSWORD=$password" >> $env:GITHUB_ENV
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\ubuntu.tar.gz" https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz
+          wsl --import uji D:\wsl "$env:RUNNER_TEMP\ubuntu.tar.gz" --version 2
+          Start-Process wsl -ArgumentList '-d uji -u root -- sleep infinity' -WindowStyle Hidden
+          $env:SEED_ADMIN_PASSWORD = $password
+          $env:WSLENV = 'SEED_ADMIN_PASSWORD'
+          wsl -d uji -u root -- bash tests/perf/device/supabase-wsl.sh
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "PERF_ANON_KEY=$(wsl -d uji -u root -- cat /tmp/anon)" >> $env:GITHUB_ENV
+          $address = "$(wsl -d uji -u root -- hostname -I)".Trim().Split(' ')[0]
+          $api = $null
+          foreach ($try in 1..30) {
+            foreach ($candidate in "http://127.0.0.1:54321", "http://${address}:54321") {
+              $code = curl.exe -s -o NUL -m 5 -w '%{http_code}' "$candidate/auth/v1/health"
+              if ($code -ne '000') { $api = $candidate; break }
+            }
+            if ($api) { break }
+            Start-Sleep 3
+          }
+          if (-not $api) {
+            wsl -d uji -u root -- docker ps -a
+            Write-Host '::error::Supabase di WSL2 tidak terjangkau dari Windows'
+            exit 1
+          }
+          Write-Host "Supabase di WSL2: $api"
+          "PERF_API_URL=$api" >> $env:GITHUB_ENV
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @indoor/perf...
+      - name: Masuk Admin dan editor peta di Edge lalu Firefox
+        shell: bash
+        env:
+          PERF_EMAIL: admin@local.test
+        run: |
+          grep -rqF "$PERF_ANON_KEY" bekal/admin/assets
+          node tests/perf/src/serve.ts --mode=terus --dist=bekal/admin --port=4174 --api="$PERF_API_URL" &
+          code=0
+          for target in edge-windows firefox-windows; do
+            DEVICE_LABEL=$target pnpm --filter @indoor/perf exec playwright test -c playwright.device.config.ts --project=$target admin.device.ts || code=1
+          done
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: admin-windows
+          path: tests/perf/results/perangkat
+          if-no-files-found: ignore

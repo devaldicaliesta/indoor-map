@@ -33,8 +33,8 @@ export function ListRow({
       className="flex min-h-(--control-height) w-full cursor-pointer items-center gap-3 py-2 text-left hover:bg-canvas"
     >
       {icon}
-      <span className="grid min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-2">
+      <span className="spoken-parts grid min-w-0 flex-1">
+        <span className="spoken-parts flex min-w-0 items-center gap-2">
           <span className={cn('truncate font-bold', mono && 'font-mono')}>{title}</span>
           {badge}
         </span>
