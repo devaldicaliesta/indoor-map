@@ -523,7 +523,8 @@ Untuk memasang langsung di Windows Server 2022/2025 tanpa membuat VM sendiri, li
 - Virtualisasi CPU (Intel VT-x/AMD-V) aktif di BIOS/UEFI
 - Sisa sumber daya untuk VM: **4 vCPU, 8 GB RAM, disk 80 GB** (40 GB data ditambah ruang backup;
   spesifikasi minimum di Bagian 2 berlaku untuk VM)
-- ISO Ubuntu Server 24.04 LTS (`ubuntu-24.04-live-server-amd64.iso`)
+- ISO Ubuntu Server 24.04 LTS dari <https://releases.ubuntu.com/24.04/>. Nama berkasnya memuat nomor
+  rilis kecil (mis. `ubuntu-24.04.5-live-server-amd64.iso`); sesuaikan di perintah di bawah
 
 ### A. Membuat VM di Hyper-V
 
@@ -536,8 +537,9 @@ Untuk memasang langsung di Windows Server 2022/2025 tanpa membuat VM sendiri, li
    Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
    ```
 
-2. Buat switch jaringan. Pilih **satu** cara di bagian [Jaringan VM](#c-jaringan-vm); contoh di
-   sini memakai bridge (switch External) ke adapter jaringan kantor:
+2. Buat switch jaringan. Pilih **satu** cara di bagian [Jaringan VM](#c-jaringan-vm). Untuk NAT,
+   jalankan blok NAT di sana sekarang, lalu di langkah 3 ganti `PanduArah-LAN` dengan
+   `PanduArah-NAT`. Untuk bridge (switch External) ke adapter jaringan kantor:
 
    ```powershell
    Get-NetAdapter                       # catat nama adapter LAN, mis. "Ethernet"
@@ -632,8 +634,11 @@ foreach ($port in 80, 443) {
     -ExternalIPAddress 0.0.0.0 -ExternalPort $port `
     -InternalIPAddress 192.168.100.10 -InternalPort $port
 }
-Connect-VMNetworkAdapter -VMName PanduArah -SwitchName "PanduArah-NAT"
 ```
+
+Switch ini tidak punya DHCP: isi alamat VM, gateway, dan DNS kantor sendiri di layar jaringan
+installer Ubuntu. VM yang sudah dibuat dengan switch lain dipindahkan dengan
+`Connect-VMNetworkAdapter -VMName PanduArah -SwitchName "PanduArah-NAT"`.
 
 Di VMware Workstation: *Edit → Virtual Network Editor → VMnet8 (NAT) → NAT Settings → Add*
 untuk port 80 dan 443 ke IP VM.
@@ -644,6 +649,10 @@ untuk port 80 dan 443 ke IP VM.
 New-NetFirewallRule -DisplayName "PanduArah HTTP/HTTPS" -Direction Inbound `
   -Protocol TCP -LocalPort 80,443 -Action Allow -Profile Domain,Private
 ```
+
+Jangan mengandalkan Firewall Windows untuk membatasi akses ke VM. Pada uji di Windows Server 2025,
+port yang diteruskan NAT Hyper-V tetap terbuka tanpa aturan ini, juga di jaringan berprofil Public.
+Bila akses harus dibatasi, lakukan di router atau firewall jaringan kantor.
 
 Port 80/443 host tidak boleh dipakai program lain, misalnya IIS. Periksa dengan
 `Get-NetTCPConnection -LocalPort 80,443 -State Listen`. Bila IIS terpasang dan tidak dipakai,
@@ -686,10 +695,32 @@ Dua lapis, keduanya perlu:
    Folder backup berisi salinan `.env` (rahasia), jadi share tujuan hanya boleh dibaca TI.
 
 2. **Backup VM** untuk memulihkan seluruh server dengan cepat (OS, Docker, image):
-   - Windows Server Backup: `wbadmin start backup -backupTarget:E: -hyperv:PanduArah -quiet`,
-     dijadwalkan lewat Task Scheduler, atau
-   - `Export-VM -Name PanduArah -Path E:\VM-Export` (bisa saat VM menyala), atau
+   - Windows Server Backup (`Install-WindowsFeature Windows-Server-Backup`):
+     `wbadmin start backup -backupTarget:E: -hyperv:PanduArah -quiet`, dijadwalkan lewat Task
+     Scheduler, atau
+   - ekspor VM dengan perintah di bawah (bisa saat VM menyala), atau
    - fitur backup VM dari perangkat lunak backup kantor (Veeam, vSphere, dan sejenisnya).
+
+   ```powershell
+   Export-VM -Name PanduArah -Path E:\VM-Export -CaptureLiveState CaptureDataConsistentState
+   ```
+
+   Jangan hilangkan `-CaptureLiveState`: tanpa itu isi memori VM ikut disimpan, dan VM hasil
+   impornya tidak tersambung ke jaringan sampai dimatikan (`Stop-VM -TurnOff`) lalu dinyalakan lagi.
+
+   Memulihkan dari ekspor. VM lama dimatikan dan tidak lagi menyala otomatis, karena alamat IP
+   keduanya sama. Di server baru, buat switch dengan nama yang sama lebih dulu dan lewati dua baris
+   pertama:
+
+   ```powershell
+   Stop-VM PanduArah
+   Set-VM PanduArah -AutomaticStartAction Nothing
+   $berkas = Get-ChildItem "E:\VM-Export\PanduArah\Virtual Machines\*.vmcx"
+   $pulih = Import-VM -Path $berkas.FullName -Copy -GenerateNewId `
+     -VirtualMachinePath "D:\Hyper-V\Pulih" -VhdDestinationPath "D:\Hyper-V\Pulih"
+   Rename-VM $pulih -NewName "PanduArah-pulih"
+   Start-VM "PanduArah-pulih"
+   ```
 
    Setelah memulihkan VM dari backup lama, data database ikut kembali ke saat backup VM itu.
    Bila butuh data lebih baru, pulihkan backup aplikasi terbaru dengan `restore.sh`.
@@ -740,7 +771,11 @@ sederhana dirawat.
 - Spesifikasi minimum Bagian 2 berlaku untuk server ini; WSL2 memakai sampai 50% RAM host secara
   bawaan, jadi siapkan **16 GB RAM** untuk mendapat 8 GB bagi PanduArah, atau atur
   `memory=8GB` di `%UserProfile%\.wslconfig` (bagian `[wsl2]`)
-- Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`)
+- Port 80 dan 443 host tidak dipakai program lain (IIS: `Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled`);
+  `install.ps1` berhenti di awal bila port itu masih dipakai
+- WSL dipasang skrip dari rilis resmi Microsoft bila belum ada. Server tanpa internet: unduh
+  `wsl.<versi>.x64.msi` dari <https://github.com/microsoft/WSL/releases> di mesin lain, lalu
+  tambahkan `-WslPackage D:\paket\wsl.<versi>.x64.msi` di perintah instalasi
 - Image Ubuntu 24.04 untuk WSL: `ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz` dari
   <https://cloud-images.ubuntu.com/wsl/releases/24.04/current/> (periksa dengan `SHA256SUMS` di
   folder yang sama; diunduh di mesin lain bila server tanpa internet)
@@ -755,15 +790,16 @@ Masuk ke server dengan akun layanan, buka **PowerShell sebagai Administrator**:
 
 ```powershell
 cd D:\paket
-# tar.exe bawaan Windows; diekstrak hanya untuk mengambil skrip
-tar -xzf panduarah-<versi>.tar.gz
+# tar.exe bawaan Windows; hanya mengambil folder skrip dari arsip
+tar -xzf panduarah-<versi>.tar.gz panduarah-<versi>/windows
 Set-ExecutionPolicy -Scope Process Bypass
 .\panduarah-<versi>\windows\install.ps1 -Package D:\paket\panduarah-<versi>.tar.gz `
   -UbuntuImage D:\paket\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
 ```
 
-Bila WSL belum ada, skrip memasangnya dan meminta restart; jalankan perintah yang sama lagi
-setelah restart. Selanjutnya skrip:
+Bila fitur Windows untuk WSL belum aktif, skrip mengaktifkannya dan meminta restart; jalankan
+perintah yang sama lagi setelah restart. Bila fiturnya sudah aktif, WSL dipasang tanpa restart.
+Selanjutnya skrip:
 
 1. membuat distro `PanduArah` di `C:\ProgramData\PanduArah\wsl` (systemd aktif) dan memasang
    Docker Engine;
@@ -772,11 +808,15 @@ setelah restart. Selanjutnya skrip:
 3. menjalankan `install.sh` dengan pertanyaan yang sama seperti Bagian 2. Untuk otomasi, isi
    variabel lingkungan Bagian 2 (`ADMIN_DOMAIN`, `TLS_MODE`, ...) di PowerShell lebih dulu; skrip
    meneruskannya ke Linux. Argumen tambahan: `-InstallArgs '--database','external'`;
-4. meminta password akun ini lalu mendaftarkan Task Scheduler `\PanduArah\`: **Mulai** (saat
-   boot), **Backup harian** (02.30), **Laporan kesehatan** (tiap 5 menit). Jadwal cron di Linux
-   dihapus agar tidak berjalan dua kali;
+4. mendaftarkan Task Scheduler `\PanduArah\` dengan password akun ini, yang ditanyakan di awal:
+   **Mulai** (saat boot, dan diperiksa tiap menit), **Backup harian** (02.30), **Laporan
+   kesehatan** (tiap 5 menit). Jadwal cron di Linux dihapus agar tidak berjalan dua kali. Untuk
+   otomasi, berikan akun dan passwordnya lewat `-Credential` (`PSCredential`, misalnya dari
+   brankas rahasia kantor); harus akun yang menjalankan skrip;
 5. meneruskan port 80/443 host ke distro (`netsh interface portproxy`) dan membuka firewall
-   Windows untuk profil Domain dan Private.
+   Windows untuk profil Domain dan Private. Server yang tidak bergabung ke domain biasanya
+   mendapat profil Public, dan port tetap tertutup sampai jaringan kantornya dijadikan Private;
+   skrip mencetak perintahnya (`Set-NetConnectionProfile`).
 
 Lanjutkan aktivasi lisensi dan Pengaturan Sistem seperti Bagian 2 langkah 4–5. DNS domain Admin,
 Visitor, dan API diarahkan ke **IP server Windows**. HTTPS di jaringan kantor sama dengan Bagian 3
@@ -796,10 +836,21 @@ bawah dijalankan dari folder itu.
 | Batalkan pembaruan terakhir | `.\rollback.ps1` |
 | Perintah Linux lain | `wsl -d PanduArah` lalu `cd /opt/panduarah`, misalnya `docker compose --env-file .env ps` |
 
-Salinan backup berisi `.env` (rahasia): share tujuan hanya boleh dibaca TI. Folder distro
-`C:\ProgramData\PanduArah\wsl\ext4.vhdx` bisa ikut backup server (Windows Server Backup atau
-perangkat lunak backup kantor) saat tugas **Mulai** dihentikan, untuk memulihkan seluruh distro
-sekaligus.
+Salinan backup berisi `.env` (rahasia): share tujuan hanya boleh dibaca TI, dan akun layanan
+harus boleh menulis ke sana.
+
+Disk distro `C:\ProgramData\PanduArah\wsl\ext4.vhdx` bisa disalin utuh untuk memulihkan seluruh
+distro sekaligus, tetapi hanya saat distro mati. Menghentikan tugas **Mulai** saja tidak cukup,
+karena tugas lain menyalakan distro lagi. Pengunjung tidak bisa membuka peta selama penyalinan:
+
+```powershell
+Get-ScheduledTask -TaskPath '\PanduArah\' | Disable-ScheduledTask
+Stop-ScheduledTask -TaskPath '\PanduArah\' -TaskName 'Mulai'
+wsl --shutdown
+# salin ext4.vhdx di sini
+Get-ScheduledTask -TaskPath '\PanduArah\' | Enable-ScheduledTask
+Start-ScheduledTask -TaskPath '\PanduArah\' -TaskName 'Mulai'
+```
 
 ### Keterbatasan yang perlu diketahui
 
@@ -816,7 +867,10 @@ sekaligus.
 | Gejala | Periksa |
 | --- | --- |
 | `wsl --import` gagal dengan galat virtualisasi | Nested virtualization (server berupa VM) atau VT-x/AMD-V di BIOS; `systeminfo` bagian Hyper-V Requirements |
-| Visitor tidak terbuka dari PC lain | `netsh interface portproxy show v4tov4` mengarah ke IP distro (`wsl -d PanduArah hostname -I`); tugas **Mulai** berstatus Running; aturan firewall "PanduArah HTTP/HTTPS"; DNS ke IP server Windows |
+| Visitor tidak terbuka dari PC lain | `netsh interface portproxy show v4tov4` mengarah ke IP distro (`wsl -d PanduArah hostname -I`); tugas **Mulai** berstatus Running; aturan firewall "PanduArah HTTP/HTTPS"; profil jaringan bukan Public (`Get-NetConnectionProfile`); DNS ke IP server Windows |
 | Layanan mati setelah restart | Riwayat tugas **Mulai** di Task Scheduler; password akun layanan berubah (daftarkan ulang dengan `install.ps1`, aman dijalankan ulang) |
-| Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan mengulang tiap menit bila berhenti; jangan jalankan `wsl --shutdown` di server produksi |
+| Distro berhenti sendiri | Tugas **Mulai** menjaga distro hidup dan dijalankan lagi paling lama satu menit setelah berhenti; jangan jalankan `wsl --shutdown` di server produksi selain untuk menyalin `ext4.vhdx` |
+| `restore.ps1` menolak share atau drive jaringan | Akun yang menjalankan skrip harus bisa membaca folder itu: `Get-ChildItem \\nas\backup\panduarah` |
+| Backup terakhir hilang dari Kesehatan sistem setelah `restore.ps1` atau `rollback.ps1` | Wajar: riwayatnya ikut kembali ke saat backup dibuat, dan terisi lagi setelah backup berikutnya. Berkas backup tetap ada di `/opt/panduarah/backups` |
+| `install.ps1`: "Port sudah dipakai program lain" | Matikan program yang disebut (biasanya IIS), lalu jalankan perintah yang sama lagi |
 | Disk penuh | `ext4.vhdx` tumbuh sendiri sampai 1 TB; periksa sisa disk `C:` dan `df -h` di distro |

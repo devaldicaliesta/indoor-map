@@ -9,13 +9,21 @@
   4. Task Scheduler: menyala saat boot, backup harian 02.30, laporan kesehatan tiap 5 menit.
   5. Penerusan port 80/443 dan aturan firewall Windows.
   Menjalankan ulang aman: langkah yang sudah selesai dilewati, .env lama dipakai lagi.
+.PARAMETER WslPackage
+  Berkas wsl.<versi>.x64.msi dari https://github.com/microsoft/WSL/releases, untuk server tanpa
+  internet yang belum punya WSL. Tanpa ini versi terbaru diunduh dari sana.
+.PARAMETER Credential
+  Akun dan password untuk Task Scheduler, bagi pemasangan otomatis tanpa pertanyaan. Harus akun
+  yang menjalankan skrip ini, karena distro WSL terdaftar per akun. Tanpa ini password ditanyakan.
 .EXAMPLE
   .\install.ps1 -Package D:\paket\panduarah-2026.12.0.tar.gz -UbuntuImage D:\paket\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
 #>
 param(
   [Parameter(Mandatory)] [string] $Package,
   [string] $UbuntuImage = '',
-  [string[]] $InstallArgs = @()
+  [string[]] $InstallArgs = @(),
+  [string] $WslPackage = '',
+  [pscredential] $Credential
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 Assert-Admin
@@ -25,13 +33,79 @@ function Assert-Windows {
   Say "Host: $($os.Caption) build $($os.BuildNumber)"
   # Server 2022 = 20348, Server 2025 = 26100. WSL2 di Server 2022 butuh pembaruan KB5014678 ke atas.
   if ([int] $os.BuildNumber -lt 20348) { Fail 'Butuh Windows Server 2022 atau 2025. Untuk versi lama pakai VM Ubuntu (README Bagian 3).' }
-  & wsl.exe --status *> $null
-  if ($LASTEXITCODE -ne 0) {
-    Say 'Memasang WSL (butuh restart)'
-    & wsl.exe --install --no-distribution
-    Fail 'WSL baru dipasang. Restart server, lalu jalankan install.ps1 lagi.'
+  if (-not (Test-Path -LiteralPath $Package -PathType Leaf)) { Fail "Arsip rilis $Package tidak ditemukan." }
+}
+
+function Assert-PortFree {
+  $busy = Get-NetTCPConnection -LocalPort $Ports -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+    $name = (Get-Process -Id $_.OwningProcess).ProcessName
+    if ($name -notin 'svchost', 'wslrelay') { "$($_.LocalPort) ($name)" }
+  } | Sort-Object -Unique
+  if ($busy) {
+    Fail "Port sudah dipakai program lain: $($busy -join ', '). 'System' biasanya IIS: Stop-Service W3SVC; Set-Service W3SVC -StartupType Disabled"
+  }
+}
+
+function Test-WslPackage {
+  & cmd.exe /c 'wsl.exe --version >nul 2>&1'
+  return $LASTEXITCODE -eq 0
+}
+
+function Get-WslInstaller {
+  $ProgressPreference = 'SilentlyContinue'
+  $releases = 'https://github.com/microsoft/WSL/releases'
+  try {
+    $version = (Invoke-WebRequest "$releases/latest" -UseBasicParsing).BaseResponse.ResponseUri.Segments[-1]
+    $file = Join-Path $env:TEMP "wsl.$version.0.x64.msi"
+    Say "Mengunduh WSL $version dari $releases"
+    Invoke-WebRequest "$releases/download/$version/wsl.$version.0.x64.msi" -OutFile $file -UseBasicParsing
+  } catch {
+    Fail "WSL tidak bisa diunduh ($($_.Exception.Message)). Unduh wsl.<versi>.x64.msi dari $releases di mesin lain, lalu jalankan lagi dengan -WslPackage <berkas>."
+  }
+  return $file
+}
+
+function Install-WslPackage([string] $File) {
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { Fail "Berkas WSL $File tidak ditemukan." }
+  $signature = Get-AuthenticodeSignature -LiteralPath $File
+  if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') {
+    Fail "Tanda tangan $File bukan milik Microsoft. Unduh ulang."
+  }
+  Say "Memasang $(Split-Path $File -Leaf)"
+  $installer = Start-Process msiexec.exe -ArgumentList '/i', "`"$File`"", '/qn', '/norestart' -Wait -PassThru
+  if ($installer.ExitCode -eq 3010) { Fail 'WSL terpasang. Restart server, lalu jalankan perintah yang sama lagi.' }
+  if ($installer.ExitCode -ne 0 -or -not (Test-WslPackage)) { Fail "WSL gagal dipasang (msiexec kode $($installer.ExitCode))." }
+}
+
+function Install-Wsl([string] $File) {
+  $features = @('VirtualMachinePlatform')
+  if (-not (Test-WslPackage)) { $features += 'Microsoft-Windows-Subsystem-Linux' }
+  $missing = @($features | Where-Object { (Get-WindowsOptionalFeature -Online -FeatureName $_).State -ne 'Enabled' })
+  if ($missing) {
+    Say "Mengaktifkan fitur Windows: $($missing -join ', ')"
+    $results = @(Enable-WindowsOptionalFeature -Online -FeatureName $missing -All -NoRestart)
+    if (@($results | ForEach-Object { $_.RestartNeeded }) -contains $true) {
+      Fail 'Fitur Windows untuk WSL baru diaktifkan. Restart server, lalu jalankan perintah yang sama lagi.'
+    }
+  }
+  if (-not (Test-WslPackage)) {
+    if (-not $File) { $File = Get-WslInstaller }
+    Install-WslPackage $File
   }
   & wsl.exe --set-default-version 2 | Out-Null
+}
+
+function Get-TaskCredential([pscredential] $Given) {
+  $current = [Security.Principal.WindowsIdentity]::GetCurrent()
+  if (-not $Given) {
+    return Get-Credential -UserName $current.Name `
+      -Message 'Password akun Windows ini, untuk Task Scheduler (menyala saat boot dan backup tanpa ada yang masuk)'
+  }
+  $owner = ([Security.Principal.NTAccount] $Given.UserName).Translate([Security.Principal.SecurityIdentifier])
+  if ($owner -ne $current.User) {
+    Fail "-Credential milik $($Given.UserName), sedangkan skrip ini berjalan sebagai $($current.Name). Pakai akun yang sama."
+  }
+  return $Given
 }
 
 function New-Distro([string] $Image) {
@@ -82,6 +156,9 @@ function Expand-Package([string] $Archive) {
 }
 
 Assert-Windows
+Assert-PortFree
+Install-Wsl $WslPackage
+$taskCredential = Get-TaskCredential $Credential
 New-Distro $UbuntuImage
 Install-Docker
 Expand-Package $Package
@@ -89,10 +166,9 @@ Say 'Menjalankan install.sh di distro'
 Invoke-PackageScript 'install.sh' $InstallArgs
 Remove-LinuxCron
 Copy-WindowsScript
-$credential = Get-Credential -UserName "$env:USERDOMAIN\$env:USERNAME" `
-  -Message 'Password akun Windows ini, untuk Task Scheduler (menyala saat boot dan backup tanpa ada yang masuk)'
-Register-PanduArahTask $credential
+Register-PanduArahTask $taskCredential
 Install-FirewallRule
+Show-PublicNetwork
 Update-PortProxy
 Start-ScheduledTask -TaskPath $TaskFolder -TaskName 'Mulai'
 Say 'Selesai. Lanjutkan aktivasi di Admin seperti yang ditampilkan install.sh di atas.'

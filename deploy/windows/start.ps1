@@ -11,5 +11,5 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 Update-PortProxy
 $keepAlive.WaitForExit()
-# Distro berhenti (wsl --shutdown, crash): keluar dengan galat agar Task Scheduler mengulang.
+# Distro berhenti (wsl --shutdown, crash): keluar; pemicu tiap menit menjalankan skrip ini lagi.
 exit 1

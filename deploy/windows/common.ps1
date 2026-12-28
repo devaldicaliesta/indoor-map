@@ -44,21 +44,22 @@ function Assert-Distro {
 
 # Perintah Linux sebagai root di distro PanduArah; keluaran diteruskan apa adanya.
 function Invoke-Linux {
-  & wsl.exe -d $Distro -u root -- @args | Out-Host
+  & wsl.exe -d $Distro -u root --exec @args | Out-Host
   return $LASTEXITCODE
 }
 
 # Skrip paket Linux dari folder instalasi. Terminal ikut diteruskan, jadi pertanyaan
 # install.sh/restore.sh tetap bisa dijawab; Fail bila skrip gagal.
 function Invoke-PackageScript([string] $Name, [string[]] $Arguments = @()) {
-  & wsl.exe -d $Distro -u root --cd $LinuxDir -- "./$Name" @Arguments
+  & wsl.exe -d $Distro -u root --cd $LinuxDir --exec "./$Name" @Arguments
   if ($LASTEXITCODE -ne 0) { Fail "$Name berhenti dengan kode $LASTEXITCODE." }
 }
 
 function ConvertTo-LinuxPath([string] $WindowsPath) {
-  $full = (Resolve-Path -LiteralPath $WindowsPath).Path
-  $linux = & wsl.exe -d $Distro -u root -- wslpath -a -u $full
-  if ($LASTEXITCODE -ne 0 -or -not $linux) { Fail "Path $full tidak bisa dibuka dari WSL." }
+  $full = (Resolve-Path -LiteralPath $WindowsPath).ProviderPath
+  if ($full.StartsWith('\\')) { Fail "WSL tidak bisa membuka share $full. Salin dulu ke disk server ini." }
+  $linux = & wsl.exe -d $Distro -u root --exec wslpath -a -u $full
+  if ($LASTEXITCODE -ne 0 -or -not $linux) { Fail "Path $full tidak bisa dibuka dari WSL. Salin dulu ke disk server ini." }
   return ($linux | Select-Object -First 1).Trim()
 }
 
@@ -69,7 +70,7 @@ function Remove-LinuxCron {
 }
 
 function Get-DistroAddress {
-  $text = & wsl.exe -d $Distro -u root -- hostname -I
+  $text = & wsl.exe -d $Distro -u root --exec hostname -I
   $address = "$text".Trim().Split(' ', [StringSplitOptions]::RemoveEmptyEntries) |
     Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1
   if (-not $address) { Fail "Alamat IP distro $Distro tidak terbaca." }
@@ -92,6 +93,13 @@ function Install-FirewallRule {
   if (Get-NetFirewallRule -DisplayName 'PanduArah HTTP/HTTPS' -ErrorAction SilentlyContinue) { return }
   New-NetFirewallRule -DisplayName 'PanduArah HTTP/HTTPS' -Direction Inbound -Protocol TCP `
     -LocalPort $Ports -Action Allow -Profile Domain, Private | Out-Null
+}
+
+function Show-PublicNetwork {
+  foreach ($network in Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' }) {
+    $name = $network.InterfaceAlias
+    Say "PERINGATAN: jaringan '$name' berprofil Public, jadi port $($Ports -join ', ') tertutup dari sana. Bila itu jaringan kantor: Set-NetConnectionProfile -InterfaceAlias '$name' -NetworkCategory Private"
+  }
 }
 
 # Salinan skrip ini di ProgramData dipakai Task Scheduler; diperbarui dari paket di WSL setiap
@@ -120,9 +128,11 @@ function Register-PanduArahTask([pscredential] $Credential) {
   $password = $Credential.GetNetworkCredential().Password
   # Distro WSL terdaftar per akun Windows, jadi semua tugas berjalan sebagai akun yang memasangnya,
   # juga saat tidak ada yang masuk.
+  $everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 1)
   $tasks = @(
-    @{ Name = 'Mulai'; Action = & $action 'start.ps1'; Trigger = New-ScheduledTaskTrigger -AtStartup;
-       Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) },
+    @{ Name = 'Mulai'; Action = & $action 'start.ps1'; Trigger = @((New-ScheduledTaskTrigger -AtStartup), $everyMinute);
+       Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+         -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew },
     @{ Name = 'Backup harian'; Action = & $action 'backup.ps1'; Trigger = New-ScheduledTaskTrigger -Daily -At '02:30'; Settings = $settings },
     @{ Name = 'Laporan kesehatan'; Action = & $action 'health-report.ps1';
        Trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 5);
@@ -133,5 +143,5 @@ function Register-PanduArahTask([pscredential] $Credential) {
       -Trigger $task.Trigger -Settings $task.Settings -User $user -Password $password `
       -RunLevel Highest -Force | Out-Null
   }
-  Say "Task Scheduler ${TaskFolder}: Mulai (saat boot), Backup harian 02.30, Laporan kesehatan tiap 5 menit."
+  Say "Task Scheduler ${TaskFolder}: Mulai (saat boot, diperiksa tiap menit), Backup harian 02.30, Laporan kesehatan tiap 5 menit."
 }
